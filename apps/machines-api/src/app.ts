@@ -34,6 +34,7 @@ import { commandsRepo } from './features/commands/repo.js'
 import { unkernelHost, type KernelHost } from './features/machines/kernel.js'
 import { createPool, DEFAULT_LIMITS, type MachinePool } from './features/machines/pool.js'
 import { machinesRepo } from './features/machines/repo.js'
+import { createEvents, type Events } from './events/index.js'
 import { snapshotStore, type SnapshotStore } from './features/snapshots/store.js'
 // kit:imports (a part's imports, `kit add <part> --wire`; each marker below is where it writes)
 
@@ -53,7 +54,7 @@ export type Env = {
 }
 
 /** The kit parts a feature calls, made here and handed to each (sharing's `forget` when a space goes): `{ sharing?: Sharing }` once added. */
-export type Parts = { machines: MachinePool; commands: Runner; snapshots: SnapshotStore }
+export type Parts = { events: Events; machines: MachinePool; commands: Runner; snapshots: SnapshotStore }
 
 // kit:module
 export const VERSION = '0.1.0'
@@ -121,17 +122,20 @@ export const createApp = async ({
   // A switchable feature sees the app through its gate, so every route it adds answers 403 feature_disabled while off
   const flags = flagsOf(db, env)
   const stateDir = env.STATE_DIR ?? '.state'
-  const machines = createPool(
-    host ?? unkernelHost(),
-    machinesRepo(db),
-    {
+  const events = await createEvents(db)
+  const machines = createPool({
+    host: host ?? unkernelHost(),
+    repo: machinesRepo(db),
+    events,
+    limits: {
       ...DEFAULT_LIMITS,
       maxMachines: Number(env.MAX_MACHINES ?? DEFAULT_LIMITS.maxMachines),
       defaultMemoryMiB: Number(env.MACHINE_MEMORY_MIB ?? DEFAULT_LIMITS.defaultMemoryMiB),
     },
-    join(stateDir, 'machines'),
-  )
+    logsDir: join(stateDir, 'machines'),
+  })
   const parts: Parts = {
+    events,
     machines,
     commands: createRunner({ repo: commandsRepo(db), pool: machines, logsDir: join(stateDir, 'commands') }),
     snapshots: snapshotStore(db, join(stateDir, 'snapshots')),

@@ -1,5 +1,6 @@
 /** The machines routes as OpenAPI contracts: paths, parameters, bodies and answers. */
 import { createRoute, z } from '@hono/zod-openapi'
+import { STOP_REASONS } from './schema.js'
 import { cursorQuery, HAL_JSON, limitQuery, LinksSchema, pageSchema, problemResponses } from '../../kit/index.js'
 
 export const PATH = '/api/v1/machines'
@@ -24,7 +25,11 @@ export const MachineSchema = z
       .nullable()
       .openapi({ description: 'When it stops if nothing uses it; every call that touches it moves this on.' }),
     endedAt: z.string().nullable(),
-    endReason: z.string().nullable(),
+    stopReason: z.enum(STOP_REASONS).nullable().openapi({
+      description:
+        'Why it ended: `requested` (deleted), `idle` (unused past `ttlMinutes`), `boot_failed`, `crashed`, `server_restart`, `server_shutdown`.',
+    }),
+    endReason: z.string().nullable().openapi({ description: 'The same, in words.' }),
     memory: z
       .object({ totalMiB: z.number(), availableMiB: z.number() })
       .optional()

@@ -95,7 +95,7 @@ export const machinesHandlers = (repo: MachinesRepo, pool: MachinePool, snapshot
   const remove: RouteHandler<Routes['remove']> = async (c) => {
     const { id } = c.req.valid('param')
     await rowOf(id)
-    await pool.stop(id, 'deleted')
+    await pool.stop(id, 'requested', 'deleted')
     return c.json(machineCard(originOf(c), await rowOf(id)), 200)
   }
 

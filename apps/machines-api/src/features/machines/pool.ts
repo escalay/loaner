@@ -9,9 +9,10 @@ import { statsReader, type MachineStats } from '@unkernel-agent/machine'
 import { newId, ProblemError } from '../../kit/index.js'
 import { createLog, storedLog, type Log } from '../../kit/streams/index.js'
 import { nodeLogFile, nodeLogFileReader } from '../../kit/streams/node-file.js'
+import type { Events } from '../../events/index.js'
 import type { Kernel, KernelHost } from './kernel.js'
 import type { MachinesRepo } from './repo.js'
-import type { MachineRow } from './schema.js'
+import type { MachineRow, StopReason } from './schema.js'
 
 export interface PoolLimits {
   /** Machines running at once (default 8). */
@@ -40,8 +41,6 @@ export interface MachineSpec {
   snapshot?: { id: string; bytes: Uint8Array; distro: string; memoryMiB: number; cpus: number }
 }
 
-type Stopped = (machineId: string, reason: string) => void
-
 const POWEROFF_GRACE_MS = 5_000
 const REAP_EVERY_MS = 30_000
 
@@ -51,12 +50,23 @@ export const stopAllMachines = async (reason = 'the server is shutting down') =>
   await Promise.all([...pools].map((pool) => pool.stopAll(reason)))
 }
 
-export const createPool = (
-  host: KernelHost,
-  repo: MachinesRepo,
-  limits: PoolLimits = DEFAULT_LIMITS,
-  logsDir?: string,
-) => {
+/**
+ * Events it adds to the feed: `machine.created`, `machine.running`, `machine.stopping` (before a poweroff, so its
+ * commands can end with the reason) and `machine.stopped` (`stopReason`, `endReason`), however it ended.
+ */
+export const createPool = ({
+  host,
+  repo,
+  events,
+  limits = DEFAULT_LIMITS,
+  logsDir,
+}: {
+  host: KernelHost
+  repo: MachinesRepo
+  events: Events
+  limits?: PoolLimits
+  logsDir?: string
+}) => {
   if (logsDir) mkdirSync(logsDir, { recursive: true })
   const consolePath = (id: string) => (logsDir ? join(logsDir, `${id}.console.log`) : null)
   /** Each live machine's console, as a log read by offset (kept in a file when there is a folder for it). */
@@ -64,14 +74,12 @@ export const createPool = (
   const readers = new Map<string, () => Promise<MachineStats>>()
   const live = new Map<string, Kernel>()
   const stopping = new Set<string>()
-  const listeners = new Set<Stopped>()
+  /** Slots promised to boots in flight, so machines booting at once can't pass the limit together. */
+  let reserved = 0
   const now = () => new Date().toISOString()
 
-  const tell = (id: string, reason: string) => {
-    for (const listener of listeners) listener(id, reason)
-  }
-  /** Records how a machine ended; `told` when its listeners already heard (a stop tells them before the poweroff). */
-  const ended = async (id: string, status: 'stopped' | 'lost', reason: string, told = false) => {
+  /** Records how a machine ended, and says so on the feed. */
+  const ended = async (id: string, status: 'stopped' | 'lost', stopReason: StopReason, reason: string) => {
     live.delete(id)
     readers.delete(id)
     const consoleLog = consoles.get(id)
@@ -80,16 +88,44 @@ export const createPool = (
       consoleLog.log.end()
       consoleLog.close()
     }
-    await repo.update(id, { status, endedAt: now(), endReason: reason })
-    if (!told) tell(id, reason)
+    await repo.update(id, { status, endedAt: now(), stopReason, endReason: reason })
+    await events.emit('machine.stopped', { subject: id, data: { status, stopReason, endReason: reason } })
   }
 
-  const create = async (spec: MachineSpec): Promise<MachineRow> => {
-    if (live.size >= limits.maxMachines)
+  /** Free slots: the limit less what runs and what is booting. */
+  const free = () => Math.max(0, limits.maxMachines - live.size - reserved)
+
+  /**
+   * Holds `count` slots for boots about to start, or refuses them all: the caller releases each one as its boot ends
+   * (`release`), whether it worked or not.
+   */
+  const reserve = (count: number) => {
+    const open = free()
+    if (count > open)
       throw new ProblemError('too_many_requests', {
-        detail: `${live.size} machines are running, the most this server runs at once. Delete one you are done with (DELETE /api/v1/machines/{id}; GET /api/v1/machines?status=running lists them), or wait for an idle one to stop.`,
+        detail: `${count === 1 ? 'No machine slot is free' : `Only ${open} of the ${count} machines asked for fit`}: this server runs ${limits.maxMachines} at once, and ${live.size} are running${reserved ? ` and ${reserved} booting` : ''}. Delete one you are done with (DELETE /api/v1/machines/{id}; GET /api/v1/machines?status=running lists them), or wait for an idle one to stop.`,
         headers: { 'retry-after': '60' },
       })
+    reserved += count
+    let left = count
+    return () => {
+      if (left > 0) {
+        left--
+        reserved--
+      }
+    }
+  }
+
+  /** Boots one machine; `release` frees the slot reserved for it (create reserves its own when not given one). */
+  const create = async (spec: MachineSpec, release = reserve(1)): Promise<MachineRow> => {
+    try {
+      return await boot(spec)
+    } finally {
+      release()
+    }
+  }
+
+  const boot = async (spec: MachineSpec): Promise<MachineRow> => {
     const distro = spec.snapshot?.distro ?? spec.distro ?? 'debian'
     if (!host.distros.includes(distro))
       throw new ProblemError('bad_request', {
@@ -113,16 +149,18 @@ export const createPool = (
       createdAt: at,
       lastActiveAt: at,
       endedAt: null,
+      stopReason: null,
       endReason: null,
     }
     await repo.insert(row)
+    await events.emit('machine.created', { subject: row.id, data: { name: row.name, fromSnapshot: row.fromSnapshot } })
     let kernel: Kernel
     try {
       kernel = await host.boot({ distro, memoryMiB, cpus: row.cpus, snapshot: spec.snapshot?.bytes })
       // The guest answers exec only once its user space runs: wait for that before calling it running
       await ready(kernel)
     } catch (error) {
-      await ended(row.id, 'lost', `it did not boot: ${(error as Error).message}`)
+      await ended(row.id, 'lost', 'boot_failed', `it did not boot: ${(error as Error).message}`)
       throw new ProblemError('unavailable', {
         detail: `The machine did not boot: ${(error as Error).message}. Try again.`,
         headers: { 'retry-after': '5' },
@@ -138,9 +176,10 @@ export const createPool = (
     })
     void kernel.exited.then(({ kind, reason }) => {
       if (live.get(row.id) !== kernel || stopping.has(row.id)) return
-      void ended(row.id, 'lost', `the machine ended on its own (${kind}${reason ? `: ${reason}` : ''})`)
+      void ended(row.id, 'lost', 'crashed', `the machine ended on its own (${kind}${reason ? `: ${reason}` : ''})`)
     })
     await repo.update(row.id, { status: 'running' })
+    await events.emit('machine.running', { subject: row.id })
     return { ...row, status: 'running' }
   }
 
@@ -164,19 +203,19 @@ export const createPool = (
   const touch = (id: string) => repo.update(id, { lastActiveAt: now() })
 
   /** Powers a machine off: a clean poweroff, then a hard stop if it doesn't go within a few seconds. */
-  const stop = async (id: string, reason: string, status: 'stopped' | 'lost' = 'stopped') => {
+  const stop = async (id: string, stopReason: StopReason, reason: string) => {
     const kernel = live.get(id)
     if (!kernel || stopping.has(id)) return
     stopping.add(id)
     // Its commands end with this reason before the poweroff kills them, rather than as killed by a signal
-    tell(id, reason)
+    await events.emit('machine.stopping', { subject: id, data: { stopReason, endReason: reason } })
     await Promise.race([
       kernel.exec('poweroff', [], { user: 'root' }).catch(() => undefined),
       new Promise((resolve) => setTimeout(resolve, POWEROFF_GRACE_MS)),
     ])
     await Promise.race([kernel.exited, new Promise((resolve) => setTimeout(resolve, POWEROFF_GRACE_MS))])
     kernel.stop()
-    await ended(id, status, reason, true)
+    await ended(id, 'stopped', stopReason, reason)
     stopping.delete(id)
   }
 
@@ -185,7 +224,7 @@ export const createPool = (
     for (const id of live.keys()) {
       const row = await repo.get(id)
       if (row && Date.now() - Date.parse(row.lastActiveAt) > row.ttlMinutes * 60_000)
-        await stop(id, `idle for ${row.ttlMinutes} minutes`)
+        await stop(id, 'idle', `idle for ${row.ttlMinutes} minutes`)
     }
   }
   const reaper = setInterval(() => void reap(), REAP_EVERY_MS)
@@ -193,11 +232,13 @@ export const createPool = (
 
   /** What a crash or restart left marked live: its kernels died with the old process. */
   const recover = async () => {
-    for (const row of await repo.live()) await ended(row.id, 'lost', 'the server restarted')
+    for (const row of await repo.live()) await ended(row.id, 'lost', 'server_restart', 'the server restarted')
   }
 
   const pool = {
     create,
+    reserve,
+    free,
     kernelOf,
     touch,
     stop,
@@ -225,10 +266,10 @@ export const createPool = (
     running: () => live.size,
     limits,
     host,
-    onStopped: (listener: Stopped) => void listeners.add(listener),
+    events,
     stopAll: async (reason: string) => {
       clearInterval(reaper)
-      await Promise.all([...live.keys()].map((id) => stop(id, reason)))
+      await Promise.all([...live.keys()].map((id) => stop(id, 'server_shutdown', reason)))
     },
   }
   pools.add(pool)

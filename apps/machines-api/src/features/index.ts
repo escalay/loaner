@@ -21,6 +21,7 @@ import { feature as ports } from './ports/index.js'
 import { feature as snapshots } from './snapshots/index.js'
 import { feature as monitor } from './monitor/index.js'
 import { feature as apps } from './apps/index.js'
+import { feature as events } from './events/index.js'
 // kit:imports
 
 export type Feature = {
@@ -52,5 +53,6 @@ export const FEATURES: Feature[] = [
   snapshots,
   monitor,
   apps,
+  events,
   // kit:features
 ]

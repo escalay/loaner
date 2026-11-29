@@ -81,6 +81,11 @@ export const createRunner = ({ repo, pool, logsDir }: { repo: CommandsRepo; pool
     Object.assign(entry.row, change)
     await repo.update(id, change)
     entry.resolveDone()
+    await pool.events.emit('command.ended', {
+      subject: id,
+      scope: entry.row.machineId,
+      data: { machineId: entry.row.machineId, state, exitCode, signal, endReason: reason },
+    })
   }
 
   /** Reads the merged output into the log until it closes; the guest never waits on us. */
@@ -143,6 +148,7 @@ export const createRunner = ({ repo, pool, logsDir }: { repo: CommandsRepo; pool
       endReason: null,
     }
     await repo.insert(row)
+    await pool.events.emit('command.started', { subject: id, scope: machineId, data: { machineId, cmd: input.cmd } })
     const file = nodeLogFile(logPath(id))
     let resolveDone!: () => void
     const done = new Promise<void>((resolve) => (resolveDone = resolve))
@@ -228,10 +234,12 @@ export const createRunner = ({ repo, pool, logsDir }: { repo: CommandsRepo; pool
     return existsSync(logPath(id)) ? storedLog(nodeLogFileReader(logPath(id))) : undefined
   }
 
-  /** A machine went: its commands end with its reason. */
-  pool.onStopped((machineId, reason) => {
+  /** A machine is going (or went on its own): its commands end with its reason, before the poweroff kills them. */
+  pool.events.on((event) => {
+    if (event.type !== 'machine.stopping' && event.type !== 'machine.stopped') return
+    const reason = String(event.data.endReason)
     for (const [id, entry] of running)
-      if (entry.row.machineId === machineId) void finish(id, 'lost', { reason: `its machine ended: ${reason}` })
+      if (entry.row.machineId === event.subject) void finish(id, 'lost', { reason: `its machine ended: ${reason}` })
   })
 
   /** What a restart left marked running: its process died with the old server. */

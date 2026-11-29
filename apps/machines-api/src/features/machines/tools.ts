@@ -11,6 +11,7 @@ type Card = {
   memoryMiB: number
   cpus: number
   expiresAt: string | null
+  stopReason: string | null
   endReason: string | null
   memory?: { totalMiB: number; availableMiB: number }
 }
@@ -21,7 +22,7 @@ const line = (m: Card) =>
     `${m.id}${m.name ? ` (${m.name})` : ''}`,
     m.status,
     `${m.distro} · ${m.memoryMiB} MiB · ${m.cpus} CPU`,
-    m.expiresAt ? `idle stop ${m.expiresAt}` : m.endReason,
+    m.expiresAt ? `idle stop ${m.expiresAt}` : m.stopReason ? `${m.stopReason}: ${m.endReason}` : m.endReason,
   ]
     .filter(Boolean)
     .join(' · ')

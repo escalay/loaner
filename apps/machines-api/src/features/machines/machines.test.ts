@@ -35,8 +35,19 @@ describe('machines', () => {
     expect(one.memory.totalMiB).toBeGreaterThan(100)
     expect((await call(`/api/v1/machines/${body.id}`, { method: 'DELETE' })).body).toMatchObject({
       status: 'stopped',
+      stopReason: 'requested',
       endReason: 'deleted',
     })
+    const { body: feed } = await call<{ events: { type: string; data: { stopReason?: string } }[] }>(
+      `/api/v1/events?machine=${body.id}`,
+    )
+    expect(feed.events.map((event) => event.type)).toEqual([
+      'machine.created',
+      'machine.running',
+      'machine.stopping',
+      'machine.stopped',
+    ])
+    expect(feed.events.at(-1)?.data.stopReason).toBe('requested')
     const { res: gone, body: problem } = await call<{ detail: string }>(`/api/v1/machines/${body.id}/commands`, {
       method: 'POST',
       body: JSON.stringify({ cmd: 'true' }),
