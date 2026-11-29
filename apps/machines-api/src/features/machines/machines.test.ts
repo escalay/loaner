@@ -3,13 +3,16 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
 import { createApp } from '../../app.js'
+import type { Driver } from '../../drivers/index.js'
+import { unkernelDriver } from '../../drivers/unkernel/driver.js'
 import { testDb } from '../../kit/index.js'
 import { SAMPLE_SERVER } from '../ports/index.js'
 import { mergeLabels } from './handlers.js'
 import { expiryOf, stopAllMachines } from './pool.js'
 
-const freshApp = async (env: Record<string, string> = {}) => {
+const freshApp = async (env: Record<string, string> = {}, drivers?: Driver[]) => {
   const app = await createApp({
+    drivers,
     db: await testDb(),
     env: { STATE_DIR: mkdtempSync(join(tmpdir(), 'machines-')), MACHINE_MEMORY_MIB: '256', ...env },
   })
@@ -202,6 +205,50 @@ describe('machines', () => {
         content: 'installed\n',
       })
     }
+  }, 60_000)
+})
+
+describe('runtimes', () => {
+  it('shows what runs a machine and what it can do, and refuses what it can’t', async () => {
+    const plain = await freshApp()
+    const { body: wasm } = await plain<{ id: string; runtime: string; capabilities: object }>('/api/v1/machines', {
+      method: 'POST',
+      body: '{}',
+    })
+    expect(wasm).toMatchObject({
+      runtime: 'wasm',
+      capabilities: { runtime: 'wasm', fork: 'memory', snapshots: 'memory', liveNetwork: true, console: true },
+    })
+    await plain(`/api/v1/machines/${wasm.id}`, { method: 'DELETE' })
+
+    // A driver that can't save or change rules live: its machines say so, and those calls are 409s
+    const base = unkernelDriver()
+    const limited: Driver = {
+      ...base,
+      capabilities: { ...base.capabilities, fork: 'none', snapshots: 'none', liveNetwork: false },
+      boot: async (spec) => Object.assign(await base.boot(spec), { setNetwork: undefined }),
+    }
+    const call = await freshApp({}, [limited])
+    const { body: machine } = await call<{ id: string; capabilities: { fork: string } }>('/api/v1/machines', {
+      method: 'POST',
+      body: '{}',
+    })
+    expect(machine.capabilities.fork).toBe('none')
+    const refused = await Promise.all([
+      call(`/api/v1/machines/${machine.id}/fork`, { method: 'POST', body: '{"count": 2}' }),
+      call(`/api/v1/machines/${machine.id}/snapshots`, { method: 'POST', body: '{"name": "ready"}' }),
+      call(`/api/v1/machines/${machine.id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ network: { mode: 'allowlist', allow: ['deb.debian.org'] } }),
+      }),
+    ])
+    expect(refused.map(({ res }) => res.status)).toEqual([409, 409, 409])
+    expect(refused.map(({ body }) => (body as { detail: string }).detail)).toEqual([
+      expect.stringContaining('can’t be forked'),
+      expect.stringContaining('can’t be saved'),
+      expect.stringContaining('can’t change its network rules'),
+    ])
+    await call(`/api/v1/machines/${machine.id}`, { method: 'DELETE' })
   }, 60_000)
 })
 

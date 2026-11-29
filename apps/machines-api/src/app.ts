@@ -89,12 +89,13 @@ export const createApp = async ({
   db,
   env,
   address,
-  driver,
+  drivers,
 }: {
   db: Db
   env: Env
   address?: AddressTrust
-  driver?: Driver
+  /** What runs machines, one per runtime; the first takes new machines (default: unkernel, wasm). */
+  drivers?: readonly Driver[]
 }) => {
   const open = env.AUTH !== 'keys'
   const fixedKeys = [...parseApiKeys(env.API_KEYS).values()]
@@ -162,7 +163,7 @@ export const createApp = async ({
     enabled: () => flags.isOn('webhooks', {}, { fresh: true }),
   })
   const machines = createPool({
-    driver: driver ?? unkernelDriver(),
+    drivers: drivers ?? [unkernelDriver()],
     repo: machinesRepo(db),
     events,
     // Each machine's policy and refusals; its driver enforces the policy

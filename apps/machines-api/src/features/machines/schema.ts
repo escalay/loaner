@@ -1,5 +1,6 @@
 /** The machines table, and the SQL that makes it: one migration step per change, never edited once it has run. */
 import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core'
+import { RUNTIMES } from '../../drivers/index.js'
 
 /**
  * Why a machine ended: `requested` (DELETE), `idle` (past its ttl), `boot_failed`, `crashed` (it ended on its own),
@@ -39,6 +40,8 @@ export const machines = sqliteTable('machines', {
   endReason: text('end_reason'),
   /** Its network policy as JSON (`{"mode":"open","allow":[],"deny":[]}`). */
   network: text('network').notNull().default('{"mode":"open","allow":[],"deny":[]}'),
+  /** What runs it (`drivers/`): every machine so far is `wasm`. */
+  runtime: text('runtime', { enum: RUNTIMES }).notNull().default('wasm'),
 })
 
 export const MACHINES_MIGRATIONS = [
@@ -49,6 +52,7 @@ export const MACHINES_MIGRATIONS = [
   'alter table machines add column forked_from text',
   'alter table machines add column owner text; create index if not exists machines_by_owner on machines (owner, status)',
   `alter table machines add column network text not null default '{"mode":"open","allow":[],"deny":[]}'`,
+  "alter table machines add column runtime text not null default 'wasm'",
 ] as const
 
 export type MachineRow = typeof machines.$inferSelect

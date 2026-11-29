@@ -74,10 +74,13 @@ export interface BootSpec {
   onDenied?: (flow: RefusedFlow) => void
 }
 
+export const RUNTIMES = ['wasm', 'container', 'vm'] as const
+export type Runtime = (typeof RUNTIMES)[number]
+
 /** What a driver's guests can do, so the API can say so on each machine and refuse what one can't. */
 export interface Capabilities {
   /** What a guest is: Linux compiled to wasm, a container, or a VM. */
-  runtime: 'wasm' | 'container' | 'vm'
+  runtime: Runtime
   /** What a fork copies: running memory (processes go on), files only, or nothing (no fork). */
   fork: 'memory' | 'files' | 'none'
   /** What a snapshot keeps, the same three ways. */
@@ -94,8 +97,8 @@ export interface Driver {
   readonly capabilities: Capabilities
   readonly distros: readonly string[]
   boot(spec: BootSpec): Promise<Guest>
-  /** The running machine as bytes another `boot` can resume, any number of times. */
-  save(guest: Guest): Promise<Uint8Array>
+  /** The running machine as bytes another `boot` can resume, any number of times (absent: no snapshots or forks). */
+  save?(guest: Guest): Promise<Uint8Array>
   /** Ends what the driver runs beside its guests (unkernel: its Wisp server). */
   stop(): Promise<void>
 }

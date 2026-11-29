@@ -7,6 +7,7 @@ import type { MachinesRepo } from './repo.js'
 import { PATH, type routes } from './routes.js'
 import { labelsOf, MAX_LABELS, type Labels, type MachineRow } from './schema.js'
 import type { NetworkPolicy } from '../../drivers/policy.js'
+import type { Capabilities, Runtime } from '../../drivers/index.js'
 
 type Routes = typeof routes
 type SnapshotSource = (id: string) => Promise<{
@@ -17,6 +18,7 @@ type SnapshotSource = (id: string) => Promise<{
   cpus: number
   owner: string | null
   networked: boolean
+  runtime: Runtime
 }>
 
 const PositionSchema = z.object({ createdAt: z.string(), id: z.string() })
@@ -24,6 +26,7 @@ const PositionSchema = z.object({ createdAt: z.string(), id: z.string() })
 export const machineCard = (
   origin: string,
   row: MachineRow,
+  capabilities: Capabilities,
   extra: { memory?: { totalMiB: number; availableMiB: number } } = {},
 ) => {
   const self = `${PATH}/${row.id}`
@@ -33,6 +36,7 @@ export const machineCard = (
     ...row,
     labels: labelsOf(row),
     network: JSON.parse(row.network) as NetworkPolicy,
+    capabilities,
     expiresAt: live ? new Date(expiresAt).toISOString() : null,
     expiresInSeconds: live ? Math.max(0, Math.round((expiresAt - Date.now()) / 1000)) : null,
     ...extra,
@@ -94,6 +98,9 @@ export const machinesHandlers = (repo: MachinesRepo, pool: MachinePool, snapshot
     return holder
   }
 
+  const card = (origin: string, row: MachineRow, extra?: Parameters<typeof machineCard>[3]) =>
+    machineCard(origin, row, pool.capabilitiesOf(row.runtime), extra)
+
   const rowOf = async (id: string) => {
     const row = await repo.get(id)
     if (!row) throw new ProblemError('not_found', { detail: `No machine ${id}. GET ${PATH} lists them.` })
@@ -119,7 +126,7 @@ export const machinesHandlers = (repo: MachinesRepo, pool: MachinePool, snapshot
         path: PATH,
         query,
         name: 'machines',
-        items: rows.slice(0, query.limit).map((row) => machineCard(origin, row)),
+        items: rows.slice(0, query.limit).map((row) => card(origin, row)),
         next,
       }),
       200,
@@ -129,7 +136,7 @@ export const machinesHandlers = (repo: MachinesRepo, pool: MachinePool, snapshot
   const get: RouteHandler<Routes['get']> = async (c) => {
     const row = await rowOf(c.req.valid('param').id)
     const memory = pool.isLive(row.id) ? await memoryOf(pool, row.id) : undefined
-    return c.json(machineCard(originOf(c), await rowOf(row.id), memory ? { memory } : {}), 200)
+    return c.json(card(originOf(c), await rowOf(row.id), memory ? { memory } : {}), 200)
   }
 
   const create: RouteHandler<Routes['create']> = async (c) => {
@@ -138,7 +145,7 @@ export const machinesHandlers = (repo: MachinesRepo, pool: MachinePool, snapshot
       const existing = await holderOfName(c, asked.name)
       if (existing) {
         await pool.touch(existing.id)
-        return c.json(machineCard(originOf(c), (await repo.get(existing.id))!), 200, {
+        return c.json(card(originOf(c), (await repo.get(existing.id))!), 200, {
           'content-location': `${PATH}/${existing.id}`,
         })
       }
@@ -161,7 +168,7 @@ export const machinesHandlers = (repo: MachinesRepo, pool: MachinePool, snapshot
         detail: `No snapshot ${input.fromSnapshot}. GET /api/v1/snapshots lists yours.`,
       })
     const row = await pool.create({ ...input, snapshot, owner: access.ownerFor(c) })
-    return c.json(machineCard(originOf(c), row), 201, { location: `${PATH}/${row.id}` })
+    return c.json(card(originOf(c), row), 201, { location: `${PATH}/${row.id}` })
   }
 
   const update: RouteHandler<Routes['update']> = async (c) => {
@@ -197,7 +204,7 @@ export const machinesHandlers = (repo: MachinesRepo, pool: MachinePool, snapshot
       ...(network ? { network: JSON.stringify(network) } : {}),
       lastActiveAt: new Date().toISOString(),
     })
-    return c.json(machineCard(originOf(c), await rowOf(id)), 200)
+    return c.json(card(originOf(c), await rowOf(id)), 200)
   }
 
   const fork: RouteHandler<Routes['fork']> = async (c) => {
@@ -211,10 +218,10 @@ export const machinesHandlers = (repo: MachinesRepo, pool: MachinePool, snapshot
     if (!created && first && 'problem' in first) throw first.problem
     return c.json(
       {
-        source: machineCard(origin, source),
+        source: card(origin, source),
         forks: forks.map((slot) =>
           'machine' in slot
-            ? { index: slot.index, id: slot.machine.id, machine: machineCard(origin, slot.machine) }
+            ? { index: slot.index, id: slot.machine.id, machine: card(origin, slot.machine) }
             : {
                 index: slot.index,
                 problem: {
@@ -236,7 +243,7 @@ export const machinesHandlers = (repo: MachinesRepo, pool: MachinePool, snapshot
     const { id } = c.req.valid('param')
     await rowOf(id)
     await pool.stop(id, 'requested', 'deleted')
-    return c.json(machineCard(originOf(c), await rowOf(id)), 200)
+    return c.json(card(originOf(c), await rowOf(id)), 200)
   }
 
   return { list, get, create, update, fork, remove }

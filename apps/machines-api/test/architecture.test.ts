@@ -1,7 +1,8 @@
 /**
  * The layers, held in place: `kit/` (the house standard) → `features/` (the product) → `drivers/` (the compute).
  * Features reach a driver only through `drivers/index.ts` and `drivers/policy.ts`; a driver knows nothing above it;
- * only `app.ts` names a concrete driver; and only the unkernel driver imports unkernel or a WebSocket server.
+ * only `app.ts` (and tests, which wire their own) names a concrete driver; and only the unkernel driver imports
+ * unkernel or a WebSocket server.
  */
 import { readdirSync, readFileSync } from 'node:fs'
 import { dirname, join, normalize } from 'node:path'
@@ -36,7 +37,7 @@ const breaches = (sources: Source[]) =>
             ? 'a driver knows nothing above it'
             : driverOf(path) && driverOf(target) && driverOf(path) !== driverOf(target)
               ? 'a driver never imports another driver'
-              : !path.startsWith('drivers/') && driverOf(target) && path !== 'app.ts'
+              : !path.startsWith('drivers/') && driverOf(target) && path !== 'app.ts' && !path.endsWith('.test.ts')
                 ? 'only app.ts names a concrete driver'
                 : !path.startsWith('drivers/') &&
                     target.startsWith('drivers/') &&

@@ -12,4 +12,7 @@ Try several fixes or approaches at the same time instead of one after another, t
 4. Compare: the copy whose check exited 0 is the answer. Note its change (read_file, or git diff in it).
 5. delete_machine every copy you don't keep, and the source if you are done.
 
+A machine whose `capabilities.fork` is `memory` copies its running processes too; `files` copies only its files
+(start the servers again on each copy); `none` can't fork (a 409): make the copies with create_machine instead.
+
 A 429 means the copies don't fit: its detail says how many do. Ask for fewer, or delete machines you no longer need.

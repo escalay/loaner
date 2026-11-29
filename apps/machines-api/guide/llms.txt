@@ -8,6 +8,9 @@ second. You are "user" with passwordless sudo. Debian 13 by default (apt; node i
 `sudo apt-get install -y python3 git` away), or Alpine (apk). Shell work is fast; heavy computation is several times
 slower than a normal computer, so keep builds and data small.
 
+A machine's card says what runs it (`runtime`: `wasm` here) and what it can do (`capabilities`: `fork`, `snapshots`,
+`liveNetwork`, `console`). A call a machine can't answer is a `409` that says why.
+
 ## The loop
 
 1. `POST /api/v1/machines` (create_machine): a running machine and its id. Give it a `name` or `labels` to find it

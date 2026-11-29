@@ -1,5 +1,6 @@
 /** The machines routes as OpenAPI contracts: paths, parameters, bodies and answers. */
 import { createRoute, z } from '@hono/zod-openapi'
+import { RUNTIMES } from '../../drivers/index.js'
 import { NETWORK_MODES, RULE } from '../../drivers/policy.js'
 import { MAX_FORKS } from './pool.js'
 import { LABEL_KEY, LABEL_VALUE, MAX_LABELS, STOP_REASONS } from './schema.js'
@@ -47,6 +48,21 @@ export const MachineSchema = z
     cpus: z.number().int(),
     fromSnapshot: z.string().nullable().openapi({ description: 'The snapshot it started from, if any.' }),
     forkedFrom: z.string().nullable().openapi({ description: 'The machine it is a copy of, if it is a fork.' }),
+    runtime: z.enum(RUNTIMES).openapi({
+      description:
+        'What runs it: `wasm` (Linux compiled to wasm, in the API’s own process), later `container` or `vm`.',
+    }),
+    capabilities: z
+      .object({
+        runtime: z.enum(RUNTIMES),
+        fork: z.enum(['memory', 'files', 'none']).openapi({
+          description: '`memory`: a fork copies running processes too; `files`: only its files; `none`: no fork.',
+        }),
+        snapshots: z.enum(['memory', 'files', 'none']).openapi({ description: 'What a snapshot keeps, the same way.' }),
+        liveNetwork: z.boolean().openapi({ description: 'Whether its network rules change while it runs.' }),
+        console: z.boolean().openapi({ description: 'Whether read_console has its boot and kernel messages.' }),
+      })
+      .openapi({ description: 'What this machine can do; a call it can’t answer is a 409 that says so.' }),
     createdAt: z.string(),
     lastActiveAt: z.string(),
     expiresAt: z

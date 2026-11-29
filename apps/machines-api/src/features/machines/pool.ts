@@ -12,7 +12,7 @@ import { nodeLogFile, nodeLogFileReader } from '../../kit/streams/node-file.js'
 import type { Events } from '../../kit/events/index.js'
 import type { Network } from '../network/network.js'
 import { DEFAULT_NETWORK, type NetworkPolicy } from '../../drivers/policy.js'
-import type { Driver, Guest } from '../../drivers/index.js'
+import type { Driver, Guest, Runtime } from '../../drivers/index.js'
 import type { MachinesRepo } from './repo.js'
 import { labelsOf, type Labels, type MachineRow, type StopReason } from './schema.js'
 
@@ -51,6 +51,8 @@ export interface MachineSpec {
     cpus: number
     /** Whether it had a network device; its copies must match. */
     networked: boolean
+    /** What ran it: only a driver of that runtime can resume it. */
+    runtime: Runtime
   }
   /** What it may reach (default open: the internet, not the box's LAN). */
   network?: NetworkPolicy
@@ -110,14 +112,15 @@ export const stopAllMachines = async (reason = 'the server is shutting down') =>
  * commands can end with the reason) and `machine.stopped` (`stopReason`, `endReason`), however it ended.
  */
 export const createPool = ({
-  driver,
+  drivers,
   repo,
   events,
   network,
   limits = DEFAULT_LIMITS,
   logsDir,
 }: {
-  driver: Driver
+  /** What runs machines, one per runtime; the first is where a new machine goes. */
+  drivers: readonly Driver[]
   repo: MachinesRepo
   events: Events
   network: Network
@@ -162,6 +165,36 @@ export const createPool = ({
   /** Free slots: the limit less what runs and what is booting. */
   const free = () => Math.max(0, limits.maxMachines - live.size - reserved)
 
+  const byRuntime = new Map(drivers.map((driver) => [driver.capabilities.runtime, driver]))
+  const defaultRuntime = drivers[0]!.capabilities.runtime
+  const driverOf = (runtime: Runtime) => {
+    const driver = byRuntime.get(runtime)
+    if (!driver)
+      throw new ProblemError('bad_request', {
+        detail: `This server runs no ${runtime} machines; it runs ${[...byRuntime.keys()].join(', ')}.`,
+      })
+    return driver
+  }
+  /** Refuses what a machine's runtime can't do, before any slot is held. */
+  const capable = (row: MachineRow, use: 'fork' | 'snapshot') => {
+    const { capabilities } = driverOf(row.runtime)
+    if ((use === 'fork' ? capabilities.fork : capabilities.snapshots) === 'none')
+      throw new ProblemError('conflict', {
+        detail: `A ${row.runtime} machine can’t ${use === 'fork' ? 'be forked' : 'be saved as a snapshot'} (its capabilities say so): install what you need on a new machine instead.`,
+      })
+    return driverOf(row.runtime)
+  }
+  /** A running machine as bytes to boot copies from; it keeps running. */
+  const save = async (id: string, use: 'fork' | 'snapshot') => {
+    const guest = await guestOf(id)
+    const driver = capable((await repo.get(id))!, use)
+    try {
+      return await driver.save!(guest)
+    } catch (error) {
+      throw busySave(error as Error)
+    }
+  }
+
   /**
    * Holds `count` slots for boots about to start, or refuses them all: the caller releases each one as its boot ends
    * (`release`), whether it worked or not.
@@ -193,6 +226,7 @@ export const createPool = ({
   }
 
   const boot = async (spec: MachineSpec): Promise<MachineRow> => {
+    const driver = driverOf(spec.snapshot?.runtime ?? defaultRuntime)
     const distro = spec.snapshot?.distro ?? spec.distro ?? 'debian'
     if (!driver.distros.includes(distro))
       throw new ProblemError('bad_request', {
@@ -228,6 +262,7 @@ export const createPool = ({
       forkedFrom: spec.forkedFrom ?? null,
       owner: spec.owner ?? null,
       network: JSON.stringify(policy),
+      runtime: driver.capabilities.runtime,
       ttlMinutes: spec.ttlMinutes ?? limits.defaultTtlMinutes,
       createdAt: at,
       lastActiveAt: at,
@@ -284,15 +319,16 @@ export const createPool = ({
    * all of them first (or none: a 429 says how many fit); after that each copy works or fails on its own.
    */
   const fork = async (id: string, spec: ForkSpec): Promise<{ source: MachineRow; forks: ForkSlot[] }> => {
-    const guest = await guestOf(id)
+    await guestOf(id)
     const source = (await repo.get(id))!
+    capable(source, 'fork')
     const release = reserve(spec.count)
     let bytes: Uint8Array
     try {
-      bytes = await driver.save(guest)
+      bytes = await save(id, 'fork')
     } catch (error) {
       for (let slot = 0; slot < spec.count; slot++) release()
-      throw busySave(error as Error)
+      throw error
     }
     const labels = { ...labelsOf(source), ...spec.labels }
     const policy = JSON.parse(source.network) as NetworkPolicy
@@ -311,6 +347,7 @@ export const createPool = ({
                 memoryMiB: source.memoryMiB,
                 cpus: source.cpus,
                 networked: policy.mode !== 'off',
+                runtime: source.runtime,
               },
               network: policy,
               forkedFrom: id,
@@ -447,13 +484,14 @@ export const createPool = ({
     row: (id: string) => repo.get(id),
     running: () => live.size,
     limits,
-    driver,
+    save,
+    capabilitiesOf: (runtime: Runtime) => driverOf(runtime).capabilities,
     events,
     network,
     stopAll: async (reason: string) => {
       clearInterval(reaper)
       await Promise.all([...live.keys()].map((id) => stop(id, 'server_shutdown', reason)))
-      await driver.stop()
+      await Promise.all(drivers.map((driver) => driver.stop()))
     },
   }
   pools.add(pool)

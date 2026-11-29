@@ -6,7 +6,7 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { and, desc, eq, lt, or } from 'drizzle-orm'
 import { newId, ProblemError, type Db } from '../../kit/index.js'
-import { busySave, type MachinePool } from '../machines/pool.js'
+import type { MachinePool } from '../machines/pool.js'
 import { snapshots, type SnapshotRow } from './schema.js'
 
 export type SnapshotPosition = { createdAt: string; id: string }
@@ -38,14 +38,8 @@ export const snapshotStore = (db: Db, dir: string) => {
 
     /** Saves a running machine. It keeps running; commands still going on it may make the save wait or refuse. */
     save: async (pool: MachinePool, machineId: string, name: string): Promise<SnapshotRow> => {
-      const guest = await pool.guestOf(machineId)
+      const bytes = await pool.save(machineId, 'snapshot')
       const machine = (await pool.row(machineId))!
-      let bytes: Uint8Array
-      try {
-        bytes = await pool.driver.save(guest)
-      } catch (error) {
-        throw busySave(error as Error)
-      }
       const row: SnapshotRow = {
         id: newId('snp'),
         name,
@@ -57,6 +51,7 @@ export const snapshotStore = (db: Db, dir: string) => {
         createdAt: new Date().toISOString(),
         owner: machine.owner,
         networked: (JSON.parse(machine.network) as { mode: string }).mode !== 'off',
+        runtime: machine.runtime,
       }
       writeFileSync(fileOf(row.id), bytes)
       await db.insert(snapshots).values(row)
@@ -81,6 +76,7 @@ export const snapshotStore = (db: Db, dir: string) => {
         cpus: row.cpus,
         owner: row.owner,
         networked: row.networked,
+        runtime: row.runtime,
       }
     },
 
