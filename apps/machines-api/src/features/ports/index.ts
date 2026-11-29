@@ -3,7 +3,9 @@
  * outside without opening any network to it: the request goes over the machine's own channel (`fetch` on its kernel).
  */
 import { createRoute, z, type RouteHandler } from '@hono/zod-openapi'
-import { HAL_JSON, linksOf, originOf, problemResponses, ProblemError } from '../../kit/index.js'
+import { HAL_JSON, LinksSchema, linksOf, originOf, problemResponses, ProblemError } from '../../kit/index.js'
+import { applyWait, waitQuery, waitSeconds } from '../../kit/streams/index.js'
+import { LISTENING_SH, parseListening, type Listener } from './listening.js'
 import { mcpTool, type McpTool } from '../../kit/mcp/index.js'
 import type { Feature } from '../index.js'
 import { id as machineParam, PATH as MACHINES } from '../machines/routes.js'
@@ -64,8 +66,118 @@ const route = createRoute({
   },
 })
 
+const port = z.coerce.number().int().min(1).max(65535).openapi({ description: 'The port, e.g. 8000.' })
+const ListenerSchema = z.object({
+  port: z.number().int(),
+  address: z
+    .string()
+    .openapi({ description: '`0.0.0.0` or `::` (everywhere), `127.0.0.1`, or the machine’s own address.' }),
+  reachable: z.boolean().openapi({
+    description:
+      'Whether fetch_port reaches it: a server bound only to the machine’s address (10.0.2.15) is not; bind it to 0.0.0.0.',
+  }),
+  pid: z.number().int().nullable(),
+  command: z.string().nullable(),
+})
+const listRoute = createRoute({
+  method: 'get',
+  path: `${MACHINES}/{id}/ports`,
+  operationId: 'listPorts',
+  tags: [TAG],
+  summary: 'Ports it listens on',
+  description:
+    'Every TCP port a server listens on inside the machine, with the process and whether fetch_port reaches it.',
+  request: { params: z.object({ id: machineParam }) },
+  responses: {
+    200: {
+      content: {
+        [HAL_JSON]: {
+          schema: z
+            .object({ ports: z.array(ListenerSchema), _links: LinksSchema })
+            .openapi('Ports', { description: 'The ports servers listen on.' }),
+        },
+      },
+      description: 'Its listening ports.',
+    },
+    ...problemResponses(401, 404, 410),
+  },
+})
+const waitRoute = createRoute({
+  method: 'get',
+  path: `${MACHINES}/{id}/ports/{port}`,
+  operationId: 'waitForPort',
+  tags: [TAG],
+  summary: 'Wait for a port to open',
+  description:
+    'Whether a server listens on `port` (inside the machine, on its localhost). With `wait` it answers the moment one does, so a server you just started is ready to fetch_port: no polling.',
+  request: { params: z.object({ id: machineParam, port }), query: z.object({ wait: waitQuery }) },
+  responses: {
+    200: {
+      content: {
+        [HAL_JSON]: {
+          schema: z
+            .object({
+              port: z.number().int(),
+              listening: z.boolean(),
+              waitedMs: z.number().int(),
+              hint: z.string().optional().openapi({ description: 'What to check when it is not listening.' }),
+              _links: LinksSchema,
+            })
+            .openapi('PortState', { description: 'Whether something listens on the port.' }),
+        },
+      },
+      description: 'Whether it listens.',
+    },
+    ...problemResponses(400, 401, 404, 410),
+  },
+})
+const POLL_MS = 250
+
 type Answer = z.infer<typeof ResponseSchema>
 const tools: McpTool[] = [
+  mcpTool({
+    name: 'wait_for_port',
+    title: 'Wait for a server to be ready',
+    description:
+      'Waits (up to 25 s) until a server listens on a port inside a machine, and answers the moment it does. Call it after starting a server with run_command (timeoutSeconds 0, wait 0), before fetch_port.',
+    input: z.object({
+      machine: machineId,
+      port: z.number().int().min(1).max(65535).describe('The port the server will listen on.'),
+      wait: z.number().int().min(0).max(25).optional().describe('Seconds to wait (default 20).'),
+    }),
+    annotations: { readOnlyHint: true, openWorldHint: false },
+    cli: {
+      name: 'port wait',
+      examples: [{ run: 'port wait <machine> --port 8000', about: 'Until the dev server is up' }],
+    },
+    call: ({ machine, port, wait }) => ({
+      path: `${MACHINES}/${encodeURIComponent(machine)}/ports/${port}`,
+      query: { wait: wait ?? 20 },
+    }),
+    summarize: (s: { port: number; listening: boolean; waitedMs: number; hint?: string }) =>
+      s.listening
+        ? `Port ${s.port} is listening (after ${s.waitedMs} ms). fetch_port reaches it.`
+        : `Nothing listens on port ${s.port} after ${Math.round(s.waitedMs / 1000)} s. ${s.hint ?? ''}`,
+  }),
+  mcpTool({
+    name: 'list_ports',
+    title: 'Ports a machine listens on',
+    description:
+      'Every TCP port a server listens on inside a machine, which process holds it, and whether fetch_port reaches it.',
+    input: z.object({ machine: machineId }),
+    annotations: { readOnlyHint: true, openWorldHint: false },
+    cli: { name: 'port list', examples: [{ run: 'port list <machine>', about: 'What servers listen' }] },
+    call: ({ machine }) => ({ path: `${MACHINES}/${encodeURIComponent(machine)}/ports` }),
+    summarize: (r: { ports: Listener[] }) =>
+      r.ports.length
+        ? r.ports
+            .map(
+              (p) =>
+                `${p.port} on ${p.address}${p.command ? ` · ${p.command} (pid ${p.pid})` : ''}${p.reachable ? '' : ' · not reachable: bind it to 0.0.0.0'}`,
+            )
+            .join('\n')
+        : 'Nothing listens. Start a server with run_command (timeoutSeconds 0).',
+  }),
   mcpTool({
     name: 'fetch_port',
     title: 'Call a server in a machine',
@@ -143,6 +255,65 @@ export const feature: Feature = {
       )
     }
     app.openapi(route, handle)
+
+    const list: RouteHandler<typeof listRoute> = async (c) => {
+      const { id } = c.req.valid('param')
+      const kernel = await parts.machines.kernelOf(id)
+      const r = await kernel.exec('/bin/sh', ['-c', LISTENING_SH], { user: 'root' })
+      return c.json(
+        {
+          ports: parseListening(r.stdout),
+          _links: linksOf(originOf(c), { self: `${MACHINES}/${id}/ports`, machine: `${MACHINES}/${id}` }),
+        },
+        200,
+      )
+    }
+
+    const wait: RouteHandler<typeof waitRoute> = async (c) => {
+      const { id, port: number } = c.req.valid('param')
+      const seconds = waitSeconds(c, c.req.valid('query').wait)
+      applyWait(c, seconds)
+      const kernel = await parts.machines.kernelOf(id)
+      const started = Date.now()
+      const deadline = started + seconds * 1000
+      let attempts = 0
+      let listening = false
+      while (!listening) {
+        attempts++
+        listening = await kernel
+          .connect(number, { timeout: 2_000 })
+          .then(async (socket) => (await socket.close().catch(() => undefined), true))
+          .catch(() => false)
+        if (listening || Date.now() + POLL_MS > deadline || c.req.raw.signal.aborted) break
+        await new Promise((resolve) => setTimeout(resolve, POLL_MS))
+      }
+      // Only a port that opened while we waited is news for the feed
+      if (listening && attempts > 1) await parts.events.emit('port.opened', { subject: id, data: { port: number } })
+      const links = linksOf(originOf(c), {
+        self: `${MACHINES}/${id}/ports/${number}`,
+        fetch: `${MACHINES}/${id}/ports/${number}/fetch`,
+        ports: `${MACHINES}/${id}/ports`,
+      })
+      if (listening) return c.json({ port: number, listening, waitedMs: Date.now() - started, _links: links }, 200)
+      // Not reachable from here: say whether it listens elsewhere in the machine (bound to its own address only)
+      const elsewhere = parseListening(
+        (await kernel.exec('/bin/sh', ['-c', LISTENING_SH], { user: 'root' })).stdout,
+      ).find((p) => p.port === number)
+      return c.json(
+        {
+          port: number,
+          listening: false,
+          waitedMs: Date.now() - started,
+          hint: elsewhere
+            ? `It listens on ${elsewhere.address} only, which fetch_port can’t reach: start it bound to 0.0.0.0 (e.g. --host 0.0.0.0).`
+            : 'Check the server’s command output (get_command, read_output): it may still be starting, or have failed.',
+          _links: links,
+        },
+        200,
+      )
+    }
+    app.openapi(listRoute, list)
+    app.openapi(waitRoute, wait)
   },
   tools,
   samples: async (request) => {
@@ -158,6 +329,10 @@ export const feature: Feature = {
       body: JSON.stringify({ cmd: SAMPLE_SERVER, timeoutSeconds: 60, wait: 0 }),
     })
     await new Promise((resolve) => setTimeout(resolve, 800))
-    return { fetch_port: { machine, port: 8000, path: '/' } }
+    return {
+      fetch_port: { machine, port: 8000, path: '/' },
+      wait_for_port: { machine, port: 8000, wait: 5 },
+      list_ports: { machine },
+    }
   },
 }

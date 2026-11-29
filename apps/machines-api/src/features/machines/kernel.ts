@@ -42,6 +42,8 @@ export interface Kernel {
     opts: { pty: false; cwd?: string; env?: Record<string, string>; user?: string },
   ): Promise<Subprocess>
   fetch(url: string, init?: RequestInit): Promise<Response>
+  /** A TCP connection to `port` on the guest's 127.0.0.1; rejects at once (ECONNREFUSED) when nothing listens. */
+  connect(port: number, opts?: { timeout?: number; signal?: AbortSignal }): Promise<{ close(): Promise<void> }>
   readonly exited: Promise<{ kind: string; reason?: string }>
   /** Everything the machine's console prints: the boot, kernel messages, the console's shell. */
   onOutput(listener: (bytes: Uint8Array) => void): unknown
