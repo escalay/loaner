@@ -62,5 +62,9 @@ never by printing the value. Without it, the chat's own picker asks for a provid
   waits for end-of-file before it answers hangs.
 - stdout and stderr stay merged in write order (`exec 2>&1`): read as two streams they arrived out of order in 269 of
   300 runs, so there is no separate stderr; `output.errorLines` finds the error instead.
+- MCP answers a slow call as a task (the kit's Tasks extension) only when that `tools/call` declares it. Claude Code
+  2.1.332 declares it on every request but `tools/call` in a one-shot `claude -p "…"`; an interactive session, or
+  `claude -p --input-format stream-json` with `CLAUDE_AUTO_BACKGROUND_TASKS=1`, gets tasks (checked through a logging
+  proxy: 14 `tasks/get` polls over a 70 s command). Otherwise it is the "still working, call get_command" text.
 - `AUTH=keys` asks every caller for a key (the API test runs that way); unset, the API and MCP are open. A key made
   through `POST /api/keys` reaches only what it made (`features/access/`).
