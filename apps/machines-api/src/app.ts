@@ -145,6 +145,9 @@ export const createApp = async ({
     prompts,
     skills,
     callApi: inProcess(app),
+    // A tool call holds a client at most ~50 s (a route's own wait of up to 20 s, then 30 s of polling): many give up
+    // near 60 s. Past that the answer says how to follow it with get_command
+    waitMs: 30_000,
   })
   mountMcp(app, { factory, allowedHostnames: [env.PUBLIC_HOST ?? 'localhost', 'localhost', '127.0.0.1'] })
   // kit:mounts
