@@ -5,12 +5,13 @@ Try several fixes or approaches at the same time instead of one after another, t
 ## Steps
 
 1. Get one machine to the starting point: the code, its tools installed, the failing test reproduced.
-2. fork_machine with that machine and `count` (one per idea, up to the free slots) and a `name`: copies named
-   `<name>-1` … appear in about a second, each with the same files and running processes.
-3. On each copy, make one change (edit_file) and run the check (run_command, or run_script for several steps). Start
-   them all before waiting on any: each is a separate command you follow with get_command.
-4. Compare: the copy whose check exited 0 is the answer. Note its change (read_file, or git diff in it).
-5. delete_machine every copy you don't keep, and the source if you are done.
+2. fork_machine with that machine, a `name`, and `commands`: one shell command per idea, each making its change and
+   running the check (`sed -i 's/a - b/a + b/' calc.py && python3 -m unittest`), with `cwd` where they run. One copy
+   per command appears in about a second and runs it; the answer has each copy's exit code and the end of its output.
+   For changes too big for one command, fork with `count` instead, then edit_file and run_command on each copy.
+3. Compare: the copy whose command exited 0 is the answer. Note its change (read_file, or git diff in it).
+4. delete_machine every copy you don't keep (list_machines with `forkedFrom` and status=running lists them), and the
+   source if you are done.
 
 A machine whose `capabilities.fork` is `memory` copies its running processes too; `files` copies only its files
 (start the servers again on each copy); `none` can't fork (a 409): make the copies with create_machine instead.

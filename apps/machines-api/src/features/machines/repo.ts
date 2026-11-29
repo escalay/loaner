@@ -13,6 +13,7 @@ export const machinesRepo = (db: Db) => ({
     status,
     name,
     labels = {},
+    forkedFrom,
     owner,
   }: {
     after?: MachinePosition
@@ -21,6 +22,8 @@ export const machinesRepo = (db: Db) => ({
     name?: string
     /** Every one of these labels, with these values. */
     labels?: Labels
+    /** Only the copies forked from this machine. */
+    forkedFrom?: string
     /** Only this owner's (a made key sees only its own). */
     owner?: string
   }) =>
@@ -31,6 +34,7 @@ export const machinesRepo = (db: Db) => ({
         and(
           status ? eq(machines.status, status) : undefined,
           name ? eq(machines.name, name) : undefined,
+          forkedFrom ? eq(machines.forkedFrom, forkedFrom) : undefined,
           owner !== undefined ? eq(machines.owner, owner) : undefined,
           ...Object.entries(labels).map(
             ([key, value]) => sql`json_extract(${machines.labels}, ${`$."${key}"`}) = ${value}`,

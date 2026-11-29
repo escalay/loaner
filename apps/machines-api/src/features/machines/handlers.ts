@@ -1,5 +1,6 @@
 /** The machines routes' handlers: request → pool and repo → HAL answer; a missing machine is a problem. */
 import { z, type RouteHandler } from '@hono/zod-openapi'
+import type { Context } from 'hono'
 import { decodeCursor, linksOf, originOf, pageOf, PROBLEMS, ProblemError } from '../../kit/index.js'
 import type { Access } from '../access/access.js'
 import { expiryOf, nameTaken, type MachinePool } from './pool.js'
@@ -87,7 +88,20 @@ export const mergeLabels = (labels: Labels, change: Record<string, string | null
   return merged
 }
 
-export const machinesHandlers = (repo: MachinesRepo, pool: MachinePool, snapshotOf: SnapshotSource, access: Access) => {
+/** Runs a command on a machine as POST …/commands would for this caller, answering its card (or problem). */
+export type RunOn = (
+  c: Context,
+  machineId: string,
+  body: { cmd: string; cwd?: string; wait?: number },
+) => Promise<Record<string, unknown>>
+
+export const machinesHandlers = (
+  repo: MachinesRepo,
+  pool: MachinePool,
+  snapshotOf: SnapshotSource,
+  access: Access,
+  runOn: RunOn,
+) => {
   /** A live machine with this name: one the caller may see is answered as it is; another's name is just taken. */
   const holderOfName = async (c: Parameters<Access['canSee']>[0], name: string) => {
     const holder = await repo.liveNamed(name)
@@ -114,6 +128,7 @@ export const machinesHandlers = (repo: MachinesRepo, pool: MachinePool, snapshot
       limit: query.limit,
       status: query.status,
       name: query.name,
+      forkedFrom: query.forkedFrom,
       labels: selectorOf(query.labels),
       owner: access.scope(c),
     })
@@ -210,8 +225,27 @@ export const machinesHandlers = (repo: MachinesRepo, pool: MachinePool, snapshot
   const fork: RouteHandler<Routes['fork']> = async (c) => {
     const { id } = c.req.valid('param')
     const spec = c.req.valid('json')
-    const [name] = await access.checkMake(c, { names: [spec.name], count: spec.count, ttlMinutes: spec.ttlMinutes })
-    const { source, forks } = await pool.fork(id, { ...spec, ...(name ? { name } : {}), owner: access.ownerFor(c) })
+    const count = spec.count ?? spec.commands!.length
+    const [name] = await access.checkMake(c, { names: [spec.name], count, ttlMinutes: spec.ttlMinutes })
+    const { source, forks } = await pool.fork(id, {
+      count,
+      labels: spec.labels,
+      ttlMinutes: spec.ttlMinutes,
+      ...(name ? { name } : {}),
+      owner: access.ownerFor(c),
+    })
+    // Each copy starts its own command at once; all of them are waited for together
+    const commands = await Promise.all(
+      forks.map((slot) =>
+        'machine' in slot && spec.commands
+          ? runOn(c, slot.machine.id, {
+              cmd: spec.commands[slot.index]!,
+              ...(spec.cwd ? { cwd: spec.cwd } : {}),
+              wait: spec.wait ?? 20,
+            })
+          : undefined,
+      ),
+    )
     const origin = originOf(c)
     const created = forks.filter((slot) => 'machine' in slot).length
     const first = forks.find((slot) => 'problem' in slot)
@@ -221,7 +255,12 @@ export const machinesHandlers = (repo: MachinesRepo, pool: MachinePool, snapshot
         source: card(origin, source),
         forks: forks.map((slot) =>
           'machine' in slot
-            ? { index: slot.index, id: slot.machine.id, machine: card(origin, slot.machine) }
+            ? {
+                index: slot.index,
+                id: slot.machine.id,
+                machine: card(origin, slot.machine),
+                ...(commands[slot.index] ? { command: commands[slot.index] } : {}),
+              }
             : {
                 index: slot.index,
                 problem: {

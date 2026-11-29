@@ -73,8 +73,13 @@ A machine that ended says why in `stopReason`: `requested`, `idle`, `boot_failed
 `POST /api/v1/machines/{id}/fork` (fork_machine) with `{"count": 3, "name": "try"}` makes running copies of a machine
 as it is now: its files, installed tools and running processes. Each slot of `forks` has the copy's `id` (and the whole
 `machine`), or the `problem` that stopped it. A copy keeps the source's labels, network rules and `ttlMinutes`;
-commands you started stay with the source. Try a different fix on each, keep the one that works, delete the rest.
-Each copy works or fails on its own; a fork that doesn't fit the free machine slots is a `429` saying how many do.
+commands you started stay with the source. Each copy works or fails on its own; a fork that doesn't fit the free
+machine slots is a `429` saying how many do.
+
+A different fix on each copy, in one call: `{"commands": ["…fix 1… && python3 -m unittest", "…fix 2… && …"], "cwd":
+"~/app"}` makes one copy per command and runs it there; each slot's `command` has its `exitCode` and `output.tail`
+(one still running after `wait` says `status: running`: follow it with get_command). Keep the copy whose command
+passed; `GET /api/v1/machines?forkedFrom={id}&status=running` lists the copies to delete.
 
 ## Files
 

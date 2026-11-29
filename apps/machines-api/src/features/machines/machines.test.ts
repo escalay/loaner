@@ -100,6 +100,47 @@ describe('machines', () => {
       `/api/v1/machines/${body.forks[1]!.machine.id}/files?path=~/state.txt`,
     )
     expect(other.content).toBe('before the fork\n')
+    // The copies are found again by their source
+    const { body: copies } = await call<{ _embedded: { machines: { id: string }[] } }>(
+      `/api/v1/machines?forkedFrom=${source.id}&status=running`,
+    )
+    expect(copies._embedded.machines.map((m) => m.id).sort()).toEqual(body.forks.map((slot) => slot.machine.id).sort())
+  }, 90_000)
+
+  it('runs a different command on each copy in the same call, and answers each one’s result', async () => {
+    const call = await freshApp({ MAX_MACHINES: '4' })
+    const { body: source } = await call<{ id: string }>('/api/v1/machines', { method: 'POST', body: '{}' })
+    await call(`/api/v1/machines/${source.id}/files?path=~/app/calc.sh`, {
+      method: 'PUT',
+      body: JSON.stringify({ content: 'echo $((2 - 3))\n' }),
+    })
+    const { res, body } = await call<{
+      created: number
+      forks: { id: string; command: { status: string; exitCode: number; output: { tail: string } } }[]
+    }>(`/api/v1/machines/${source.id}/fork`, {
+      method: 'POST',
+      body: JSON.stringify({
+        name: 'fix',
+        cwd: '~/app',
+        commands: [
+          "sed -i 's/2 - 3/2 + 3/' calc.sh && sh calc.sh",
+          "sed -i 's/2 - 3/3 - 2/' calc.sh && sh calc.sh",
+          'exit 4',
+        ],
+      }),
+    })
+    expect([res.status, body.created]).toEqual([201, 3])
+    expect(body.forks.map((slot) => [slot.command.status, slot.command.exitCode, slot.command.output.tail])).toEqual([
+      ['done', 0, '5\n'],
+      ['done', 0, '1\n'],
+      ['done', 4, ''],
+    ])
+    const mismatch = await call<{ detail: string }>(`/api/v1/machines/${source.id}/fork`, {
+      method: 'POST',
+      body: JSON.stringify({ count: 2, commands: ['true'] }),
+    })
+    expect(mismatch.res.status).toBe(400)
+    expect(JSON.stringify(mismatch.body)).toContain('count and commands disagree')
   }, 90_000)
 
   it('changes labels, name and idle time with PATCH, leaving what it doesn’t name', async () => {

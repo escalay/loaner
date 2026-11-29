@@ -156,14 +156,42 @@ const ForkInputSchema = z
       .int()
       .min(1)
       .max(MAX_FORKS)
+      .optional()
       .openapi({
-        description: `How many copies, 1 to ${MAX_FORKS}, and no more than the free machine slots (GET /api/v1/machines?status=running shows what runs).`,
+        description: `How many copies, 1 to ${MAX_FORKS}, and no more than the free machine slots (GET /api/v1/machines?status=running shows what runs). Leave it out when \`commands\` says.`,
       }),
+    commands: z
+      .array(z.string().min(1).max(100_000))
+      .min(1)
+      .max(MAX_FORKS)
+      .optional()
+      .openapi({
+        description:
+          'One shell command per copy, started as soon as it runs: copy 1 runs the first, and so on. Their count is the number of copies. Each slot answers with its `command`, as run_command does.',
+        example: [
+          "sed -i 's/a - b/a + b/' calc.py && python3 -m unittest",
+          "sed -i 's/a - b/b + a/' calc.py && python3 -m unittest",
+        ],
+      }),
+    cwd: z
+      .string()
+      .optional()
+      .openapi({ description: 'Where each command runs (default the home folder; `~/app` works).' }),
+    wait: z.number().int().min(0).max(25).optional().openapi({
+      description:
+        'Seconds to wait for the commands to finish (default 20, at most 25); one still running answers its card with `status: running`.',
+    }),
     name: name.optional().openapi({ description: 'Copies are called `<name>-1` … `<name>-<count>`.' }),
     labels: LabelsSchema.optional().openapi({ description: 'Set over the source machine’s labels.' }),
     ttlMinutes: ttlMinutes.optional().openapi({ description: 'Idle minutes for the copies (default: the source’s).' }),
   })
-  .openapi('ForkInput', { description: 'How many copies, and what to call them.' })
+  .refine((input) => input.count !== undefined || input.commands !== undefined, {
+    message: 'Say how many copies: count, or commands (one per copy).',
+  })
+  .refine((input) => !input.count || !input.commands || input.count === input.commands.length, {
+    message: 'count and commands disagree: commands has one per copy, so leave count out.',
+  })
+  .openapi('ForkInput', { description: 'How many copies, what to call them, and what each runs first.' })
 
 const ForkSlotSchema = z
   .object({
@@ -174,6 +202,10 @@ const ForkSlotSchema = z
       .object({ code: z.string(), status: z.number().int(), detail: z.string().optional() })
       .optional()
       .openapi({ description: 'Why this copy did not start.' }),
+    command: z.record(z.string(), z.unknown()).optional().openapi({
+      description:
+        'Its command from `commands`, as a Command (see POST /api/v1/machines/{id}/commands): `status`, `exitCode`, `output.tail`. Still running: follow `_links.self` with `?wait=25`.',
+    }),
   })
   .openapi('ForkSlot', { description: 'One copy: its machine, or why it did not start.' })
 
@@ -217,6 +249,9 @@ export const routes = {
           .optional()
           .openapi({ description: 'Only machines in this state; `running` are the ones you can use.' }),
         name: z.string().optional().openapi({ description: 'Only machines with this name.' }),
+        forkedFrom: z.string().optional().openapi({
+          description: 'Only the copies fork made of this machine: with `status=running`, the ones to clean up.',
+        }),
         labels: z
           .string()
           .regex(SELECTOR, 'labels is key=value pairs joined by commas: team=web,env=dev')

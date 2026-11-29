@@ -44,6 +44,28 @@ const line = (m: Card) =>
   ]
     .filter(Boolean)
     .join(' · ')
+interface ForkCommand {
+  id?: string
+  status?: string
+  state?: string
+  exitCode?: number | null
+  detail?: string
+  output?: { tail: string }
+}
+
+/** One copy's command, in a line or a few: how it ended and the end of its output. */
+const commandLine = (command: ForkCommand) => {
+  if (!command.status) return `   command did not start: ${command.detail ?? 'unknown reason'}`
+  const end =
+    command.status === 'running'
+      ? `still running: get_command ${command.id} with wait 25`
+      : command.state === 'exited'
+        ? `exit ${command.exitCode}`
+        : command.state
+  const tail = (command.output?.tail ?? '').trimEnd().split('\n').slice(-6).join('\n      ')
+  return `   ${command.id}: ${end}${tail ? `\n      ${tail}` : ''}`
+}
+
 export const machineId = z.string().describe('The machine’s id (mch_…), from create_machine or list_machines.')
 
 export const machinesTools: McpTool[] = [
@@ -96,6 +118,12 @@ export const machinesTools: McpTool[] = [
     input: z.object({
       status: z.enum(['booting', 'running', 'stopped', 'lost']).optional().describe('Only machines in this state.'),
       name: z.string().optional().describe('Only machines with this name.'),
+      forkedFrom: z
+        .string()
+        .optional()
+        .describe(
+          'Only the copies fork_machine made of this machine (mch_…); with status=running, the ones to clean up.',
+        ),
       labels: z
         .string()
         .optional()
@@ -178,7 +206,23 @@ export const machinesTools: McpTool[] = [
       'Makes count running copies of a machine as it is now (files, installed tools, running processes), each on its own from then on, in about a second. Use it to try several fixes or approaches at once, then keep the one that works and delete the rest. Commands you started stay with the source. Each copy works or fails on its own.',
     input: z.object({
       machine: machineId,
-      count: z.number().int().min(1).max(10).describe('How many copies (up to 10, and the free machine slots).'),
+      count: z
+        .number()
+        .int()
+        .min(1)
+        .max(10)
+        .optional()
+        .describe('How many copies (up to 10, and the free machine slots). Leave it out when commands says.'),
+      commands: z
+        .array(z.string())
+        .min(1)
+        .max(10)
+        .optional()
+        .describe(
+          'One shell command per copy, started as soon as it runs (copy 1 runs the first…): try a different fix on each in one call. The answer has each command’s exit code and output.',
+        ),
+      cwd: z.string().optional().describe('Where each command runs (default the home folder; "~/app" works).'),
+      wait: z.number().int().min(0).max(25).optional().describe('Seconds to wait for the commands (default 20).'),
       name: z.string().optional().describe('Copies are called <name>-1 … <name>-<count>.'),
       labels,
       ttlMinutes: z.number().int().min(1).max(1440).optional().describe('Idle minutes for the copies.'),
@@ -192,16 +236,23 @@ export const machinesTools: McpTool[] = [
     summarize: (r: {
       created: number
       failed: number
-      forks: { index: number; machine?: Card; problem?: { code: string; detail?: string } }[]
+      forks: {
+        index: number
+        machine?: Card
+        problem?: { code: string; detail?: string }
+        command?: ForkCommand
+      }[]
     }) =>
       [
         `${r.created} cop${r.created === 1 ? 'y' : 'ies'} made${r.failed ? `, ${r.failed} failed` : ''}:`,
-        ...r.forks.map((slot) =>
+        ...r.forks.flatMap((slot) =>
           slot.machine
-            ? `${slot.index + 1}. ${line(slot.machine)}`
-            : `${slot.index + 1}. failed: ${slot.problem?.detail ?? slot.problem?.code}`,
+            ? [`${slot.index + 1}. ${line(slot.machine)}`, ...(slot.command ? [commandLine(slot.command)] : [])]
+            : [`${slot.index + 1}. failed: ${slot.problem?.detail ?? slot.problem?.code}`],
         ),
-        'Next: run_command on each copy; delete_machine the ones you don’t keep.',
+        r.forks.some((slot) => slot.command)
+          ? 'Keep the copy whose command did what you wanted; delete_machine the rest (list_machines forkedFrom finds them).'
+          : 'Next: run_command on each copy; delete_machine the ones you don’t keep.',
       ].join('\n'),
   }),
   mcpTool({

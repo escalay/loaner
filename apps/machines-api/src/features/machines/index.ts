@@ -1,9 +1,9 @@
 /** Machines: make, list, inspect and delete Linux machines. The pool itself is made in app.ts and shared as a part. */
-import { migrate } from '../../kit/index.js'
+import { HAL_JSON, migrate } from '../../kit/index.js'
 import type { Feature } from '../index.js'
-import { machinesHandlers } from './handlers.js'
+import { machinesHandlers, type RunOn } from './handlers.js'
 import { machinesRepo } from './repo.js'
-import { routes, TAG } from './routes.js'
+import { PATH, routes, TAG } from './routes.js'
 import { MACHINES_MIGRATIONS } from './schema.js'
 import { machinesTools } from './tools.js'
 
@@ -14,7 +14,22 @@ export const feature: Feature = {
   register: async (app, { db, parts }) => {
     await migrate(db, 'machines', MACHINES_MIGRATIONS)
     await parts.machines.recover()
-    const handle = machinesHandlers(machinesRepo(db), parts.machines, (id) => parts.snapshots.source(id), parts.access)
+    const runOn: RunOn = async (c, machineId, body) => {
+      const authorization = c.req.header('authorization')
+      const res = await app.request(`${PATH}/${encodeURIComponent(machineId)}/commands`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', accept: HAL_JSON, ...(authorization ? { authorization } : {}) },
+        body: JSON.stringify(body),
+      })
+      return (await res.json()) as Record<string, unknown>
+    }
+    const handle = machinesHandlers(
+      machinesRepo(db),
+      parts.machines,
+      (id) => parts.snapshots.source(id),
+      parts.access,
+      runOn,
+    )
     app.openapi(routes.list, handle.list)
     app.openapi(routes.get, handle.get)
     app.openapi(routes.create, handle.create)
