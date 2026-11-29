@@ -86,6 +86,38 @@ const StartSchema = z
   })
   .openapi('CommandInput', { description: 'A command to run on a machine.' })
 
+/** The languages a script runs in, and the file extension each is written with. */
+export const INTERPRETERS = { bash: 'sh', sh: 'sh', python3: 'py', node: 'js' } as const
+
+const ScriptSchema = z
+  .object({
+    script: z.string().min(1).max(1_000_000).openapi({
+      description: 'The whole script, as many lines as it takes: a loop over files, a set of setup steps, a data job.',
+      example: 'for f in data/*.csv; do\n  wc -l "$f"\ndone',
+    }),
+    interpreter: z
+      .enum(Object.keys(INTERPRETERS) as [keyof typeof INTERPRETERS, ...Array<keyof typeof INTERPRETERS>])
+      .optional()
+      .openapi({
+        description:
+          'What runs it: bash (default), sh, node (there already), or python3 (install it first: install_app python).',
+      }),
+    args: z.array(z.string()).max(200).optional().openapi({ description: 'Its arguments ($1… or sys.argv[1:]).' }),
+    failFast: z.boolean().optional().openapi({
+      description: 'bash and sh: stop at the first command that fails (set -e, and pipefail for bash). Default true.',
+    }),
+    cwd: z.string().optional().openapi({ description: 'Where it runs (default the home folder).' }),
+    env: z.record(z.string(), z.string()).optional().openapi({ description: 'Extra environment variables.' }),
+    stdin: z.string().optional().openapi({ description: 'Text given to its stdin, which then closes.' }),
+    timeoutSeconds: z.number().int().min(0).max(86_400).optional().openapi({
+      description: 'Stop it after this long (default 600). 0: never.',
+    }),
+    wait: waitQuery.openapi({
+      description: 'Seconds to wait for it to finish before answering 202 (default 20, at most 25).',
+    }),
+  })
+  .openapi('ScriptInput', { description: 'A script to run on a machine as one command.' })
+
 const SliceWithLinksSchema = SliceSchema.extend({ _links: LinksSchema }).openapi('CommandOutput', {
   description: 'A piece of a command’s output, read by byte offset.',
 })
@@ -112,6 +144,24 @@ export const routes = {
     request: {
       params: z.object({ id: machineParam }),
       body: { required: true, content: { 'application/json': { schema: StartSchema } } },
+    },
+    responses: {
+      201: ok('It finished within the wait.', CommandSchema),
+      202: ok('It is still running: follow `Location`.', CommandSchema),
+      ...problemResponses(400, 401, 404, 410),
+    },
+  }),
+  script: createRoute({
+    method: 'post',
+    path: `${MACHINES}/{id}/scripts`,
+    operationId: 'runScript',
+    tags: [TAG],
+    summary: 'Run a script',
+    description:
+      'Runs a whole script (bash by default, or sh, python3, node) as one command: bulk work in one call instead of many. It is saved on the machine (its path is in `cmd`) and then runs like any command: 201 when done within `wait`, else 202 with `Location` to follow; output by offset; `errorLines` when it fails. bash and sh stop at the first failing line unless `failFast` is false.',
+    request: {
+      params: z.object({ id: machineParam }),
+      body: { required: true, content: { 'application/json': { schema: ScriptSchema } } },
     },
     responses: {
       201: ok('It finished within the wait.', CommandSchema),

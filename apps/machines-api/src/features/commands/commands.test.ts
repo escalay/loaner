@@ -67,6 +67,34 @@ describe('running a command', () => {
     expect(body).toMatchObject({ status: 'done', state: 'exited', exitCode: 0, output: { tail: 'finished\n' } })
   }, 30_000)
 
+  it('runs a whole script in one call, with arguments, stopping at its first failing line', async () => {
+    const { call } = await freshApp()
+    const { body: m } = await call<{ id: string }>('/api/v1/machines', { method: 'POST', body: '{}' })
+    const script = (body: Record<string, unknown>) =>
+      call<{ state: string; exitCode: number; cmd: string; output: { tail: string }; detail?: string }>(
+        `/api/v1/machines/${m.id}/scripts`,
+        { method: 'POST', body: JSON.stringify(body) },
+      )
+    const { res, body } = await script({
+      script: 'for f in "$@"; do\n  echo "file: $f"\ndone\necho "it\'s done"',
+      args: ['one two', "it's"],
+    })
+    expect(res.status).toBe(201)
+    expect(body).toMatchObject({
+      state: 'exited',
+      exitCode: 0,
+      output: { tail: "file: one two\nfile: it's\nit's done\n" },
+    })
+    expect(body.cmd).toMatch(/^exec bash -e -o pipefail \/tmp\/scripts\/scr_.*\.sh /)
+    const { body: failing } = await script({ script: 'echo before\nfalse\necho after' })
+    expect(failing).toMatchObject({ exitCode: 1, output: { tail: 'before\n' } })
+    const { body: lenient } = await script({ script: 'false\necho after', failFast: false })
+    expect(lenient.output.tail).toBe('after\n')
+    const { res: missing, body: why } = await script({ script: 'print(1)', interpreter: 'python3' })
+    expect(missing.status).toBe(400)
+    expect(why.detail).toContain('python3 is not installed')
+  }, 30_000)
+
   it('points at the error in a failed command’s long output, keeping stdout and stderr in order', async () => {
     const { run, call } = await freshApp()
     const { body } = await run({

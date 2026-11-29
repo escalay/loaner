@@ -1,7 +1,7 @@
 /** The commands routes' handlers: request → runner and repo → HAL answer. */
 import { z, type RouteHandler } from '@hono/zod-openapi'
 import type { Context } from 'hono'
-import { decodeCursor, linksOf, originOf, pageOf, pathWith, ProblemError } from '../../kit/index.js'
+import { decodeCursor, linksOf, newId, originOf, pageOf, pathWith, ProblemError } from '../../kit/index.js'
 import {
   applyWait,
   etagOf,
@@ -15,9 +15,10 @@ import {
   waitSeconds,
   type Log,
 } from '../../kit/streams/index.js'
+import type { MachinePool } from '../machines/pool.js'
 import type { CommandsRepo } from './repo.js'
-import { PATH, type routes } from './routes.js'
-import type { Runner } from './runner.js'
+import { INTERPRETERS, PATH, type routes } from './routes.js'
+import type { Runner, StartInput } from './runner.js'
 import { statusOf, type CommandRow } from './schema.js'
 
 type Routes = typeof routes
@@ -71,7 +72,10 @@ export const errorLinesOf = async (log: Log | undefined) => {
 
 const failed = (row: CommandRow) => row.state !== 'running' && !(row.state === 'exited' && row.exitCode === 0)
 
-export const commandsHandlers = (repo: CommandsRepo, runner: Runner) => {
+/** One shell word: single-quoted, any quote inside it closed and escaped. */
+const quote = (word: string) => `'${word.replaceAll("'", `'\\''`)}'`
+
+export const commandsHandlers = (repo: CommandsRepo, runner: Runner, machines: MachinePool) => {
   /** The freshest row: the live one while it runs (the database has its start), else the stored one. */
   const rowOf = async (id: string): Promise<CommandRow> => {
     const row = runner.live(id)?.row ?? (await repo.get(id))
@@ -110,11 +114,10 @@ export const commandsHandlers = (repo: CommandsRepo, runner: Runner) => {
     if (row.state === 'running') retryAfter(c, POLL_AFTER_SECONDS)
   }
 
-  const start: RouteHandler<Routes['start']> = async (c) => {
-    const { id: machineId } = c.req.valid('param')
-    const { wait, timeoutSeconds = DEFAULT_TIMEOUT, ...input } = c.req.valid('json')
+  /** Starts a command and answers as run_command does: 201 when it ended within the wait, else 202 to follow. */
+  const startAndAnswer = async (c: Context, machineId: string, input: StartInput, wait: number | undefined) => {
     const seconds = waitSeconds(c, wait, DEFAULT_START_WAIT)
-    const row = await runner.start(machineId, { ...input, timeoutSeconds })
+    const row = await runner.start(machineId, input)
     await runner.waitEnd(row.id, seconds)
     applyWait(c, seconds)
     const fresh = await rowOf(row.id)
@@ -123,6 +126,48 @@ export const commandsHandlers = (repo: CommandsRepo, runner: Runner) => {
     if (fresh.state !== 'running') return c.json(body, 201, { location })
     withPolling(c, fresh)
     return c.json(body, 202, { location })
+  }
+
+  const start: RouteHandler<Routes['start']> = async (c) => {
+    const { id: machineId } = c.req.valid('param')
+    const { wait, timeoutSeconds = DEFAULT_TIMEOUT, ...input } = c.req.valid('json')
+    return startAndAnswer(c, machineId, { ...input, timeoutSeconds }, wait) as never
+  }
+
+  const script: RouteHandler<Routes['script']> = async (c) => {
+    const { id: machineId } = c.req.valid('param')
+    const {
+      script: body,
+      interpreter = 'bash',
+      args = [],
+      failFast = true,
+      wait,
+      timeoutSeconds = DEFAULT_TIMEOUT,
+      ...input
+    } = c.req.valid('json')
+    const kernel = await machines.kernelOf(machineId)
+    // Saved where the agent can read it back, then run as one command; a missing interpreter is named before it runs
+    const file = `/tmp/scripts/${newId('scr')}.${INTERPRETERS[interpreter]}`
+    const saved = await kernel.exec(
+      '/bin/sh',
+      [
+        '-c',
+        'command -v "$2" >/dev/null || { echo "missing $2" >&2; exit 127; }; mkdir -p /tmp/scripts && cat > "$1" && chmod 755 "$1"',
+        'sh',
+        file,
+        interpreter,
+      ],
+      { input: body },
+    )
+    if (saved.exitCode === 127)
+      throw new ProblemError('bad_request', {
+        detail: `${interpreter} is not installed on ${machineId}. Install it first (install_app with ${interpreter === 'python3' ? 'python' : interpreter}, or apt-get install -y ${interpreter === 'node' ? 'nodejs' : interpreter}), or run the script with bash.`,
+      })
+    if (saved.exitCode !== 0)
+      throw new ProblemError('bad_request', { detail: `The script could not be saved: ${saved.stderr.trim()}` })
+    const strict = failFast ? (interpreter === 'bash' ? ' -e -o pipefail' : interpreter === 'sh' ? ' -e' : '') : ''
+    const cmd = `exec ${interpreter}${strict} ${file}${args.map((arg) => ` ${quote(arg)}`).join('')}`
+    return startAndAnswer(c, machineId, { ...input, cmd, timeoutSeconds }, wait) as never
   }
 
   const get: RouteHandler<Routes['get']> = async (c) => {
@@ -223,5 +268,5 @@ export const commandsHandlers = (repo: CommandsRepo, runner: Runner) => {
     return c.json(await cardOf(originOf(c), await rowOf(id)), 200)
   }
 
-  return { start, get, list, output, input, signal }
+  return { start, script, get, list, output, input, signal }
 }

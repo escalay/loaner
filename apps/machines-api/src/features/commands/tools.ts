@@ -92,6 +92,42 @@ export const commandsTools: McpTool[] = [
     summarize: commandSummary,
   }),
   mcpTool({
+    name: 'run_script',
+    title: 'Run a script',
+    description:
+      'Runs a whole script on a machine as one command: bulk or multi-step work (a loop over files, setup steps, a data job) in one call instead of many run_command calls. bash by default (or sh, python3, node); bash and sh stop at the first failing line (failFast). Answers like run_command: the exit code and output when it ends, or its id to follow. The script is saved on the machine; cmd names its path.',
+    input: z.object({
+      machine: machineId,
+      script: z.string().describe('The whole script, many lines.'),
+      interpreter: z.enum(['bash', 'sh', 'python3', 'node']).optional().describe('What runs it (default bash).'),
+      args: z.array(z.string()).optional().describe('Its arguments.'),
+      failFast: z.boolean().optional().describe('bash/sh: stop at the first failing command (default true).'),
+      cwd: z.string().optional().describe('Where to run it (default the home folder).'),
+      timeoutSeconds: z.number().int().optional().describe('Stop it after this long (default 600). 0: never.'),
+      wait: z
+        .number()
+        .int()
+        .min(0)
+        .max(25)
+        .optional()
+        .describe('Seconds to wait for it before answering (default 20).'),
+    }),
+    annotations: { openWorldHint: true, idempotentHint: false },
+    route: 'POST /api/v1/machines/{id}/scripts',
+    cli: {
+      name: 'command script',
+      examples: [
+        { run: 'command script <machine> --script "set -x; uname -a; df -h"', about: 'Run several steps in one go' },
+      ],
+    },
+    call: ({ machine, ...body }) => ({
+      method: 'POST',
+      path: `/api/v1/machines/${encodeURIComponent(machine)}/scripts`,
+      body,
+    }),
+    summarize: commandSummary,
+  }),
+  mcpTool({
     name: 'get_command',
     title: 'Check a command',
     description:

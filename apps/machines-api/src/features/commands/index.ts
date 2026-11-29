@@ -18,8 +18,9 @@ export const feature: Feature = {
   register: async (app, { db, parts }) => {
     await migrate(db, 'commands', COMMANDS_MIGRATIONS)
     await parts.commands.recover()
-    const handle = commandsHandlers(commandsRepo(db), parts.commands)
+    const handle = commandsHandlers(commandsRepo(db), parts.commands, parts.machines)
     app.openapi(routes.start, handle.start)
+    app.openapi(routes.script, handle.script)
     app.openapi(routes.get, handle.get)
     app.openapi(routes.list, handle.list)
     app.openapi(routes.output, handle.output)
@@ -45,6 +46,7 @@ export const feature: Feature = {
     const long = await run({ cmd: 'sleep 60', wait: 0 })
     return {
       run_command: { machine, cmd: 'uname -m' },
+      run_script: { machine, script: 'for n in 1 2 3; do echo "step $n"; done', args: ['x'] },
       get_command: { id: done },
       read_output: { id: done, offset: 0 },
       send_input: { id: asking, data: 'yes\n' },
