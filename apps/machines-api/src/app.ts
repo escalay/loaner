@@ -120,7 +120,9 @@ export const createApp = async ({
       'Linux machines for agents: make one in half a second, run commands (long ones too), read and write its files, reach its servers, save it as a snapshot.',
       '',
       '- **Long commands:** a command still running after `wait` answers `202` with `Location`; `GET` it with `?wait=25` until `status` is not `running`, and read `/output` by byte offset (or follow it live as server-sent events).',
-      '- **Auth:** none yet: run it on a private network.',
+      '- **Many at once:** `POST /machines/{id}/fork` copies a machine `count` times; `POST /machines/{id}/scripts` runs a whole script as one command.',
+      '- **What happened:** `GET /api/v1/events?after=&wait=25` (or signed webhooks): machines stopping and why, commands ending, connections refused.',
+      '- **Auth:** open by default (run it on a private network); `AUTH=keys` asks for a key, and a key made with `POST /api/keys` sees only its own machines.',
       '- **Agent guide:** [/llms.txt](/llms.txt). **MCP:** `/mcp`.',
     ].join('\n'),
     tags: [...FEATURES.map((feature) => feature.tag), KEYS_TAG],
@@ -190,7 +192,7 @@ export const createApp = async ({
   const factory = mcpServerFactory({
     info: { name: 'machines-api', version: VERSION },
     instructions:
-      'Linux machines for you to use. create_machine, then run_command. A long command keeps running: follow it with get_command (wait 25) and read_output from the offset you have. The guide: /llms.txt.',
+      'Linux machines for you to use. create_machine (name or labels it), then run_command, or run_script for many steps. A long command keeps running: follow it with get_command (wait 25) and read_output from the offset you have. Change files with edit_file, find code with search_files, try several fixes at once with fork_machine. A "connection reset" may be the network rules: get_network says. The guide: /llms.txt.',
     tools: TOOLS,
     prompts,
     skills,

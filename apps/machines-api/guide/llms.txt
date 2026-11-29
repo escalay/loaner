@@ -1,23 +1,29 @@
 # {{brand.title}}
 
-> {{brand.description}} No key is needed yet (run it on a private network); MCP clients connect to `/mcp`.
+> {{brand.description}} Locally no key is needed (a deployment with `AUTH=keys` asks for one); MCP clients connect
+> to `/mcp`.
 
 Each machine is a real Linux kernel (aarch64) with its own files, processes and internet access, made in about half a
-second. You are "user" with passwordless sudo. Debian 13 by default (apt; python3 and git are one
+second. You are "user" with passwordless sudo. Debian 13 by default (apt; node is there, python3 and git are one
 `sudo apt-get install -y python3 git` away), or Alpine (apk). Shell work is fast; heavy computation is several times
 slower than a normal computer, so keep builds and data small.
 
 ## The loop
 
-1. `POST /api/v1/machines` (create_machine): a running machine and its id.
+1. `POST /api/v1/machines` (create_machine): a running machine and its id. Give it a `name` or `labels` to find it
+   again later; `ifExists: "return"` with a name gets the one you already made instead of a new one.
 2. `POST /api/v1/machines/{id}/commands` (run_command) with `cmd`. It waits up to `wait` seconds (default 20).
    - Finished by then: `201`, with `exitCode` and the end of its output in `output.tail`.
    - Still running: `202` with `Location: /api/v1/commands/{id}`. It keeps running in the background.
+   - Many steps at once: `POST /api/v1/machines/{id}/scripts` (run_script) runs a whole bash, sh, python3 or node
+     script as one command, stopping at the first failing line (`failFast`, default true).
 3. A running command: `GET /api/v1/commands/{id}?wait=25` (get_command with wait 25) answers as soon as it ends, or
    after 25 s with it still running. Repeat until `status` is not `running`. Nothing is lost while you wait.
 4. Its output, all of it: `GET /api/v1/commands/{id}/output?offset=0` (read_output), then pass back `nextOffset`.
    With `wait=25` it waits for new output, so it follows a running command without missing or repeating a byte.
-5. Done with the machine: `DELETE /api/v1/machines/{id}`. An idle machine stops by itself after `ttlMinutes`.
+   A failed command's `output.errorLines` point at the lines that look like the reason, with their offsets.
+5. Done with the machine: `DELETE /api/v1/machines/{id}`. An idle machine stops by itself after `ttlMinutes`
+   (`expiresInSeconds` says when; `PATCH /api/v1/machines/{id}` with `ttlMinutes`, extend_machine, keeps it).
 
 ## Status, exactly
 
@@ -30,17 +36,51 @@ slower than a normal computer, so keep builds and data small.
 | `failed` | `lost` | Its machine ended or the server restarted; `endReason` says which. Its output so far is still readable. |
 | `failed` | `not_started` | It could not start; `endReason` says why. |
 
+A machine that ended says why in `stopReason`: `requested`, `idle`, `boot_failed`, `crashed`, `server_restart`,
+`server_shutdown`.
+
 ## Long work, servers and prompts
 
 - A server or watcher: `timeoutSeconds: 0`, `wait: 0`; it runs until you `POST /api/v1/commands/{id}/signal`.
-  Reach it from outside with `POST /api/v1/machines/{id}/ports/{port}/fetch` (fetch_port).
+  `GET /api/v1/machines/{id}/ports/{port}?wait=25` (wait_for_port) answers the moment it listens; then reach it
+  from outside with `POST /api/v1/machines/{id}/ports/{port}/fetch` (fetch_port). `GET /api/v1/machines/{id}/ports`
+  (list_ports) shows what listens, and warns when a server is bound where fetch_port can't reach (use 0.0.0.0).
 - A program that asks questions: start it with `interactive: true` and answer with
   `POST /api/v1/commands/{id}/input` (send_input, `"y\n"`). Better: pass flags like `-y` so it never asks.
-- Lost track of what runs? `GET /api/v1/commands?machine={id}&state=running` (list_commands).
+- Lost track of what runs? `GET /api/v1/commands?machine={id}&state=running` (list_commands), or
+  `GET /api/v1/machines?labels=task=fix-login` for the machines you labelled.
+- Everything that happens, in order: `GET /api/v1/events?after=0&wait=25` (wait_for_events): machines made, about to
+  stop idle (`machine.expiring`), stopped, commands started and ended, ports opened, connections refused. Pass back
+  `nextAfter`. Scripts and services outside can get the same as signed webhooks: `POST /api/v1/webhooks`.
 - Retrying a POST after a network error: send an `Idempotency-Key` header and the command runs once.
 - Reading output live in a browser or script: `GET /api/v1/commands/{id}/output` with `Accept: text/event-stream`
   (each event's `id` is the offset after it; reconnect with `Last-Event-ID`), or `Accept: text/plain` with
   `Range: bytes=N-` for the raw log. `Prefer: wait=N` works wherever `?wait=N` does.
+
+## Trying several things at once
+
+`POST /api/v1/machines/{id}/fork` (fork_machine) with `count` makes running copies of a machine as it is now: its
+files, installed tools and running processes. Try a different fix on each, keep the one that works, delete the rest.
+Each copy works or fails on its own; a fork that doesn't fit the free machine slots is a `429` saying how many do.
+
+## Files
+
+- Change part of a file with `PATCH /api/v1/machines/{id}/files?path=…` (edit_file): `oldText` must appear exactly
+  once (whitespace and all), or the answer says it is missing or how many times it appears. Read it first
+  (read_file shows line numbers; `lines=40-80` reads part of a long file).
+- New files: `PUT /api/v1/machines/{id}/files?path=~/app/main.py` (write_file), never echo or heredocs; many at once:
+  `POST /api/v1/machines/{id}/files/batch` (write_files).
+- Find things: `GET /api/v1/machines/{id}/search?pattern=…&glob=*.py` (search_files), lines with file and number.
+- A whole folder in or out: `PUT` or `GET /api/v1/machines/{id}/archive?path=…` (a tar or tar.gz).
+- List folders with `GET /api/v1/machines/{id}/dir?path=~` (list_dir).
+
+## Network
+
+A machine reaches the internet, but never the host's own network, loopback or a cloud metadata address. Set
+`network` when making it, or later with `PATCH /api/v1/machines/{id}` (set_network): `{"mode": "allowlist", "allow":
+["*.github.com", "deb.debian.org:80"]}` reaches only those, `{"mode": "off"}` has no network at all. Inside the machine
+a refused connection only looks like "connection reset": the command's `networkDenials` and
+`GET /api/v1/machines/{id}/network` (get_network) say what was refused and the change that allows it.
 
 ## Installing tools, and watching the machine
 
@@ -53,12 +93,12 @@ slower than a normal computer, so keep builds and data small.
 - `GET /api/v1/machines/{id}/console` (read_console): the machine's console log: its boot and kernel messages (an
   out-of-memory kill shows here). Read it when a machine or command ended as `lost`.
 
-## Files and snapshots
+## Snapshots and keys
 
-- Write files with `PUT /api/v1/machines/{id}/files?path=~/app/main.py` (write_file), never with echo or heredocs;
-  read with `GET` (read_file); list folders with `GET /api/v1/machines/{id}/dir?path=~` (list_dir).
 - Installed what you need? `POST /api/v1/machines/{id}/snapshots` (save_snapshot), then start ready copies with
   `POST /api/v1/machines` and `fromSnapshot` in well under a second, instead of installing again.
+- With `AUTH=keys`, a key made with `POST /api/keys` (create_key) sees only the machines it made, and
+  `PUT /api/v1/key-policies/{name}` (set_key_policy) bounds what it may make (names, how many, idle time, network).
 
 ## Endpoints
 
