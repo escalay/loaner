@@ -53,6 +53,8 @@ export const AgentWindow = ({ machine, openRouterKey, colorScheme = 'dark' }: Ag
     <ChatPanel
       session={session}
       prompts={DEMO_PROMPTS}
+      greeting="I have my own Linux machine. Ask me to build, run or explore something, and watch the agent tab."
+      placeholder="Ask the agent to do something on this machine…"
       className={colorScheme === 'dark' ? 'dark' : undefined}
       style={{ height: '100%' }}
     />

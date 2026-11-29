@@ -41,6 +41,10 @@ export interface AgentChatProps extends ChatSessionOptions {
    * `{ label, prompt }` is a short button over a longer message.
    */
   prompts?: ChatPrompt[];
+  /** The empty state's one line under the credit. Default: a line about the page. */
+  greeting?: string;
+  /** The composer's placeholder while nothing streams. Default: "Ask about this page…". */
+  placeholder?: string;
   /**
    * What a relative link in an answer is relative to — an url. A chat on a page
    * leaves it out: the browser already resolves `/config` against that page. A
@@ -72,6 +76,8 @@ export function AgentChat({
   emptyItems,
   linkBase,
   prompts,
+  greeting,
+  placeholder,
   ...options
 }: AgentChatProps) {
   const snapshot = useSession(session);
@@ -118,6 +124,8 @@ export function AgentChat({
       autoFocus={autoFocus}
       className={className}
       emptyItems={emptyItems}
+      greeting={greeting}
+      placeholder={placeholder}
       historyOpen={historyOpen}
       linkBase={linkBase}
       onCallTool={session.callTool && ((name) => session.callTool?.(name))}

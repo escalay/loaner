@@ -139,6 +139,8 @@ interface Command {
 
 export interface ChatComposerProps extends ChatSettingsProps {
   isStreaming: boolean;
+  /** The placeholder while nothing streams. */
+  placeholder?: string;
   onSend: (text: string) => void;
   onStop: () => void;
   /**
@@ -205,6 +207,7 @@ export function ChatComposer({
   focusKey,
   hidden,
   isStreaming,
+  placeholder,
   onCallTool,
   onReset,
   onSend,
@@ -479,7 +482,7 @@ export function ChatComposer({
                   break;
               }
             }}
-            placeholder={isStreaming ? "Queue a message…" : "Ask about this page…"}
+            placeholder={isStreaming ? "Queue a message…" : (placeholder ?? "Ask about this page…")}
             role={matches.length > 0 ? "combobox" : undefined}
             style={sx(S.textarea, isTouch() && u.noZoom)}
           />

@@ -49,6 +49,8 @@ type HostOwned =
   | "autoFocus"
   | "emptyItems"
   | "prompts"
+  | "greeting"
+  | "placeholder"
   | "linkBase";
 
 /** What the surface calls back on. `AgentChat` routes every one to the session. */

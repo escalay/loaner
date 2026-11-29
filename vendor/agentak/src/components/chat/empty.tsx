@@ -87,11 +87,14 @@ export interface ChatEmptyProps extends ChatRecentProps, ChatPromptsProps {
    * before whatever a launcher offers to do with one.
    */
   onPickModel?: () => void;
+  /** The one line under the credit. */
+  greeting?: string;
 }
 
 /** What the transcript shows before the first message. */
 export function ChatEmpty({
   agent,
+  greeting,
   history,
   items,
   onOpenConversation,
@@ -119,7 +122,7 @@ export function ChatEmpty({
       {/* The credit above is the name and the mark, so the greeting is the one
           line that says what the chat is for. */}
       <ConversationEmptyState
-        description="Ask about the current page, or anything else."
+        description={greeting ?? "Ask about the current page, or anything else."}
         style={alone ? undefined : S.greeting}
         title=""
       />

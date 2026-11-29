@@ -233,6 +233,10 @@ export interface ChatProps extends ChatComposerProps, ChatHistoryProps {
    * button that is the short of a longer one.
    */
   prompts?: ChatPrompt[];
+  /** The empty state's one line under the credit. */
+  greeting?: string;
+  /** The composer's placeholder while nothing streams. */
+  placeholder?: string;
 }
 
 /**
@@ -265,6 +269,8 @@ export function Chat({
   actions,
   emptyItems,
   prompts,
+  greeting,
+  placeholder,
   pickerOpen,
   onPickerOpenChange,
   history,
@@ -415,6 +421,7 @@ export function Chat({
               {messages.length === 0 ? (
                 <ChatEmpty
                   agent={agent}
+                  greeting={greeting}
                   history={history}
                   items={emptyItems}
                   onOpenConversation={openConversation}
@@ -486,6 +493,7 @@ export function Chat({
             // and the message already typed is for the one on screen.
             hidden={settingsOpen}
             isStreaming={isStreaming}
+            placeholder={placeholder}
             {...composer}
             // Saying something is done choosing: the answer is in the transcript,
             // which the page is standing in front of.

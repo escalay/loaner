@@ -48,6 +48,8 @@ const PANEL_PROPS: Required<ComponentObjectPropsOptions<ChatPanelProps>> = {
   generateTitle: FLAG,
   linkBase: null,
   prompts: null,
+  greeting: null,
+  placeholder: null,
   session: REQUIRED,
   tokens: FLAG,
 };
@@ -94,6 +96,8 @@ const VIEW_PROPS: Required<ComponentObjectPropsOptions<ChatViewProps>> = {
   onUnlockKeys: null,
   pickerOpen: FLAG,
   prompts: null,
+  greeting: null,
+  placeholder: null,
   providerId: null,
   providerLabel: null,
   providers: null,
