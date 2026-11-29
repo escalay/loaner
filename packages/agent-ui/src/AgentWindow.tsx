@@ -3,6 +3,7 @@ import type { Machine } from '@unkernel-agent/machine'
 import { browserStorage, createPiSession, streamFor } from 'agentak/pi'
 import { ChatPanel } from 'agentak/react'
 import { useEffect, useMemo } from 'react'
+import { ActivityBar } from './ActivityBar.js'
 
 export interface AgentWindowProps {
   machine: Machine
@@ -50,13 +51,16 @@ export const AgentWindow = ({ machine, openRouterKey, colorScheme = 'dark' }: Ag
   useEffect(() => () => session.dispose(), [session])
 
   return (
-    <ChatPanel
-      session={session}
-      prompts={DEMO_PROMPTS}
-      greeting="I have my own Linux machine. Ask me to build, run or explore something, and watch the agent tab."
-      placeholder="Ask the agent to do something on this machine…"
-      className={colorScheme === 'dark' ? 'dark' : undefined}
-      style={{ height: '100%' }}
-    />
+    <div style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0 }}>
+      <ActivityBar machine={machine} colorScheme={colorScheme} />
+      <ChatPanel
+        session={session}
+        prompts={DEMO_PROMPTS}
+        greeting="I have my own Linux machine. Ask me to build, run or explore something, and watch the agent tab."
+        placeholder="Ask the agent to do something on this machine…"
+        className={colorScheme === 'dark' ? 'dark' : undefined}
+        style={{ flex: '1 1 auto', minHeight: 0 }}
+      />
+    </div>
   )
 }
