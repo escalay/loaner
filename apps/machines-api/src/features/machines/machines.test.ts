@@ -80,6 +80,9 @@ describe('machines', () => {
     })
     expect([res.status, body.created]).toEqual([201, 3])
     expect(body.forks.map((slot) => slot.machine.name)).toEqual(['try-1', 'try-2', 'try-3'])
+    expect(body.forks.map((slot) => (slot as unknown as { id: string }).id)).toEqual(
+      body.forks.map((slot) => slot.machine.id),
+    )
     for (const { machine } of body.forks) {
       expect(machine).toMatchObject({ forkedFrom: source.id, labels: { task: 'fix', attempt: 'yes' } })
       const { body: file } = await call<{ content: string }>(`/api/v1/machines/${machine.id}/files?path=~/state.txt`)

@@ -58,7 +58,8 @@ never by printing the value. Without it, the chat's own picker asks for a provid
 - Machine networking goes through a Wisp server inside the API (`features/network/wisp.ts`, 127.0.0.1, one token per
   machine), which applies each machine's policy. Inside the guest a refused connection is only a reset, so refusals
   surface on the command (`networkDenials`), `GET …/network` and the `network.denied` event. A snapshot keeps whether
-  the machine had a network device; its copies must match.
+  the machine had a network device; its copies must match. Wisp v1 has no half-close: the guest's FIN is never forwarded, so a remote that
+  waits for end-of-file before it answers hangs.
 - stdout and stderr stay merged in write order (`exec 2>&1`): read as two streams they arrived out of order in 269 of
   300 runs, so there is no separate stderr; `output.errorLines` finds the error instead.
 - `AUTH=keys` asks every caller for a key (the API test runs that way); unset, the API and MCP are open. A key made

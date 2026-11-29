@@ -67,6 +67,17 @@ describe('running a command', () => {
     expect(body).toMatchObject({ status: 'done', state: 'exited', exitCode: 0, output: { tail: 'finished\n' } })
   }, 30_000)
 
+  it('runs in a ~ folder like file paths do, and says why a command could not start', async () => {
+    const { run } = await freshApp()
+    await run({ cmd: 'mkdir -p ~/calc' })
+    expect((await run({ cmd: 'pwd', cwd: '~/calc' })).body.output.tail).toBe('/home/user/calc\n')
+    const { body } = await run({ cmd: 'pwd', cwd: '/no/such/folder' })
+    expect(body.state).toBe('not_started')
+    expect((body.output as unknown as { errorLines: { text: string }[] }).errorLines[0]?.text).toContain(
+      'could not start',
+    )
+  }, 30_000)
+
   it('runs a whole script in one call, with arguments, stopping at its first failing line', async () => {
     const { call } = await freshApp()
     const { body: m } = await call<{ id: string }>('/api/v1/machines', { method: 'POST', body: '{}' })

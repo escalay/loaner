@@ -102,7 +102,12 @@ export const commandsHandlers = (repo: CommandsRepo, runner: Runner, machines: M
       durationMs: Math.max(0, ended - Date.parse(row.startedAt)),
       output: {
         ...(await tailOf(runner.logOf(row.id))),
-        ...(failed(row) ? { errorLines: await errorLinesOf(runner.logOf(row.id)) } : {}),
+        // A command that never started has no output: its reason is the error line
+        ...(row.state === 'not_started'
+          ? { errorLines: [{ offset: 0, text: row.endReason ?? 'it could not start' }] }
+          : failed(row)
+            ? { errorLines: await errorLinesOf(runner.logOf(row.id)) }
+            : {}),
       },
       // Inside the machine a refused connection is only a reset: say which were refused while it ran
       ...deniedDuring(row),

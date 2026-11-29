@@ -214,7 +214,7 @@ export const machinesHandlers = (repo: MachinesRepo, pool: MachinePool, snapshot
         source: machineCard(origin, source),
         forks: forks.map((slot) =>
           'machine' in slot
-            ? { index: slot.index, machine: machineCard(origin, slot.machine) }
+            ? { index: slot.index, id: slot.machine.id, machine: machineCard(origin, slot.machine) }
             : {
                 index: slot.index,
                 problem: {

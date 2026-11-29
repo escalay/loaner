@@ -19,7 +19,8 @@ slower than a normal computer, so keep builds and data small.
      script as one command, stopping at the first failing line (`failFast`, default true).
 3. A running command: `GET /api/v1/commands/{id}?wait=25` (get_command with wait 25) answers as soon as it ends, or
    after 25 s with it still running. Repeat until `status` is not `running`. Nothing is lost while you wait.
-4. Its output, all of it: `GET /api/v1/commands/{id}/output?offset=0` (read_output), then pass back `nextOffset`.
+4. Its output, all of it: `GET /api/v1/commands/{id}/output?offset=0` (read_output) answers `{text, nextOffset, eof}`;
+   pass back `nextOffset`.
    With `wait=25` it waits for new output, so it follows a running command without missing or repeating a byte.
    A failed command's `output.errorLines` point at the lines that look like the reason, with their offsets.
 5. Done with the machine: `DELETE /api/v1/machines/{id}`. An idle machine stops by itself after `ttlMinutes`
@@ -47,6 +48,8 @@ A machine that ended says why in `stopReason`: `requested`, `idle`, `boot_failed
   (list_ports) shows what listens, and warns when a server is bound where fetch_port can't reach (use 0.0.0.0).
 - A program that asks questions: start it with `interactive: true` and answer with
   `POST /api/v1/commands/{id}/input` (send_input, `"y\n"`). Better: pass flags like `-y` so it never asks.
+- `cwd` takes `~` like file paths (`"cwd": "~/app"`). A command that could not start says why in `endReason` and
+  `output.errorLines`.
 - Lost track of what runs? `GET /api/v1/commands?machine={id}&state=running` (list_commands), or
   `GET /api/v1/machines?labels=task=fix-login` for the machines you labelled.
 - Everything that happens, in order: `GET /api/v1/events?after=0&wait=25` (wait_for_events): machines made, about to
@@ -59,17 +62,19 @@ A machine that ended says why in `stopReason`: `requested`, `idle`, `boot_failed
 
 ## Trying several things at once
 
-`POST /api/v1/machines/{id}/fork` (fork_machine) with `count` makes running copies of a machine as it is now: its
-files, installed tools and running processes. Try a different fix on each, keep the one that works, delete the rest.
+`POST /api/v1/machines/{id}/fork` (fork_machine) with `{"count": 3, "name": "try"}` makes running copies of a machine
+as it is now: its files, installed tools and running processes. Each slot of `forks` has the copy's `id` (and the whole
+`machine`), or the `problem` that stopped it. Try a different fix on each, keep the one that works, delete the rest.
 Each copy works or fails on its own; a fork that doesn't fit the free machine slots is a `429` saying how many do.
 
 ## Files
 
-- Change part of a file with `PATCH /api/v1/machines/{id}/files?path=…` (edit_file): `oldText` must appear exactly
-  once (whitespace and all), or the answer says it is missing or how many times it appears. Read it first
+- Change part of a file with `PATCH /api/v1/machines/{id}/files?path=…` (edit_file), body
+  `{"edits": [{"oldText": "return a - b", "newText": "return a + b"}]}`: each `oldText` must appear exactly once
+  (whitespace and all), or the answer says it is missing or how many times it appears. Read it first
   (read_file shows line numbers; `lines=40-80` reads part of a long file).
 - New files: `PUT /api/v1/machines/{id}/files?path=~/app/main.py` (write_file), never echo or heredocs; many at once:
-  `POST /api/v1/machines/{id}/files/batch` (write_files).
+  `POST /api/v1/machines/{id}/files/batch` (write_files) with `{"files": [{"path": "~/app/a.py", "content": "…"}]}`.
 - Find things: `GET /api/v1/machines/{id}/search?pattern=…&glob=*.py` (search_files), lines with file and number.
 - A whole folder in or out: `PUT` or `GET /api/v1/machines/{id}/archive?path=…` (a tar or tar.gz).
 - List folders with `GET /api/v1/machines/{id}/dir?path=~` (list_dir).
@@ -80,7 +85,8 @@ A machine reaches the internet, but never the host's own network, loopback or a 
 `network` when making it, or later with `PATCH /api/v1/machines/{id}` (set_network): `{"mode": "allowlist", "allow":
 ["*.github.com", "deb.debian.org:80"]}` reaches only those, `{"mode": "off"}` has no network at all. Inside the machine
 a refused connection only looks like "connection reset": the command's `networkDenials` and
-`GET /api/v1/machines/{id}/network` (get_network) say what was refused and the change that allows it.
+`GET /api/v1/machines/{id}/network` (get_network) say what was refused and the change that allows it. Debian's apt
+sources (security updates included) are all on `deb.debian.org`, so allowing it is enough to install packages.
 
 ## Installing tools, and watching the machine
 

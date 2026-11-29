@@ -55,6 +55,9 @@ interface Running {
   resolveDone: () => void
 }
 
+/** The rest of a `~/…` path, single-quoted for the shell (empty for `~` itself). */
+const quoteRest = (rest: string) => (rest ? `'${rest.replaceAll("'", `'\\''`)}'` : '')
+
 export const createRunner = ({ repo, pool, logsDir }: { repo: CommandsRepo; pool: MachinePool; logsDir: string }) => {
   mkdirSync(logsDir, { recursive: true })
   const running = new Map<string, Running>()
@@ -173,11 +176,14 @@ export const createRunner = ({ repo, pool, logsDir }: { repo: CommandsRepo; pool
       resolveDone,
     }
     running.set(id, entry)
-    const script = `exec 2>&1\n${input.cwd ? '' : 'cd ~ 2>/dev/null\n'}${input.cmd}`
+    // ~ in cwd means the home folder, as in file paths: the shell goes there, since the spawn itself can't expand it
+    const home = input.cwd === '~' || input.cwd?.startsWith('~/')
+    const cd = !input.cwd ? 'cd ~ 2>/dev/null\n' : home ? `cd "$HOME"${quoteRest(input.cwd.slice(1))} || exit 1\n` : ''
+    const script = `exec 2>&1\n${cd}${input.cmd}`
     try {
       entry.process = await kernel.spawn('/bin/sh', ['-c', script], {
         pty: false,
-        ...(input.cwd ? { cwd: input.cwd } : {}),
+        ...(input.cwd && !home ? { cwd: input.cwd } : {}),
         ...(input.env ? { env: input.env } : {}),
       })
     } catch (error) {

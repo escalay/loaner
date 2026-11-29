@@ -152,6 +152,7 @@ const ForkInputSchema = z
 const ForkSlotSchema = z
   .object({
     index: z.number().int(),
+    id: z.string().optional().openapi({ description: 'The copy’s machine id, when it started.' }),
     machine: MachineSchema.optional().openapi({ description: 'The copy, running.' }),
     problem: z
       .object({ code: z.string(), status: z.number().int(), detail: z.string().optional() })
