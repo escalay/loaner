@@ -22,6 +22,10 @@ Every route but discovery wants a key. `npx @escalay/kit key` prints one and its
 the hash). Keep both from one run: each run makes a new pair, and a key with another run's line is a 401.
 
 - Node: `API_KEYS=dev:<hash> pnpm dev`, at http://localhost:4400
+- Containers too: `DRIVERS=docker,unkernel pnpm dev` runs new machines on this box's Docker engine (OrbStack or
+  Docker Desktop) and keeps `runtime: "wasm"` on offer. The first start builds the machine images (about a minute).
+- The whole stack from the repository root: `docker compose up -d --build` (the API and its own Docker engine, at
+  http://localhost:4400; `PORT=` moves it). `compose.yaml` says how to point it at another engine instead.
 
 Start it with `pnpm dev`, never `tsx src/server.ts` alone, which reads no `.env`. Stop it with Ctrl-C, or `kill -- -<its process group>`: `tsx watch` runs the server as a child, which killing the watcher's pid alone leaves listening.
 
@@ -76,7 +80,29 @@ fails on a wrong import):
 | The product | `src/features/` | machines, commands, files, ports, network rules, access: everything a caller sees |
 | The compute | `src/drivers/` | what runs a machine. Features see only `drivers/index.ts` (`Driver`, `Guest`, `Capabilities`) and `drivers/policy.ts` (the network policy). Only `app.ts` names a driver |
 
-A new driver (a container or a VM):
+Two drivers today, picked by `DRIVERS` (`unkernel`, `docker`, or both; the first takes machines that don't ask for a
+`runtime`):
+
+| Driver | Runtime | What it is |
+|---|---|---|
+| `drivers/unkernel/` | `wasm` | a Linux kernel compiled to wasm, in a worker thread of this process; its network goes through its own Wisp server (`wisp.ts`), which applies each machine's policy. Memory forks and snapshots |
+| `drivers/docker/` | `container` | a container on any Docker engine (`DOCKER_HOST`: a socket, `tcp://`, `ssh://`). Native speed; forks and snapshots are `docker commit` (files only); containers outlive the API and the next start adopts them (`adopt`, `sweep`) |
+
+How the docker driver works, so a change keeps it working:
+- It makes everything it needs on its engine on first use, named under `DOCKER_NAMESPACE` (default `machines-api`):
+  the machine images (`images/`, tagged by a hash of their files, so editing one rebuilds it), the egress gateway
+  container and its two volumes. `prepare` does that at startup, so the first machine doesn't wait for a build.
+- A machine has `NetworkMode: none`. A networked one mounts its own folder of the gateway's sockets volume
+  (`Subpath`, Docker 26+); its init relays 127.0.0.1:3128 to that socket, and every proxy setting (env, apt,
+  sudoers) points there. The gateway (`egress/egress.ts`, run by Node 24 as TypeScript) applies `drivers/policy.ts`
+  per request and prints each refusal as a JSON line, which the driver follows. So only proxy-aware programs get out
+  (`capabilities.egress: "proxy"`).
+- Programs run through `docker exec`. A spawned command is supervised by a perl one-liner (its own session, so the
+  runner's group signal reaches its children, and an exact exit code or signal). A port inside is reached through a
+  perl relay over an exec, so it works on a remote engine where container addresses don't route.
+- One API per namespace: a start sweeps the namespace's containers that no live machine row adopts.
+
+A new driver (a VM, say):
 1. Make a folder `src/drivers/<name>/` with a `driver.ts` exporting a `Driver`. It enforces `BootSpec.network` its
    own way, calls `onDenied` for each refusal, and states its `capabilities` honestly.
 2. Add `<name>.test.ts` with `describeDriver('<name>', makeDriver)` (`drivers/contract.ts`), and make it pass. Cases
@@ -91,7 +117,9 @@ A new driver (a container or a VM):
 | `src/server.ts` | Node: env → `openDb` → `createApp` → listen |
 | `src/guide.gen.ts` | `guide/` as a module (`pnpm guide`), served the same on both runtimes; a test fails when it is older than `guide/` |
 | `src/app.ts` | the wiring only: auth and OAuth, every feature, the guide, MCP |
-| `src/drivers/` | the compute seam: `index.ts` (types), `policy.ts`, `contract.ts` (the suite every driver passes), one folder per driver (`unkernel/`: the wasm kernel and its Wisp server) |
+| `src/drivers/` | the compute seam: `index.ts` (types), `policy.ts`, `contract.ts` (the suite every driver passes), one folder per driver (`unkernel/`: the wasm kernel and its Wisp server; `docker/`: containers, their images and the egress gateway) |
+| `Dockerfile` | the API's image, built from the repository root (`docker compose up` there builds it) |
+| `test/containers.test.ts`, `test/adopt.test.ts` | the API end to end on the container runtime, and a restart that adopts containers; both need a Docker engine and skip without one |
 | `src/features/index.ts` | `FEATURES`, the one list of features, and the `Feature` shape |
 | `src/features/<name>/` | one feature: `schema.ts` (tables + migration steps) · `repo.ts` (the only queries) · `routes.ts` (OpenAPI contracts) · `handlers.ts` (request → repo → HAL) · `tools.ts` (MCP tools) · `index.ts` (register, tools, sample tool arguments) · `<name>.test.ts` |
 | `src/kit/` | the copied kit, owned by this app; `kit.json` records its version, and each part's `README.md` says what it is for and its rules (start with `core`, `db`, `mcp`, `testing`). A newer kit: `npx @escalay/kit upgrading` prints what changed for these parts since `kit.json`'s version and what to do; then `diff --patch`, then `update`, then the `doctor --keep <files>` it ends with for the edits you keep |
