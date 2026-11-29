@@ -18,17 +18,20 @@ export const snapshotStore = (db: Db, dir: string) => {
 
   return {
     get,
-    list: ({ after, limit }: { after?: SnapshotPosition; limit: number }) =>
+    list: ({ after, limit, owner }: { after?: SnapshotPosition; limit: number; owner?: string }) =>
       db
         .select()
         .from(snapshots)
         .where(
-          after
-            ? or(
-                lt(snapshots.createdAt, after.createdAt),
-                and(eq(snapshots.createdAt, after.createdAt), lt(snapshots.id, after.id)),
-              )
-            : undefined,
+          and(
+            owner !== undefined ? eq(snapshots.owner, owner) : undefined,
+            after
+              ? or(
+                  lt(snapshots.createdAt, after.createdAt),
+                  and(eq(snapshots.createdAt, after.createdAt), lt(snapshots.id, after.id)),
+                )
+              : undefined,
+          ),
         )
         .orderBy(desc(snapshots.createdAt), desc(snapshots.id))
         .limit(limit + 1),
@@ -52,10 +55,16 @@ export const snapshotStore = (db: Db, dir: string) => {
         cpus: machine.cpus,
         bytes: bytes.byteLength,
         createdAt: new Date().toISOString(),
+        owner: machine.owner,
       }
       writeFileSync(fileOf(row.id), bytes)
       await db.insert(snapshots).values(row)
-      await pool.events.emit('snapshot.saved', { subject: row.id, scope: machineId, data: { name, bytes: row.bytes } })
+      await pool.events.emit('snapshot.saved', {
+        subject: row.id,
+        scope: machineId,
+        owner: row.owner,
+        data: { name, bytes: row.bytes },
+      })
       return row
     },
 
@@ -69,6 +78,7 @@ export const snapshotStore = (db: Db, dir: string) => {
         distro: row.distro,
         memoryMiB: row.memoryMiB,
         cpus: row.cpus,
+        owner: row.owner,
       }
     },
 

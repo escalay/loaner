@@ -22,11 +22,14 @@ export const commands = sqliteTable('commands', {
   startedAt: text('started_at').notNull(),
   endedAt: text('ended_at'),
   endReason: text('end_reason'),
+  /** Its machine's owner, so a list shows a key only its own. */
+  owner: text('owner'),
 })
 
 export const COMMANDS_MIGRATIONS = [
   'create table if not exists commands (id text primary key, machine_id text not null, cmd text not null, cwd text, state text not null, exit_code integer, signal text, interactive integer not null, timeout_seconds integer not null, output_bytes integer not null, started_at text not null, ended_at text, end_reason text)',
   'create index if not exists commands_by_machine on commands (machine_id, started_at)',
+  'alter table commands add column owner text',
 ] as const
 
 export type CommandRow = typeof commands.$inferSelect

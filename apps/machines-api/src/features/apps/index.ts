@@ -277,7 +277,13 @@ export const feature: Feature = {
       await parts.commands.waitEnd(row.id, seconds)
       applyWait(c, seconds)
       // The command's own card, so following it is the same as following any command
-      const card = await (await app.request(`${COMMANDS}/${row.id}`, { headers: { accept: HAL_JSON } })).json()
+      // …asked as the caller, so it passes the same auth and sees the same machines
+      const authorization = c.req.header('authorization')
+      const card = await (
+        await app.request(`${COMMANDS}/${row.id}`, {
+          headers: { accept: HAL_JSON, ...(authorization ? { authorization } : {}) },
+        })
+      ).json()
       const running = card.state === 'running'
       if (running) retryAfter(c, 5)
       return c.json(card, running ? 202 : 201, { location: `${COMMANDS}/${row.id}` })

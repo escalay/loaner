@@ -33,6 +33,8 @@ export const DEFAULT_LIMITS: PoolLimits = {
 
 export interface MachineSpec {
   name?: string
+  /** Who it is for (`ownerOf(caller)`); null while auth is open. */
+  owner?: string | null
   labels?: Labels
   distro?: string
   memoryMiB?: number
@@ -49,6 +51,7 @@ export const MAX_FORKS = 10
 
 export interface ForkSpec {
   count: number
+  owner?: string | null
   /** Copies are `<name>-1` … `<name>-<count>`. */
   name?: string
   /** Over the source's labels. */
@@ -114,6 +117,10 @@ export const createPool = ({
   const readers = new Map<string, () => Promise<MachineStats>>()
   const live = new Map<string, Kernel>()
   const stopping = new Set<string>()
+  /** Each live machine's owner, so every event about it carries one. */
+  const owners = new Map<string, string | null>()
+  const emit = (type: string, id: string, data?: Record<string, unknown>) =>
+    events.emit(type, { subject: id, owner: owners.get(id) ?? null, ...(data ? { data } : {}) })
   /** Machines already warned that they are about to stop idle; a use clears it. */
   const warned = new Set<string>()
   let reaps = 0
@@ -133,7 +140,8 @@ export const createPool = ({
       consoleLog.close()
     }
     await repo.update(id, { status, endedAt: now(), stopReason, endReason: reason })
-    await events.emit('machine.stopped', { subject: id, data: { status, stopReason, endReason: reason } })
+    await emit('machine.stopped', id, { status, stopReason, endReason: reason })
+    owners.delete(id)
   }
 
   /** Free slots: the limit less what runs and what is booting. */
@@ -195,6 +203,7 @@ export const createPool = ({
       cpus: spec.snapshot?.cpus ?? spec.cpus ?? 1,
       fromSnapshot: spec.snapshot?.id ?? null,
       forkedFrom: spec.forkedFrom ?? null,
+      owner: spec.owner ?? null,
       ttlMinutes: spec.ttlMinutes ?? limits.defaultTtlMinutes,
       createdAt: at,
       lastActiveAt: at,
@@ -208,7 +217,8 @@ export const createPool = ({
       if (existing) throw nameTaken(spec.name!, existing.id)
       throw error
     })
-    await events.emit('machine.created', { subject: row.id, data: { name: row.name, fromSnapshot: row.fromSnapshot } })
+    owners.set(row.id, row.owner)
+    await emit('machine.created', row.id, { name: row.name, fromSnapshot: row.fromSnapshot })
     let kernel: Kernel
     try {
       kernel = await host.boot({ distro, memoryMiB, cpus: row.cpus, snapshot: spec.snapshot?.bytes })
@@ -234,7 +244,7 @@ export const createPool = ({
       void ended(row.id, 'lost', 'crashed', `the machine ended on its own (${kind}${reason ? `: ${reason}` : ''})`)
     })
     await repo.update(row.id, { status: 'running' })
-    await events.emit('machine.running', { subject: row.id })
+    await emit('machine.running', row.id)
     return { ...row, status: 'running' }
   }
 
@@ -264,6 +274,7 @@ export const createPool = ({
               ttlMinutes: spec.ttlMinutes ?? source.ttlMinutes,
               snapshot: { id: null, bytes, distro: source.distro, memoryMiB: source.memoryMiB, cpus: source.cpus },
               forkedFrom: id,
+              owner: spec.owner ?? null,
             },
             release,
           )
@@ -276,12 +287,9 @@ export const createPool = ({
         }
       }),
     )
-    await events.emit('machine.forked', {
-      subject: id,
-      data: {
-        forks: forks.flatMap((slot) => ('machine' in slot ? [slot.machine.id] : [])),
-        failed: forks.filter((slot) => 'problem' in slot).length,
-      },
+    await emit('machine.forked', id, {
+      forks: forks.flatMap((slot) => ('machine' in slot ? [slot.machine.id] : [])),
+      failed: forks.filter((slot) => 'problem' in slot).length,
     })
     return { source, forks }
   }
@@ -314,7 +322,7 @@ export const createPool = ({
     if (!kernel || stopping.has(id)) return
     stopping.add(id)
     // Its commands end with this reason before the poweroff kills them, rather than as killed by a signal
-    await events.emit('machine.stopping', { subject: id, data: { stopReason, endReason: reason } })
+    await emit('machine.stopping', id, { stopReason, endReason: reason })
     await Promise.race([
       kernel.exec('poweroff', [], { user: 'root' }).catch(() => undefined),
       new Promise((resolve) => setTimeout(resolve, POWEROFF_GRACE_MS)),
@@ -337,13 +345,10 @@ export const createPool = ({
       if (Date.now() > expiresAt) await stop(id, 'idle', `idle for ${row.ttlMinutes} minutes`)
       else if (Date.now() > warnAt && !warned.has(id)) {
         warned.add(id)
-        await events.emit('machine.expiring', {
-          subject: id,
-          data: {
-            expiresAt: new Date(expiresAt).toISOString(),
-            ttlMinutes: row.ttlMinutes,
-            keepAlive: `PATCH /api/v1/machines/${id} {"ttlMinutes": …}, or any call on it`,
-          },
+        await emit('machine.expiring', id, {
+          expiresAt: new Date(expiresAt).toISOString(),
+          ttlMinutes: row.ttlMinutes,
+          keepAlive: `PATCH /api/v1/machines/${id} {"ttlMinutes": …}, or any call on it`,
         })
       }
     }
@@ -354,7 +359,10 @@ export const createPool = ({
 
   /** What a crash or restart left marked live: its kernels died with the old process. */
   const recover = async () => {
-    for (const row of await repo.live()) await ended(row.id, 'lost', 'server_restart', 'the server restarted')
+    for (const row of await repo.live()) {
+      owners.set(row.id, row.owner)
+      await ended(row.id, 'lost', 'server_restart', 'the server restarted')
+    }
   }
 
   const pool = {

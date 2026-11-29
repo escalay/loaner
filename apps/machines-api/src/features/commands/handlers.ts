@@ -15,6 +15,7 @@ import {
   waitSeconds,
   type Log,
 } from '../../kit/streams/index.js'
+import type { Access } from '../access/access.js'
 import type { MachinePool } from '../machines/pool.js'
 import type { CommandsRepo } from './repo.js'
 import { INTERPRETERS, PATH, type routes } from './routes.js'
@@ -75,7 +76,7 @@ const failed = (row: CommandRow) => row.state !== 'running' && !(row.state === '
 /** One shell word: single-quoted, any quote inside it closed and escaped. */
 const quote = (word: string) => `'${word.replaceAll("'", `'\\''`)}'`
 
-export const commandsHandlers = (repo: CommandsRepo, runner: Runner, machines: MachinePool) => {
+export const commandsHandlers = (repo: CommandsRepo, runner: Runner, machines: MachinePool, access: Access) => {
   /** The freshest row: the live one while it runs (the database has its start), else the stored one. */
   const rowOf = async (id: string): Promise<CommandRow> => {
     const row = runner.live(id)?.row ?? (await repo.get(id))
@@ -191,6 +192,7 @@ export const commandsHandlers = (repo: CommandsRepo, runner: Runner, machines: M
       limit: query.limit,
       machineId: query.machine,
       state: query.state,
+      owner: access.scope(c),
     })
     const last = rows[query.limit - 1]
     const origin = originOf(c)

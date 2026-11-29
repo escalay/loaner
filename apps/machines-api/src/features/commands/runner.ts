@@ -84,6 +84,7 @@ export const createRunner = ({ repo, pool, logsDir }: { repo: CommandsRepo; pool
     await pool.events.emit('command.ended', {
       subject: id,
       scope: entry.row.machineId,
+      owner: entry.row.owner,
       data: { machineId: entry.row.machineId, state, exitCode, signal, endReason: reason },
     })
   }
@@ -131,6 +132,7 @@ export const createRunner = ({ repo, pool, logsDir }: { repo: CommandsRepo; pool
 
   const start = async (machineId: string, input: StartInput): Promise<CommandRow> => {
     const kernel = await pool.kernelOf(machineId)
+    const owner = (await pool.row(machineId))?.owner ?? null
     const id = newId('cmd')
     const row: CommandRow = {
       id,
@@ -146,9 +148,15 @@ export const createRunner = ({ repo, pool, logsDir }: { repo: CommandsRepo; pool
       startedAt: now(),
       endedAt: null,
       endReason: null,
+      owner,
     }
     await repo.insert(row)
-    await pool.events.emit('command.started', { subject: id, scope: machineId, data: { machineId, cmd: input.cmd } })
+    await pool.events.emit('command.started', {
+      subject: id,
+      scope: machineId,
+      owner,
+      data: { machineId, cmd: input.cmd },
+    })
     const file = nodeLogFile(logPath(id))
     let resolveDone!: () => void
     const done = new Promise<void>((resolve) => (resolveDone = resolve))

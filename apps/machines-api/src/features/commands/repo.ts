@@ -11,11 +11,14 @@ export const commandsRepo = (db: Db) => ({
     limit,
     machineId,
     state,
+    owner,
   }: {
     after?: CommandPosition
     limit: number
     machineId?: string
     state?: CommandState
+    /** Only this owner's (a made key sees only its own). */
+    owner?: string
   }) =>
     db
       .select()
@@ -24,6 +27,7 @@ export const commandsRepo = (db: Db) => ({
         and(
           machineId ? eq(commands.machineId, machineId) : undefined,
           state ? eq(commands.state, state) : undefined,
+          owner !== undefined ? eq(commands.owner, owner) : undefined,
           after
             ? or(
                 lt(commands.startedAt, after.startedAt),

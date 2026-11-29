@@ -21,7 +21,11 @@ import {
   dbGuardStore,
   dbOAuthStore,
   featureTools,
+  KEYS_TAG,
+  keyTools,
   parseApiKeys,
+  registerKeys,
+  storedKeysOf,
   problemResponse,
   serveGuide,
   type AddressTrust,
@@ -35,6 +39,7 @@ import { unkernelHost, type KernelHost } from './features/machines/kernel.js'
 import { createPool, DEFAULT_LIMITS, type MachinePool } from './features/machines/pool.js'
 import { machinesRepo } from './features/machines/repo.js'
 import { createEvents, type Events } from './events/index.js'
+import { createAccess, type Access } from './features/access/access.js'
 import { createWebhooks, timerJobs, type DeliveryJob, type Webhooks } from './webhooks/index.js'
 import { snapshotStore, type SnapshotStore } from './features/snapshots/store.js'
 // kit:imports (a part's imports, `kit add <part> --wire`; each marker below is where it writes)
@@ -58,6 +63,7 @@ export type Env = {
 
 /** The kit parts a feature calls, made here and handed to each (sharing's `forget` when a space goes): `{ sharing?: Sharing }` once added. */
 export type Parts = {
+  access: Access
   events: Events
   webhooks: Webhooks
   machines: MachinePool
@@ -68,9 +74,13 @@ export type Parts = {
 // kit:module
 export const VERSION = '0.1.0'
 // A switchable feature's tools name their switch, so a 403 from one names a switch an agent can find
-export const TOOLS = FEATURES.flatMap((feature) =>
-  feature.switch ? featureTools(feature.tools, CATALOG, feature.switch) : feature.tools,
-)
+export const TOOLS = [
+  ...FEATURES.flatMap((feature) =>
+    feature.switch ? featureTools(feature.tools, CATALOG, feature.switch) : feature.tools,
+  ),
+  // who_am_i, and making and revoking keys (the keys part), for handing an agent a key of its own
+  ...keyTools(),
+]
 
 /** `address`: where an anonymous caller's address comes from, which only the runtime knows (server.ts, worker.ts). */
 export const createApp = async ({
@@ -84,6 +94,8 @@ export const createApp = async ({
   address?: AddressTrust
   host?: KernelHost
 }) => {
+  const open = env.AUTH !== 'keys'
+  const fixedKeys = [...parseApiKeys(env.API_KEYS).values()]
   const access = env.ACCESS_TEAM && env.ACCESS_AUD ? { team: env.ACCESS_TEAM, audience: env.ACCESS_AUD } : undefined
   // Who may approve a sign-in on the kit's pages: the person Access proved. With the people part (`kit add people`),
   // ask its session too, or a deploy signed in by passkey alone can never approve (its README's owner asks Access too):
@@ -110,9 +122,15 @@ export const createApp = async ({
       '- **Auth:** none yet: run it on a private network.',
       '- **Agent guide:** [/llms.txt](/llms.txt). **MCP:** `/mcp`.',
     ].join('\n'),
-    tags: FEATURES.map((feature) => feature.tag),
-    // No auth for now (local only, by decision): the API and MCP are open; keys still work when API_KEYS is set
-    auth: { realm: 'machines-api', keys: parseApiKeys(env.API_KEYS), access, open: ['/api/*', '/mcp'] },
+    tags: [...FEATURES.map((feature) => feature.tag), KEYS_TAG],
+    // AUTH=keys asks every caller for a key; otherwise (a local box, by decision) the API and MCP are open
+    auth: {
+      realm: 'machines-api',
+      keys: parseApiKeys(env.API_KEYS),
+      storedKeys: storedKeysOf(db),
+      access,
+      ...(open ? { open: ['/api/*', '/mcp'] } : {}),
+    },
     oauth,
     // brand/ (`npx @escalay/kit brand` renders it): the favicon and icons, and the name MCP, the docs and the guide show
     brand: createBrand(BRAND, BRAND_ASSETS),
@@ -151,12 +169,15 @@ export const createApp = async ({
     logsDir: join(stateDir, 'machines'),
   })
   const parts: Parts = {
+    access: createAccess({ db, open, fixedKeys }),
     events,
     webhooks,
     machines,
     commands: createRunner({ repo: commandsRepo(db), pool: machines, logsDir: join(stateDir, 'commands') }),
     snapshots: snapshotStore(db, join(stateDir, 'snapshots')),
   }
+  // Keys made through the API (mk_…), beside the deployment's own; a made key reaches only its own machines (access)
+  await registerKeys(app, { db, fixedKeys, keyPrefix: 'mk' })
   for (const feature of FEATURES)
     await feature.register(feature.switch ? flags.gated(app, feature.switch) : app, { db, flags, env, parts })
   // guide/ as a module (`pnpm guide` writes it), so it serves the same on Workers, which can't read a folder

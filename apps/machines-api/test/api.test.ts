@@ -25,6 +25,8 @@ const app = await createApp({
     MACHINE_MEMORY_MIB: '256',
     // Each feature's samples boot machines of their own: more than the default 8 at once
     MAX_MACHINES: '20',
+    // Keys asked of every caller, as a deployment would: the key tools (who_am_i, create_key…) need it
+    AUTH: 'keys',
   },
 })
 // The samples boot real machines (kernels in worker threads): power them off, or the run never ends
@@ -43,7 +45,23 @@ describe('the API', () => {
   })
 
   it('runs every MCP tool against its route', async () => {
-    const samples = Object.assign({}, ...(await Promise.all(FEATURES.map((feature) => feature.samples(request)))))
+    const made = async (name: string) =>
+      (
+        (await (await request('/api/keys', { method: 'POST', body: JSON.stringify({ name }) })).json()) as {
+          id: string
+        }
+      ).id
+    const keySamples = {
+      who_am_i: {},
+      list_keys: {},
+      get_key: { id: await made('sample-key') },
+      create_key: { name: 'tool-key' },
+      delete_key: { id: await made('doomed-key') },
+    }
+    const samples = Object.assign(
+      keySamples,
+      ...(await Promise.all(FEATURES.map((feature) => feature.samples(request)))),
+    )
     expect(await toolsRun(TOOLS, app, samples, { headers })).toEqual([])
   }, 180_000)
 

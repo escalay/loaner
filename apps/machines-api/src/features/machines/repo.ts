@@ -13,6 +13,7 @@ export const machinesRepo = (db: Db) => ({
     status,
     name,
     labels = {},
+    owner,
   }: {
     after?: MachinePosition
     limit: number
@@ -20,6 +21,8 @@ export const machinesRepo = (db: Db) => ({
     name?: string
     /** Every one of these labels, with these values. */
     labels?: Labels
+    /** Only this owner's (a made key sees only its own). */
+    owner?: string
   }) =>
     db
       .select()
@@ -28,6 +31,7 @@ export const machinesRepo = (db: Db) => ({
         and(
           status ? eq(machines.status, status) : undefined,
           name ? eq(machines.name, name) : undefined,
+          owner !== undefined ? eq(machines.owner, owner) : undefined,
           ...Object.entries(labels).map(
             ([key, value]) => sql`json_extract(${machines.labels}, ${`$."${key}"`}) = ${value}`,
           ),

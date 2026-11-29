@@ -14,6 +14,7 @@ import type { McpTool } from '../kit/mcp/index.js'
 import type { FeatureKey } from './catalog.js'
 import type { Flags } from './flags.js'
 import { feature as switches } from './switches/index.js'
+import { feature as access } from './access/index.js'
 import { feature as machines } from './machines/index.js'
 import { feature as commands } from './commands/index.js'
 import { feature as files } from './files/index.js'
@@ -47,6 +48,7 @@ export type Feature = {
 
 export const FEATURES: Feature[] = [
   switches,
+  access,
   machines,
   commands,
   files,

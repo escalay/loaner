@@ -79,7 +79,11 @@ export const feature: Feature = {
     }
     const list: RouteHandler<typeof routes.list> = async (c) => {
       const query = c.req.valid('query')
-      const rows = await snapshots.list({ after: decodeCursor(query.cursor, PositionSchema), limit: query.limit })
+      const rows = await snapshots.list({
+        after: decodeCursor(query.cursor, PositionSchema),
+        limit: query.limit,
+        owner: parts.access.scope(c),
+      })
       const last = rows[query.limit - 1]
       const origin = originOf(c)
       const next = rows.length > query.limit && last ? { createdAt: last.createdAt, id: last.id } : null

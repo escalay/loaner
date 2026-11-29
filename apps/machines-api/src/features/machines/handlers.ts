@@ -1,6 +1,7 @@
 /** The machines routes' handlers: request → pool and repo → HAL answer; a missing machine is a problem. */
 import { z, type RouteHandler } from '@hono/zod-openapi'
 import { decodeCursor, linksOf, originOf, pageOf, PROBLEMS, ProblemError } from '../../kit/index.js'
+import type { Access } from '../access/access.js'
 import { expiryOf, nameTaken, type MachinePool } from './pool.js'
 import type { MachinesRepo } from './repo.js'
 import { PATH, type routes } from './routes.js'
@@ -9,7 +10,7 @@ import { labelsOf, MAX_LABELS, type Labels, type MachineRow } from './schema.js'
 type Routes = typeof routes
 type SnapshotSource = (
   id: string,
-) => Promise<{ id: string; bytes: Uint8Array; distro: string; memoryMiB: number; cpus: number }>
+) => Promise<{ id: string; bytes: Uint8Array; distro: string; memoryMiB: number; cpus: number; owner: string | null }>
 
 const PositionSchema = z.object({ createdAt: z.string(), id: z.string() })
 
@@ -74,7 +75,17 @@ export const mergeLabels = (labels: Labels, change: Record<string, string | null
   return merged
 }
 
-export const machinesHandlers = (repo: MachinesRepo, pool: MachinePool, snapshotOf: SnapshotSource) => {
+export const machinesHandlers = (repo: MachinesRepo, pool: MachinePool, snapshotOf: SnapshotSource, access: Access) => {
+  /** A live machine with this name: one the caller may see is answered as it is; another's name is just taken. */
+  const holderOfName = async (c: Parameters<Access['canSee']>[0], name: string) => {
+    const holder = await repo.liveNamed(name)
+    if (holder && !access.canSee(c, holder.owner))
+      throw new ProblemError('conflict', {
+        detail: `"${name}" is taken by a machine your key doesn’t see. Pick another name.`,
+      })
+    return holder
+  }
+
   const rowOf = async (id: string) => {
     const row = await repo.get(id)
     if (!row) throw new ProblemError('not_found', { detail: `No machine ${id}. GET ${PATH} lists them.` })
@@ -89,6 +100,7 @@ export const machinesHandlers = (repo: MachinesRepo, pool: MachinePool, snapshot
       status: query.status,
       name: query.name,
       labels: selectorOf(query.labels),
+      owner: access.scope(c),
     })
     const last = rows[query.limit - 1]
     const origin = originOf(c)
@@ -113,9 +125,9 @@ export const machinesHandlers = (repo: MachinesRepo, pool: MachinePool, snapshot
   }
 
   const create: RouteHandler<Routes['create']> = async (c) => {
-    const { ifExists, ...input } = c.req.valid('json') ?? {}
-    if (input.name && ifExists === 'return') {
-      const existing = await repo.liveNamed(input.name)
+    const { ifExists, ...asked } = c.req.valid('json') ?? {}
+    if (asked.name && ifExists === 'return') {
+      const existing = await holderOfName(c, asked.name)
       if (existing) {
         await pool.touch(existing.id)
         return c.json(machineCard(originOf(c), (await repo.get(existing.id))!), 200, {
@@ -123,8 +135,15 @@ export const machinesHandlers = (repo: MachinesRepo, pool: MachinePool, snapshot
         })
       }
     }
+    if (asked.name) await holderOfName(c, asked.name)
+    const [name] = await access.checkMake(c, { names: [asked.name], ttlMinutes: asked.ttlMinutes })
+    const input = { ...asked, ...(name ? { name } : {}) }
     const snapshot = input.fromSnapshot ? await snapshotOf(input.fromSnapshot) : undefined
-    const row = await pool.create({ ...input, snapshot })
+    if (snapshot && !access.canSee(c, snapshot.owner))
+      throw new ProblemError('not_found', {
+        detail: `No snapshot ${input.fromSnapshot}. GET /api/v1/snapshots lists yours.`,
+      })
+    const row = await pool.create({ ...input, snapshot, owner: access.ownerFor(c) })
     return c.json(machineCard(originOf(c), row), 201, { location: `${PATH}/${row.id}` })
   }
 
@@ -134,9 +153,11 @@ export const machinesHandlers = (repo: MachinesRepo, pool: MachinePool, snapshot
     await pool.kernelOf(id) // a 404 or 410 for one that isn't running; a change is a use
     const row = await rowOf(id)
     if (change.name) {
-      const holder = await repo.liveNamed(change.name)
+      const holder = await holderOfName(c, change.name)
       if (holder && holder.id !== id) throw nameTaken(change.name, holder.id)
     }
+    // A made key's machine stays within its policy: its prefix, its longest idle time
+    await access.checkMake(c, { names: change.name ? [change.name] : [], count: 0, ttlMinutes: change.ttlMinutes })
     const labels = change.labels ? mergeLabels(labelsOf(row), change.labels) : undefined
     await repo.update(id, {
       ...(change.name !== undefined ? { name: change.name } : {}),
@@ -149,7 +170,9 @@ export const machinesHandlers = (repo: MachinesRepo, pool: MachinePool, snapshot
 
   const fork: RouteHandler<Routes['fork']> = async (c) => {
     const { id } = c.req.valid('param')
-    const { source, forks } = await pool.fork(id, c.req.valid('json'))
+    const spec = c.req.valid('json')
+    const [name] = await access.checkMake(c, { names: [spec.name], count: spec.count, ttlMinutes: spec.ttlMinutes })
+    const { source, forks } = await pool.fork(id, { ...spec, ...(name ? { name } : {}), owner: access.ownerFor(c) })
     const origin = originOf(c)
     const created = forks.filter((slot) => 'machine' in slot).length
     const first = forks.find((slot) => 'problem' in slot)

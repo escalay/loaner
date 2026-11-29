@@ -79,6 +79,8 @@ export const feature: Feature = {
         scope: query.machine,
         types: query.type === undefined ? undefined : [query.type].flat(),
         limit: query.limit,
+        // A made key reads its own machines' events, and those about no one in particular
+        owner: parts.access.scope(c),
       }
       if ((c.req.header('accept') ?? '').includes('text/event-stream'))
         return followEvents(c, parts.events, { ...filter, after: resumeAfter(c, query.after) }) as never

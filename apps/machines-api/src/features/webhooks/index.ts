@@ -110,7 +110,7 @@ export const feature: Feature = {
 
     const create: RouteHandler<typeof routes.create> = async (c) => {
       const { url, types } = c.req.valid('json')
-      const { webhook, secret } = await webhooks.subscribe({ url, types })
+      const { webhook, secret } = await webhooks.subscribe({ url, types, owner: parts.access.ownerFor(c) })
       showOnce(
         c,
         `This Idempotency-Key already made webhook ${webhook.id} for ${url} (GET ${PATH}/${webhook.id}). Its secret was shown once, in that answer. Lost it? Delete the webhook and make another with a new Idempotency-Key.`,
@@ -123,7 +123,7 @@ export const feature: Feature = {
     const list: RouteHandler<typeof routes.list> = async (c) =>
       c.json(
         {
-          webhooks: (await webhooks.list()).map((row) => cardOf(originOf(c), row)),
+          webhooks: (await webhooks.list(parts.access.scope(c))).map((row) => cardOf(originOf(c), row)),
           _links: linksOf(originOf(c), { self: PATH }),
         },
         200,

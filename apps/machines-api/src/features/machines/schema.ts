@@ -26,6 +26,8 @@ export const machines = sqliteTable('machines', {
   fromSnapshot: text('from_snapshot'),
   /** The machine it is a copy of (a fork). */
   forkedFrom: text('forked_from'),
+  /** Who made it (a key's name, a person's email); null while auth is open. A made key sees only its own. */
+  owner: text('owner'),
   ttlMinutes: integer('ttl_minutes').notNull(),
   /** Its labels as a JSON object of strings: `{"team":"web"}`. */
   labels: text('labels').notNull().default('{}'),
@@ -43,6 +45,7 @@ export const MACHINES_MIGRATIONS = [
   // A name is one live machine's at a time: a stopped machine's name is free again
   "alter table machines add column labels text not null default '{}'; create unique index if not exists machines_live_name on machines (name) where name is not null and status in ('booting', 'running')",
   'alter table machines add column forked_from text',
+  'alter table machines add column owner text; create index if not exists machines_by_owner on machines (owner, status)',
 ] as const
 
 export type MachineRow = typeof machines.$inferSelect

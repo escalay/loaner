@@ -18,7 +18,7 @@ export const feature: Feature = {
   register: async (app, { db, parts }) => {
     await migrate(db, 'commands', COMMANDS_MIGRATIONS)
     await parts.commands.recover()
-    const handle = commandsHandlers(commandsRepo(db), parts.commands, parts.machines)
+    const handle = commandsHandlers(commandsRepo(db), parts.commands, parts.machines, parts.access)
     app.openapi(routes.start, handle.start)
     app.openapi(routes.script, handle.script)
     app.openapi(routes.get, handle.get)
