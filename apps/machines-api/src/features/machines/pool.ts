@@ -211,7 +211,7 @@ export const createPool = ({
     const open = free()
     if (count > open)
       throw new ProblemError('too_many_requests', {
-        detail: `${count === 1 ? 'No machine slot is free' : `Only ${open} of the ${count} machines asked for fit`}: this server runs ${limits.maxMachines} at once, and ${live.size} are running${reserved ? ` and ${reserved} booting` : ''}. Delete one you are done with (DELETE /api/v1/machines/{id}; GET /api/v1/machines?status=running lists them), or wait for an idle one to stop.`,
+        detail: `${count === 1 ? 'No machine slot is free' : `Only ${open} of the ${count} machines asked for fit`}: this server runs ${limits.maxMachines} at once, and ${live.size} ${live.size === 1 ? 'is' : 'are'} running${reserved ? ` and ${reserved} booting` : ''}. Delete one you are done with (DELETE /api/v1/machines/{id}; GET /api/v1/machines?status=running lists them), or wait for an idle one to stop.`,
         headers: { 'retry-after': '60' },
       })
     reserved += count
