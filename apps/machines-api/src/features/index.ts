@@ -19,6 +19,7 @@ import { feature as commands } from './commands/index.js'
 import { feature as files } from './files/index.js'
 import { feature as ports } from './ports/index.js'
 import { feature as snapshots } from './snapshots/index.js'
+import { feature as monitor } from './monitor/index.js'
 // kit:imports
 
 export type Feature = {
@@ -48,5 +49,6 @@ export const FEATURES: Feature[] = [
   files,
   ports,
   snapshots,
+  monitor,
   // kit:features
 ]

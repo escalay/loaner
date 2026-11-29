@@ -121,11 +121,16 @@ export const createApp = async ({
   // A switchable feature sees the app through its gate, so every route it adds answers 403 feature_disabled while off
   const flags = flagsOf(db, env)
   const stateDir = env.STATE_DIR ?? '.state'
-  const machines = createPool(host ?? unkernelHost(), machinesRepo(db), {
-    ...DEFAULT_LIMITS,
-    maxMachines: Number(env.MAX_MACHINES ?? DEFAULT_LIMITS.maxMachines),
-    defaultMemoryMiB: Number(env.MACHINE_MEMORY_MIB ?? DEFAULT_LIMITS.defaultMemoryMiB),
-  })
+  const machines = createPool(
+    host ?? unkernelHost(),
+    machinesRepo(db),
+    {
+      ...DEFAULT_LIMITS,
+      maxMachines: Number(env.MAX_MACHINES ?? DEFAULT_LIMITS.maxMachines),
+      defaultMemoryMiB: Number(env.MACHINE_MEMORY_MIB ?? DEFAULT_LIMITS.defaultMemoryMiB),
+    },
+    join(stateDir, 'machines'),
+  )
   const parts: Parts = {
     machines,
     commands: createRunner({ repo: commandsRepo(db), pool: machines, logsDir: join(stateDir, 'commands') }),

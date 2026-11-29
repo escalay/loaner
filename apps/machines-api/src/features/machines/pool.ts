@@ -3,7 +3,12 @@
  * within the box's limits, stops the ones left idle, and says why each one ended. Its rows in the database outlive
  * the process; its kernels don't, so a restart marks every machine it finds still "live" as lost.
  */
+import { existsSync, mkdirSync } from 'node:fs'
+import { join } from 'node:path'
+import { statsReader, type MachineStats } from '@unkernel-agent/machine'
 import { newId, ProblemError } from '../../kit/index.js'
+import { createLog, storedLog, type Log } from '../../streams/index.js'
+import { nodeLogFile, nodeLogFileReader } from '../../streams/node-file.js'
 import type { Kernel, KernelHost } from './kernel.js'
 import type { MachinesRepo } from './repo.js'
 import type { MachineRow } from './schema.js'
@@ -46,7 +51,17 @@ export const stopAllMachines = async (reason = 'the server is shutting down') =>
   await Promise.all([...pools].map((pool) => pool.stopAll(reason)))
 }
 
-export const createPool = (host: KernelHost, repo: MachinesRepo, limits: PoolLimits = DEFAULT_LIMITS) => {
+export const createPool = (
+  host: KernelHost,
+  repo: MachinesRepo,
+  limits: PoolLimits = DEFAULT_LIMITS,
+  logsDir?: string,
+) => {
+  if (logsDir) mkdirSync(logsDir, { recursive: true })
+  const consolePath = (id: string) => (logsDir ? join(logsDir, `${id}.console.log`) : null)
+  /** Each live machine's console, as a log read by offset (kept in a file when there is a folder for it). */
+  const consoles = new Map<string, { log: Log; close: () => void }>()
+  const readers = new Map<string, () => Promise<MachineStats>>()
   const live = new Map<string, Kernel>()
   const stopping = new Set<string>()
   const listeners = new Set<Stopped>()
@@ -58,6 +73,13 @@ export const createPool = (host: KernelHost, repo: MachinesRepo, limits: PoolLim
   /** Records how a machine ended; `told` when its listeners already heard (a stop tells them before the poweroff). */
   const ended = async (id: string, status: 'stopped' | 'lost', reason: string, told = false) => {
     live.delete(id)
+    readers.delete(id)
+    const consoleLog = consoles.get(id)
+    if (consoleLog) {
+      consoles.delete(id)
+      consoleLog.log.end()
+      consoleLog.close()
+    }
     await repo.update(id, { status, endedAt: now(), endReason: reason })
     if (!told) tell(id, reason)
   }
@@ -107,6 +129,13 @@ export const createPool = (host: KernelHost, repo: MachinesRepo, limits: PoolLim
       })
     }
     live.set(row.id, kernel)
+    const path = consolePath(row.id)
+    const file = path ? nodeLogFile(path) : undefined
+    const consoleLog = createLog({ ringBytes: 256 * 1024, file, fileCapBytes: 10 * 1024 * 1024 })
+    consoles.set(row.id, { log: consoleLog, close: () => file?.close() })
+    kernel.onOutput((bytes) => {
+      if (!consoleLog.ended) consoleLog.append(bytes)
+    })
     void kernel.exited.then(({ kind, reason }) => {
       if (live.get(row.id) !== kernel || stopping.has(row.id)) return
       void ended(row.id, 'lost', `the machine ended on its own (${kind}${reason ? `: ${reason}` : ''})`)
@@ -175,6 +204,23 @@ export const createPool = (host: KernelHost, repo: MachinesRepo, limits: PoolLim
     recover,
     reap,
     isLive: (id: string) => live.has(id),
+    /** A machine's console log: live while it runs, from its file afterwards. */
+    consoleOf: (id: string): Log | undefined => {
+      const open = consoles.get(id)
+      if (open) return open.log
+      const path = consolePath(id)
+      return path && existsSync(path) ? storedLog(nodeLogFileReader(path)) : undefined
+    },
+    /** What the machine is doing right now (two quick reads the first time, for its rates). */
+    statsOf: async (id: string) => {
+      const kernel = await kernelOf(id)
+      if (!readers.has(id))
+        readers.set(
+          id,
+          statsReader((file, args, opts) => kernel.exec(file, args, opts)),
+        )
+      return readers.get(id)!()
+    },
     row: (id: string) => repo.get(id),
     running: () => live.size,
     limits,

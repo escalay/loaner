@@ -43,6 +43,8 @@ export interface Kernel {
   ): Promise<Subprocess>
   fetch(url: string, init?: RequestInit): Promise<Response>
   readonly exited: Promise<{ kind: string; reason?: string }>
+  /** Everything the machine's console prints: the boot, kernel messages, the console's shell. */
+  onOutput(listener: (bytes: Uint8Array) => void): unknown
   stop(): void
 }
 
