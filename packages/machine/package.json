@@ -2,6 +2,13 @@
   "name": "@unkernel-agent/machine",
   "private": true,
   "type": "module",
-  "exports": { ".": "./src/index.ts" },
-  "scripts": { "typecheck": "tsc -p ." }
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p ."
+  },
+  "devDependencies": {
+    "unkernel": "0.2.0-261128-df6d726"
+  }
 }

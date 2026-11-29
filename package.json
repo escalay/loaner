@@ -5,7 +5,8 @@
   "scripts": {
     "dev": "pnpm -C vendor/unkernel/web dev",
     "typecheck": "pnpm -r --filter './packages/*' typecheck && pnpm -C vendor/unkernel/web typecheck",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:integration": "INTEGRATION=1 vitest run"
   },
   "packageManager": "pnpm@12.14.0",
   "devDependencies": {

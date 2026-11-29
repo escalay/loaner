@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { desktopMachine, type DesktopHost } from './desktop.ts'
 import type { MachineEvent } from './machine.ts'
+import { machineContract } from './machine-contract.ts'
 
 /** A pretend terminal: a typed line runs `respond`, then the prompt hook prints its marker. */
 const fakeHost = (respond: (cmd: string) => { output: string; exitCode: number } | 'hang') => {
@@ -62,4 +63,16 @@ describe('desktopMachine.run', () => {
     await machine.run('true')
     expect(seen).toEqual(['run.start', 'run.end'])
   })
+})
+
+/** Just enough shell for the shared contract: echo, exit N, true, and a sleep that hangs. */
+const tinyShell = (cmd: string) => {
+  if (cmd.startsWith('sleep')) return 'hang' as const
+  if (cmd.startsWith('echo ')) return { output: cmd.slice(5), exitCode: 0 }
+  const exit = /^exit (\d+)$/.exec(cmd)
+  return { output: '', exitCode: exit ? Number(exit[1]) : 0 }
+}
+
+describe('desktopMachine meets the machine contract', () => {
+  machineContract(() => desktopMachine(fakeHost(tinyShell), { pollMs: 1 }))
 })
