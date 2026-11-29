@@ -12,7 +12,8 @@ slower than a normal computer, so keep builds and data small.
 
 1. `POST /api/v1/machines` (create_machine): a running machine and its id. Give it a `name` or `labels` to find it
    again later; `ifExists: "return"` with a name gets the one you already made instead of a new one.
-2. `POST /api/v1/machines/{id}/commands` (run_command) with `cmd`. It waits up to `wait` seconds (default 20).
+2. `POST /api/v1/machines/{id}/commands` (run_command) with `{"cmd": "…"}`. It waits up to `wait` seconds (default
+   20, at most 25: past that it answers 202 and you follow it; every `wait` here is capped at 25).
    - Finished by then: `201`, with `exitCode` and the end of its output in `output.tail`.
    - Still running: `202` with `Location: /api/v1/commands/{id}`. It keeps running in the background.
    - Many steps at once: `POST /api/v1/machines/{id}/scripts` (run_script) runs a whole bash, sh, python3 or node
@@ -75,7 +76,8 @@ Each copy works or fails on its own; a fork that doesn't fit the free machine sl
   `{"edits": [{"oldText": "return a - b", "newText": "return a + b"}]}`: each `oldText` must appear exactly once
   (whitespace and all), or the answer says it is missing or how many times it appears. Read it first
   (read_file shows line numbers; `lines=40-80` reads part of a long file).
-- New files: `PUT /api/v1/machines/{id}/files?path=~/app/main.py` (write_file), never echo or heredocs; many at once:
+- New files: `PUT /api/v1/machines/{id}/files?path=~/app/main.py` (write_file) with a JSON body
+  `{"content": "…"}` (`"encoding": "base64"` for binary), never echo or heredocs; many at once:
   `POST /api/v1/machines/{id}/files/batch` (write_files) with `{"files": [{"path": "~/app/a.py", "content": "…"}]}`.
 - Find things: `GET /api/v1/machines/{id}/search?pattern=…&glob=*.py` (search_files), lines with file and number.
 - A whole folder in or out: `PUT` or `GET /api/v1/machines/{id}/archive?path=…` (a tar or tar.gz).
