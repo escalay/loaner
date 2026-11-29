@@ -10,6 +10,8 @@ pnpm install
 pnpm dev          # the desktop at http://localhost:8080 (needs vendor/unkernel/web/.env.local, below)
 pnpm test         # vitest: packages/*/src/**/*.test.ts
 pnpm test:integration   # boots real Debian in Node (unkernel npm package) and runs the machine contract
+pnpm -C apps/machines-api dev    # the Machines API at http://localhost:4400 (/docs, /llms.txt, /mcp)
+pnpm -C apps/machines-api gate   # its typecheck, lint, format and tests (real machines; ~25 s)
 pnpm -C vendor/unkernel/web typecheck
 ```
 
@@ -24,6 +26,7 @@ never by printing the value. Without it, the chat's own picker asks for a provid
 | `packages/machine` | `Machine`: run, readFile, writeFile, listDir, on(event). `desktopMachine` types into a visible tab via `window.KW`; `sdkMachine` wraps any kernel handle with no UI. `machine-contract.ts` is the suite every adapter passes |
 | `packages/agent` | `machineTools(machine)` (zod, defined once, `readOnly` hints), `systemPrompt`, `toPiTools` for agentak, `publishWebMcp` for `document.modelContext` |
 | `packages/agent-ui` | `AgentWindow`: agentak's `ChatPanel` + Pi session over any `Machine` |
+| `apps/machines-api` | api-kit app (Node): machines, commands (201/202, `?wait=25`, output by offset / SSE / Range), files, ports, snapshots over REST and `/mcp`. Its own `AGENTS.md` covers the kit; `src/streams/` is the part offered to api-kit |
 | `vendor/unkernel` | git subtree of pithings/unkernel. Our additions: `web/src/agent/`, `web/src/apps/agents/agent.ts` |
 | `vendor/agentak` | git subtree of pithings/agentak (the npm package is an empty placeholder). Rebuild after edits: `pnpm -C vendor/agentak build` |
 
@@ -50,3 +53,6 @@ never by printing the value. Without it, the chat's own picker asks for a provid
   reopened on the next run.
 - The page publishes its tools over WebMCP (`document.modelContext.registerTool`). Chrome needs WebMCP enabled;
   without it nothing is published and nothing fails. Calls through WebMCP type into the same agent tab.
+- The Machines API keeps machines in its own process: a restart ends them, and their commands read `lost` with the
+  reason. Its kit copy carries one local change in `src/kit/mcp/index.ts` (the still-working reply for runs that
+  link `_links.result`), offered upstream with the `streams` part; keep it on `kit update` until a kit release has it.
