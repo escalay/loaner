@@ -12,7 +12,7 @@ import { nodeLogFile, nodeLogFileReader } from '../../kit/streams/node-file.js'
 import type { Events } from '../../events/index.js'
 import type { Kernel, KernelHost } from './kernel.js'
 import type { MachinesRepo } from './repo.js'
-import type { Labels, MachineRow, StopReason } from './schema.js'
+import { labelsOf, type Labels, type MachineRow, type StopReason } from './schema.js'
 
 export interface PoolLimits {
   /** Machines running at once (default 8). */
@@ -39,8 +39,29 @@ export interface MachineSpec {
   cpus?: number
   ttlMinutes?: number
   /** Resume this saved machine instead of booting: its distro, memory and CPUs come with it. */
-  snapshot?: { id: string; bytes: Uint8Array; distro: string; memoryMiB: number; cpus: number }
+  snapshot?: { id: string | null; bytes: Uint8Array; distro: string; memoryMiB: number; cpus: number }
+  /** The machine this one is a copy of. */
+  forkedFrom?: string
 }
+
+/** The most copies one fork makes: each decodes the whole RAM image. */
+export const MAX_FORKS = 10
+
+export interface ForkSpec {
+  count: number
+  /** Copies are `<name>-1` … `<name>-<count>`. */
+  name?: string
+  /** Over the source's labels. */
+  labels?: Labels
+  ttlMinutes?: number
+}
+
+export type ForkSlot = { index: number; machine: MachineRow } | { index: number; problem: ProblemError }
+
+export const busySave = (error: Error) =>
+  new ProblemError('conflict', {
+    detail: `The machine could not be saved right now (${error.message}). Usually a command is busy moving data: wait for it or stop it (list_commands with state=running), then try again.`,
+  })
 
 const POWEROFF_GRACE_MS = 5_000
 const REAP_EVERY_MS = 15_000
@@ -173,6 +194,7 @@ export const createPool = ({
       memoryMiB,
       cpus: spec.snapshot?.cpus ?? spec.cpus ?? 1,
       fromSnapshot: spec.snapshot?.id ?? null,
+      forkedFrom: spec.forkedFrom ?? null,
       ttlMinutes: spec.ttlMinutes ?? limits.defaultTtlMinutes,
       createdAt: at,
       lastActiveAt: at,
@@ -214,6 +236,54 @@ export const createPool = ({
     await repo.update(row.id, { status: 'running' })
     await events.emit('machine.running', { subject: row.id })
     return { ...row, status: 'running' }
+  }
+
+  /**
+   * Copies a running machine `count` times: one RAM image, then every copy boots from it at once. Slots are held for
+   * all of them first (or none: a 429 says how many fit); after that each copy works or fails on its own.
+   */
+  const fork = async (id: string, spec: ForkSpec): Promise<{ source: MachineRow; forks: ForkSlot[] }> => {
+    const kernel = await kernelOf(id)
+    const source = (await repo.get(id))!
+    const release = reserve(spec.count)
+    let bytes: Uint8Array
+    try {
+      bytes = await host.save(kernel)
+    } catch (error) {
+      for (let slot = 0; slot < spec.count; slot++) release()
+      throw busySave(error as Error)
+    }
+    const labels = { ...labelsOf(source), ...spec.labels }
+    const forks = await Promise.all(
+      Array.from({ length: spec.count }, async (_, index): Promise<ForkSlot> => {
+        try {
+          const machine = await create(
+            {
+              ...(spec.name ? { name: `${spec.name}-${index + 1}` } : {}),
+              labels,
+              ttlMinutes: spec.ttlMinutes ?? source.ttlMinutes,
+              snapshot: { id: null, bytes, distro: source.distro, memoryMiB: source.memoryMiB, cpus: source.cpus },
+              forkedFrom: id,
+            },
+            release,
+          )
+          return { index, machine }
+        } catch (error) {
+          return {
+            index,
+            problem: error instanceof ProblemError ? error : new ProblemError('internal', { detail: String(error) }),
+          }
+        }
+      }),
+    )
+    await events.emit('machine.forked', {
+      subject: id,
+      data: {
+        forks: forks.flatMap((slot) => ('machine' in slot ? [slot.machine.id] : [])),
+        failed: forks.filter((slot) => 'problem' in slot).length,
+      },
+    })
+    return { source, forks }
   }
 
   /** The running kernel of a machine, or a problem that says why there isn't one. Counts as activity. */
@@ -289,6 +359,7 @@ export const createPool = ({
 
   const pool = {
     create,
+    fork,
     reserve,
     free,
     kernelOf,

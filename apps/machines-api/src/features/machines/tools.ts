@@ -162,6 +162,39 @@ export const machinesTools: McpTool[] = [
     summarize: (m: Card) => `Kept: ${line(m)}`,
   }),
   mcpTool({
+    name: 'fork_machine',
+    title: 'Copy a machine',
+    description:
+      'Makes count running copies of a machine as it is now (files, installed tools, running processes), each on its own from then on, in about a second. Use it to try several fixes or approaches at once, then keep the one that works and delete the rest. Commands you started stay with the source. Each copy works or fails on its own.',
+    input: z.object({
+      machine: machineId,
+      count: z.number().int().min(1).max(10).describe('How many copies (up to 10, and the free machine slots).'),
+      name: z.string().optional().describe('Copies are called <name>-1 … <name>-<count>.'),
+      labels,
+      ttlMinutes: z.number().int().min(1).max(1440).optional().describe('Idle minutes for the copies.'),
+    }),
+    annotations: { idempotentHint: false, openWorldHint: false },
+    cli: {
+      name: 'machine fork',
+      examples: [{ run: 'machine fork <machine> --count 3 --name try', about: 'Three copies: try-1, try-2, try-3' }],
+    },
+    call: ({ machine, ...body }) => ({ method: 'POST', path: `${PATH}/${encodeURIComponent(machine)}/fork`, body }),
+    summarize: (r: {
+      created: number
+      failed: number
+      forks: { index: number; machine?: Card; problem?: { code: string; detail?: string } }[]
+    }) =>
+      [
+        `${r.created} cop${r.created === 1 ? 'y' : 'ies'} made${r.failed ? `, ${r.failed} failed` : ''}:`,
+        ...r.forks.map((slot) =>
+          slot.machine
+            ? `${slot.index + 1}. ${line(slot.machine)}`
+            : `${slot.index + 1}. failed: ${slot.problem?.detail ?? slot.problem?.code}`,
+        ),
+        'Next: run_command on each copy; delete_machine the ones you don’t keep.',
+      ].join('\n'),
+  }),
+  mcpTool({
     name: 'delete_machine',
     title: 'Delete a machine',
     description: 'Powers a machine off for good, with its files. Commands still running end as lost.',

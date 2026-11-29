@@ -19,6 +19,7 @@ export const feature: Feature = {
     app.openapi(routes.get, handle.get)
     app.openapi(routes.create, handle.create)
     app.openapi(routes.update, handle.update)
+    app.openapi(routes.fork, handle.fork)
     app.openapi(routes.remove, handle.remove)
   },
   tools: machinesTools,
@@ -38,6 +39,7 @@ export const feature: Feature = {
       get_machine: { machine: id },
       update_machine: { machine: id, labels: { sample: 'yes' } },
       extend_machine: { machine: id, ttlMinutes: 30 },
+      fork_machine: { machine: id, count: 1, name: 'sample-fork' },
       delete_machine: { machine: doomed },
     }
   },

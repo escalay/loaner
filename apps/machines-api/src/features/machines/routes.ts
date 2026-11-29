@@ -1,5 +1,6 @@
 /** The machines routes as OpenAPI contracts: paths, parameters, bodies and answers. */
 import { createRoute, z } from '@hono/zod-openapi'
+import { MAX_FORKS } from './pool.js'
 import { LABEL_KEY, LABEL_VALUE, MAX_LABELS, STOP_REASONS } from './schema.js'
 import { cursorQuery, HAL_JSON, limitQuery, LinksSchema, pageSchema, problemResponses } from '../../kit/index.js'
 
@@ -20,6 +21,7 @@ export const MachineSchema = z
     memoryMiB: z.number().int(),
     cpus: z.number().int(),
     fromSnapshot: z.string().nullable().openapi({ description: 'The snapshot it started from, if any.' }),
+    forkedFrom: z.string().nullable().openapi({ description: 'The machine it is a copy of, if it is a fork.' }),
     createdAt: z.string(),
     lastActiveAt: z.string(),
     expiresAt: z
@@ -101,6 +103,43 @@ const MachineChangeSchema = z
   })
   .openapi('MachineChange', { description: 'What to change; fields left out stay as they are.' })
 
+const ForkInputSchema = z
+  .object({
+    count: z
+      .number()
+      .int()
+      .min(1)
+      .max(MAX_FORKS)
+      .openapi({
+        description: `How many copies, 1 to ${MAX_FORKS}, and no more than the free machine slots (GET /api/v1/machines?status=running shows what runs).`,
+      }),
+    name: name.optional().openapi({ description: 'Copies are called `<name>-1` … `<name>-<count>`.' }),
+    labels: LabelsSchema.optional().openapi({ description: 'Set over the source machine’s labels.' }),
+    ttlMinutes: ttlMinutes.optional().openapi({ description: 'Idle minutes for the copies (default: the source’s).' }),
+  })
+  .openapi('ForkInput', { description: 'How many copies, and what to call them.' })
+
+const ForkSlotSchema = z
+  .object({
+    index: z.number().int(),
+    machine: MachineSchema.optional().openapi({ description: 'The copy, running.' }),
+    problem: z
+      .object({ code: z.string(), status: z.number().int(), detail: z.string().optional() })
+      .optional()
+      .openapi({ description: 'Why this copy did not start.' }),
+  })
+  .openapi('ForkSlot', { description: 'One copy: its machine, or why it did not start.' })
+
+const ForkResultSchema = z
+  .object({
+    source: MachineSchema,
+    forks: z.array(ForkSlotSchema),
+    created: z.number().int(),
+    failed: z.number().int(),
+    _links: LinksSchema,
+  })
+  .openapi('ForkResult', { description: 'The copies, one slot each, in order.' })
+
 /** `?labels=team=web,env=dev`: every pair must match. */
 export const SELECTOR =
   /^([a-z0-9][a-z0-9._/-]{0,62}=[\x20-\x2b\x2d-\x7e]{0,63})(,[a-z0-9][a-z0-9._/-]{0,62}=[\x20-\x2b\x2d-\x7e]{0,63})*$/
@@ -180,6 +219,23 @@ export const routes = {
       body: { required: true, content: { 'application/json': { schema: MachineChangeSchema } } },
     },
     responses: { 200: ok('The machine, changed.', MachineSchema), ...problemResponses(400, 401, 404, 409, 410) },
+  }),
+  fork: createRoute({
+    method: 'post',
+    path: `${PATH}/{id}/fork`,
+    operationId: 'forkMachine',
+    tags: [TAG],
+    summary: 'Copy a machine',
+    description:
+      'Makes `count` running copies of a machine as it is now: its files, installed tools and running processes, each copy on its own from then on. Use it to try several fixes at once. Processes keep running in each copy, but commands started through the API stay with the source. Each copy succeeds or fails on its own.',
+    request: {
+      params: z.object({ id }),
+      body: { required: true, content: { 'application/json': { schema: ForkInputSchema } } },
+    },
+    responses: {
+      201: ok('The copies, one slot each.', ForkResultSchema),
+      ...problemResponses(400, 401, 404, 409, 410, 429, 503),
+    },
   }),
   remove: createRoute({
     method: 'delete',

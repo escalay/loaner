@@ -1,6 +1,6 @@
 /** The machines routes' handlers: request → pool and repo → HAL answer; a missing machine is a problem. */
 import { z, type RouteHandler } from '@hono/zod-openapi'
-import { decodeCursor, linksOf, originOf, pageOf, ProblemError } from '../../kit/index.js'
+import { decodeCursor, linksOf, originOf, pageOf, PROBLEMS, ProblemError } from '../../kit/index.js'
 import { expiryOf, nameTaken, type MachinePool } from './pool.js'
 import type { MachinesRepo } from './repo.js'
 import { PATH, type routes } from './routes.js'
@@ -147,6 +147,36 @@ export const machinesHandlers = (repo: MachinesRepo, pool: MachinePool, snapshot
     return c.json(machineCard(originOf(c), await rowOf(id)), 200)
   }
 
+  const fork: RouteHandler<Routes['fork']> = async (c) => {
+    const { id } = c.req.valid('param')
+    const { source, forks } = await pool.fork(id, c.req.valid('json'))
+    const origin = originOf(c)
+    const created = forks.filter((slot) => 'machine' in slot).length
+    const first = forks.find((slot) => 'problem' in slot)
+    if (!created && first && 'problem' in first) throw first.problem
+    return c.json(
+      {
+        source: machineCard(origin, source),
+        forks: forks.map((slot) =>
+          'machine' in slot
+            ? { index: slot.index, machine: machineCard(origin, slot.machine) }
+            : {
+                index: slot.index,
+                problem: {
+                  code: slot.problem.code,
+                  status: PROBLEMS[slot.problem.code].status,
+                  detail: slot.problem.options.detail,
+                },
+              },
+        ),
+        created,
+        failed: forks.length - created,
+        _links: linksOf(origin, { source: `${PATH}/${id}`, list: `${PATH}?status=running` }),
+      },
+      201,
+    )
+  }
+
   const remove: RouteHandler<Routes['remove']> = async (c) => {
     const { id } = c.req.valid('param')
     await rowOf(id)
@@ -154,5 +184,5 @@ export const machinesHandlers = (repo: MachinesRepo, pool: MachinePool, snapshot
     return c.json(machineCard(originOf(c), await rowOf(id)), 200)
   }
 
-  return { list, get, create, update, remove }
+  return { list, get, create, update, fork, remove }
 }

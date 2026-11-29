@@ -55,6 +55,47 @@ describe('machines', () => {
     expect((await make({ name: 'web' })).res.status).toBe(201)
   }, 60_000)
 
+  it('forks a machine into copies that each have its files, named and labelled, and says how many fit', async () => {
+    const call = await freshApp({ MAX_MACHINES: '4' })
+    const { body: source } = await call<{ id: string }>('/api/v1/machines', {
+      method: 'POST',
+      body: JSON.stringify({ labels: { task: 'fix' } }),
+    })
+    await call(`/api/v1/machines/${source.id}/files?path=~/state.txt`, {
+      method: 'PUT',
+      body: JSON.stringify({ content: 'before the fork\n' }),
+    })
+    const tooMany = await call<{ detail: string }>(`/api/v1/machines/${source.id}/fork`, {
+      method: 'POST',
+      body: JSON.stringify({ count: 4 }),
+    })
+    expect(tooMany.res.status).toBe(429)
+    expect(tooMany.body.detail).toContain('Only 3 of the 4')
+    const { res, body } = await call<{
+      created: number
+      forks: { machine: { id: string; name: string; forkedFrom: string; labels: Record<string, string> } }[]
+    }>(`/api/v1/machines/${source.id}/fork`, {
+      method: 'POST',
+      body: JSON.stringify({ count: 3, name: 'try', labels: { attempt: 'yes' } }),
+    })
+    expect([res.status, body.created]).toEqual([201, 3])
+    expect(body.forks.map((slot) => slot.machine.name)).toEqual(['try-1', 'try-2', 'try-3'])
+    for (const { machine } of body.forks) {
+      expect(machine).toMatchObject({ forkedFrom: source.id, labels: { task: 'fix', attempt: 'yes' } })
+      const { body: file } = await call<{ content: string }>(`/api/v1/machines/${machine.id}/files?path=~/state.txt`)
+      expect(file.content).toBe('before the fork\n')
+    }
+    // Each copy is on its own from now on
+    await call(`/api/v1/machines/${body.forks[0]!.machine.id}/files?path=~/state.txt`, {
+      method: 'PUT',
+      body: JSON.stringify({ content: 'changed in one copy\n' }),
+    })
+    const { body: other } = await call<{ content: string }>(
+      `/api/v1/machines/${body.forks[1]!.machine.id}/files?path=~/state.txt`,
+    )
+    expect(other.content).toBe('before the fork\n')
+  }, 90_000)
+
   it('changes labels, name and idle time with PATCH, leaving what it doesn’t name', async () => {
     const call = await freshApp()
     const { body } = await call<{ id: string }>('/api/v1/machines', {

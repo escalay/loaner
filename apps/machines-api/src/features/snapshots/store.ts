@@ -6,7 +6,7 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { and, desc, eq, lt, or } from 'drizzle-orm'
 import { newId, ProblemError, type Db } from '../../kit/index.js'
-import type { MachinePool } from '../machines/pool.js'
+import { busySave, type MachinePool } from '../machines/pool.js'
 import { snapshots, type SnapshotRow } from './schema.js'
 
 export type SnapshotPosition = { createdAt: string; id: string }
@@ -41,9 +41,7 @@ export const snapshotStore = (db: Db, dir: string) => {
       try {
         bytes = await pool.host.save(kernel)
       } catch (error) {
-        throw new ProblemError('conflict', {
-          detail: `The machine could not be saved right now (${(error as Error).message}). Usually a command is busy moving data: wait for it or stop it (list_commands with state=running), then try again.`,
-        })
+        throw busySave(error as Error)
       }
       const row: SnapshotRow = {
         id: newId('snp'),
@@ -57,6 +55,7 @@ export const snapshotStore = (db: Db, dir: string) => {
       }
       writeFileSync(fileOf(row.id), bytes)
       await db.insert(snapshots).values(row)
+      await pool.events.emit('snapshot.saved', { subject: row.id, scope: machineId, data: { name, bytes: row.bytes } })
       return row
     },
 
