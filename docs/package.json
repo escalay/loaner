@@ -1,0 +1,12 @@
+{
+  "name": "docs",
+  "private": true,
+  "scripts": {
+    "dev": "undocs dev",
+    "build": "pnpm -C .. build:extension && undocs build"
+  },
+  "devDependencies": {
+    "agentak": "link:..",
+    "undocs": "npm:undocs-nightly@0.10.1-20260818-142856-3b64b18"
+  }
+}
