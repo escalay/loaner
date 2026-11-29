@@ -96,12 +96,15 @@ export const commandsHandlers = (repo: CommandsRepo, runner: Runner, machines: M
     const self = `${PATH}/${row.id}`
     const running = row.state === 'running'
     const ended = row.endedAt ? Date.parse(row.endedAt) : Date.now()
+    const tail = await tailOf(runner.logOf(row.id))
     return {
       ...row,
+      // The row has the count once the command ends; while it runs, the live log has it
+      outputBytes: running ? tail.bytes : row.outputBytes,
       status: statusOf(row.state),
       durationMs: Math.max(0, ended - Date.parse(row.startedAt)),
       output: {
-        ...(await tailOf(runner.logOf(row.id))),
+        ...tail,
         // A command that never started has no output: its reason is the error line
         ...(row.state === 'not_started'
           ? { errorLines: [{ offset: 0, text: row.endReason ?? 'it could not start' }] }

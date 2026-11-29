@@ -13,6 +13,7 @@ type Card = {
   exitCode: number | null
   signal: string | null
   endReason: string | null
+  outputBytes: number
   output: { tail: string; bytes: number; complete: boolean }
 }
 const json = { 'content-type': 'application/json' }
@@ -56,15 +57,24 @@ describe('running a command', () => {
 
   it('answers 202 for a long one, and a waiting GET returns as soon as it ends', async () => {
     const { run, call } = await freshApp()
-    const started = await run({ cmd: 'sleep 3; echo finished', wait: 1 })
+    const started = await run({ cmd: 'echo begun; sleep 3; echo finished', wait: 1 })
     expect(started.res.status).toBe(202)
+    // A running command's byte count is the live log's, the same on the card and in its output
+    expect(started.body.outputBytes).toBe(6)
+    expect(started.body.output).toMatchObject({ bytes: 6, tail: 'begun\n' })
     expect(started.res.headers.get('retry-after')).toBe('5')
     expect(started.body.status).toBe('running')
     const before = Date.now()
     const { body, res } = await call(`/api/v1/commands/${started.body.id}?wait=25`)
     expect(Date.now() - before).toBeLessThan(10_000)
     expect(res.headers.get('preference-applied')).toBe('wait=25')
-    expect(body).toMatchObject({ status: 'done', state: 'exited', exitCode: 0, output: { tail: 'finished\n' } })
+    expect(body).toMatchObject({
+      status: 'done',
+      state: 'exited',
+      exitCode: 0,
+      outputBytes: 15,
+      output: { tail: 'begun\nfinished\n' },
+    })
   }, 30_000)
 
   it('runs in a ~ folder like file paths do, and says why a command could not start', async () => {
