@@ -186,7 +186,7 @@ export const createApp = async ({
   for (const feature of FEATURES)
     await feature.register(feature.switch ? flags.gated(app, feature.switch) : app, { db, flags, env, parts })
   // guide/ as a module (`pnpm guide` writes it), so it serves the same on Workers, which can't read a folder
-  serveGuide(app, { files: GUIDE_FILES, vars: () => ({}), full: ['llms.txt', 'skills/*'] })
+  serveGuide(app, { files: GUIDE_FILES, vars: () => ({}), full: ['llms.txt', 'agents/*', 'skills/*'] })
   // The product's own skills (guide/skills/), offered over MCP too: as skills, and each playbook as a prompt
   const { prompts, skills } = await guideSkills({ files: GUIDE_FILES })
   const factory = mcpServerFactory({

@@ -109,10 +109,9 @@ sources (security updates included) are all on `deb.debian.org`, so allowing it 
 - With `AUTH=keys`, a key made with `POST /api/keys` (create_key) sees only the machines it made, and
   `PUT /api/v1/key-policies/{name}` (set_key_policy) bounds what it may make (names, how many, idle time, network).
 
-## Endpoints
+## More
 
-{{api.endpoints}}
-
-## MCP tools
-
-{{mcp.tools}}
+- Every endpoint, with its parameters: [/agents/endpoints.md]({{origin}}/agents/endpoints.md); the full contract is
+  [/openapi.json]({{origin}}/openapi.json), and the reference [/docs]({{origin}}/docs).
+- Every MCP tool and what it takes: [/agents/mcp.md]({{origin}}/agents/mcp.md).
+- This guide, those pages and the skill's playbooks in one file: [/llms-full.txt]({{origin}}/llms-full.txt).
