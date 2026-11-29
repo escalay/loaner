@@ -1,6 +1,6 @@
 /**
- * What a machine may reach. Every outbound flow (TCP or UDP) reaches the API's Wisp server with its host name and
- * port; this decides. Pure: no sockets.
+ * What a machine may reach. Each driver hands every outbound flow (TCP or UDP), with its host name and port, to
+ * `decide` (unkernel's through its Wisp server). Pure: no sockets.
  *
  * - `off`: no network device at all (fixed at boot).
  * - `open`: anywhere on the internet, but never the host's LAN, loopback or a cloud metadata address, unless named
@@ -112,7 +112,3 @@ export const decide = (policy: NetworkPolicy, host: string, port: number, addres
     return { allow: false, why: 'it is a private, loopback or metadata address (allow it by name to reach it)' }
   return { allow: true }
 }
-
-/** What to PATCH to let a refused flow through. */
-export const allowHint = (machineId: string, policy: NetworkPolicy, host: string, port: number) =>
-  `PATCH /api/v1/machines/${machineId} {"network": {"mode": "${policy.mode}", "allow": ${JSON.stringify([...policy.allow, isIP(host) ? host : host])}}}${port ? ` (or "${host}:${port}" for that port only)` : ''}`

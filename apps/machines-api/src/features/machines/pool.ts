@@ -11,7 +11,7 @@ import { createLog, storedLog, type Log } from '../../kit/streams/index.js'
 import { nodeLogFile, nodeLogFileReader } from '../../kit/streams/node-file.js'
 import type { Events } from '../../kit/events/index.js'
 import type { Network } from '../network/network.js'
-import { DEFAULT_NETWORK, type NetworkPolicy } from '../network/policy.js'
+import { DEFAULT_NETWORK, type NetworkPolicy } from '../../drivers/policy.js'
 import type { Driver, Guest } from '../../drivers/index.js'
 import type { MachinesRepo } from './repo.js'
 import { labelsOf, type Labels, type MachineRow, type StopReason } from './schema.js'
@@ -250,7 +250,8 @@ export const createPool = ({
         memoryMiB,
         cpus: row.cpus,
         snapshot: spec.snapshot?.bytes,
-        net: await network.attach(row.id, policy, row.owner),
+        network: policy,
+        onDenied: network.attach(row.id, policy, row.owner),
       })
       // The guest answers exec only once its user space runs: wait for that before calling it running
       await ready(guest)
@@ -432,6 +433,17 @@ export const createPool = ({
         )
       return readers.get(id)!()
     },
+    /** New network rules for a running machine, from its next connection. */
+    setNetwork: async (id: string, policy: NetworkPolicy) => {
+      const guest = await guestOf(id)
+      if (!guest.setNetwork)
+        throw new ProblemError('conflict', {
+          detail:
+            'This machine’s runtime can’t change its network rules while it runs: make a new machine with the rules you want.',
+        })
+      guest.setNetwork(policy)
+      network.set(id, policy)
+    },
     row: (id: string) => repo.get(id),
     running: () => live.size,
     limits,
@@ -441,7 +453,7 @@ export const createPool = ({
     stopAll: async (reason: string) => {
       clearInterval(reaper)
       await Promise.all([...live.keys()].map((id) => stop(id, 'server_shutdown', reason)))
-      await network.stop()
+      await driver.stop()
     },
   }
   pools.add(pool)

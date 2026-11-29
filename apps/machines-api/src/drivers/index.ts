@@ -2,6 +2,8 @@
  * The seam between the product and the compute under it. A `Driver` boots and saves machines; a `Guest` is one
  * running machine. Features use only these types; each folder beside this file is one driver (`unkernel/`).
  */
+import type { NetworkPolicy } from './policy.js'
+
 export type ProcessEnd =
   | { type: 'exit'; code: number }
   | { type: 'signal'; signal: number }
@@ -45,7 +47,19 @@ export interface Guest {
   readonly exited: Promise<{ kind: string; reason?: string }>
   /** Everything the machine's console prints: the boot, kernel messages, the console's shell. */
   onOutput(listener: (bytes: Uint8Array) => void): unknown
+  /** New network rules for a running guest, from its next connection. Absent where the driver can't change them live. */
+  setNetwork?(policy: NetworkPolicy): void
   stop(): void
+}
+
+export type FlowKind = 'tcp' | 'udp'
+
+/** A connection the guest's network policy refused. */
+export interface RefusedFlow {
+  host: string
+  port: number
+  kind: FlowKind
+  why: string
 }
 
 export interface BootSpec {
@@ -54,8 +68,10 @@ export interface BootSpec {
   cpus: number
   /** A saved machine to resume instead of booting (`Driver.save`). */
   snapshot?: Uint8Array
-  /** No network device, or every flow through the API's Wisp server (default: the host's network, unfiltered). */
-  net?: { kind: 'off' } | { kind: 'wisp'; url: string }
+  /** What the guest may reach: `off` boots it with no network device; the driver enforces the rest its own way. */
+  network: NetworkPolicy
+  /** Hears each connection the policy refused (inside the guest it looks like a reset). */
+  onDenied?: (flow: RefusedFlow) => void
 }
 
 export interface Driver {
@@ -63,4 +79,6 @@ export interface Driver {
   boot(spec: BootSpec): Promise<Guest>
   /** The running machine as bytes another `boot` can resume, any number of times. */
   save(guest: Guest): Promise<Uint8Array>
+  /** Ends what the driver runs beside its guests (unkernel: its Wisp server). */
+  stop(): Promise<void>
 }

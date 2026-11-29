@@ -9,7 +9,7 @@ import type { Feature } from '../index.js'
 import { id as machineParam, NetworkSchema, PATH as MACHINES } from '../machines/routes.js'
 import { machineId } from '../machines/tools.js'
 import type { Denial } from './network.js'
-import type { NetworkPolicy } from './policy.js'
+import type { NetworkPolicy } from '../../drivers/policy.js'
 
 const TAG = 'Network'
 

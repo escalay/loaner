@@ -1,6 +1,6 @@
 /** The machines routes as OpenAPI contracts: paths, parameters, bodies and answers. */
 import { createRoute, z } from '@hono/zod-openapi'
-import { NETWORK_MODES, RULE } from '../network/policy.js'
+import { NETWORK_MODES, RULE } from '../../drivers/policy.js'
 import { MAX_FORKS } from './pool.js'
 import { LABEL_KEY, LABEL_VALUE, MAX_LABELS, STOP_REASONS } from './schema.js'
 import { cursorQuery, HAL_JSON, limitQuery, LinksSchema, pageSchema, problemResponses } from '../../kit/index.js'

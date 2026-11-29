@@ -165,7 +165,7 @@ export const createApp = async ({
     driver: driver ?? unkernelDriver(),
     repo: machinesRepo(db),
     events,
-    // Every flow a machine opens goes through the API's own Wisp server, which applies its network policy
+    // Each machine's policy and refusals; its driver enforces the policy
     network: createNetwork(events),
     limits: {
       ...DEFAULT_LIMITS,

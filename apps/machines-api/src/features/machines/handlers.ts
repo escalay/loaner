@@ -6,7 +6,7 @@ import { expiryOf, nameTaken, type MachinePool } from './pool.js'
 import type { MachinesRepo } from './repo.js'
 import { PATH, type routes } from './routes.js'
 import { labelsOf, MAX_LABELS, type Labels, type MachineRow } from './schema.js'
-import type { NetworkPolicy } from '../network/policy.js'
+import type { NetworkPolicy } from '../../drivers/policy.js'
 
 type Routes = typeof routes
 type SnapshotSource = (id: string) => Promise<{
@@ -188,7 +188,7 @@ export const machinesHandlers = (repo: MachinesRepo, pool: MachinePool, snapshot
       throw new ProblemError('conflict', {
         detail: `A running machine’s network device is fixed: it is ${before.mode === 'off' ? 'off, so it has none' : 'on'}. Switch between open and allowlist freely; for ${network.mode === 'off' ? 'no network' : 'a network'}, make a new machine with network.mode ${network.mode}.`,
       })
-    if (network) pool.network.set(id, network)
+    if (network) await pool.setNetwork(id, network)
     const labels = change.labels ? mergeLabels(labelsOf(row), change.labels) : undefined
     await repo.update(id, {
       ...(change.name !== undefined ? { name: change.name } : {}),
