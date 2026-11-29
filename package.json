@@ -1,0 +1,15 @@
+{
+  "name": "unkernel-agent",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "pnpm -C vendor/unkernel/web dev",
+    "typecheck": "pnpm -r --filter './packages/*' typecheck && pnpm -C vendor/unkernel/web typecheck",
+    "test": "vitest run"
+  },
+  "packageManager": "pnpm@12.14.0",
+  "devDependencies": {
+    "typescript": "^5.9.3",
+    "vitest": "^4.0.8"
+  }
+}
