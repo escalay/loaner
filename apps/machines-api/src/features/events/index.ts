@@ -3,7 +3,7 @@ import { z, type RouteHandler } from '@hono/zod-openapi'
 import { linksOf, originOf, pathWith } from '../../kit/index.js'
 import { mcpTool, type McpTool } from '../../kit/mcp/index.js'
 import { applyWait, waitSeconds } from '../../kit/streams/index.js'
-import { followEvents, resumeAfter, type AppEvent, type EventQuery } from '../../events/index.js'
+import { followEvents, resumeAfter, type AppEvent, type EventQuery } from '../../kit/events/index.js'
 import type { Feature } from '../index.js'
 import { EVENT_TYPES, PATH, routes, TAG } from './routes.js'
 

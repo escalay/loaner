@@ -2,7 +2,7 @@
 import { z, type RouteHandler } from '@hono/zod-openapi'
 import { linksOf, originOf, ProblemError, showOnce } from '../../kit/index.js'
 import { mcpTool, type McpTool } from '../../kit/mcp/index.js'
-import type { WebhookRow } from '../../webhooks/index.js'
+import type { WebhookRow } from '../../kit/webhooks/index.js'
 import { EVENT_TYPES } from '../events/routes.js'
 import type { Feature } from '../index.js'
 import { PATH, routes, TAG } from './routes.js'
@@ -86,8 +86,14 @@ export const feature: Feature = {
   migrations: [],
   register: async (app, { parts }) => {
     const { webhooks } = parts
-    // Deliveries that were due while the server was down go out now
+    // Deliveries that were due while the server was down go out now, and again each minute (a retry a stop cut short);
+    // delivered and failed ones older than a week go once an hour
     await webhooks.sweep()
+    let sweeps = 0
+    setInterval(() => {
+      void webhooks.sweep()
+      if (++sweeps % 60 === 0) void webhooks.prune()
+    }, 60_000).unref()
     const cardOf = (origin: string, row: WebhookRow) => ({
       id: row.id,
       url: row.url,

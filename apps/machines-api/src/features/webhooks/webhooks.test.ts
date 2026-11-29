@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
 import { createApp } from '../../app.js'
 import { testDb } from '../../kit/index.js'
-import { verifySignature } from '../../webhooks/index.js'
+import { verifySignature } from '../../kit/webhooks/index.js'
 import { stopAllMachines } from '../machines/pool.js'
 
 afterAll(() => stopAllMachines('the test ended'), 60_000)

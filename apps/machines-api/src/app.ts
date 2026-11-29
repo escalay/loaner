@@ -38,10 +38,10 @@ import { commandsRepo } from './features/commands/repo.js'
 import { unkernelHost, type KernelHost } from './features/machines/kernel.js'
 import { createPool, DEFAULT_LIMITS, type MachinePool } from './features/machines/pool.js'
 import { machinesRepo } from './features/machines/repo.js'
-import { createEvents, type Events } from './events/index.js'
+import { createEvents, type Events } from './kit/events/index.js'
 import { createAccess, type Access } from './features/access/access.js'
 import { createNetwork } from './features/network/network.js'
-import { createWebhooks, timerJobs, type DeliveryJob, type Webhooks } from './webhooks/index.js'
+import { createWebhooks, timerJobs, type DeliveryJob, type Webhooks } from './kit/webhooks/index.js'
 import { snapshotStore, type SnapshotStore } from './features/snapshots/store.js'
 // kit:imports (a part's imports, `kit add <part> --wire`; each marker below is where it writes)
 

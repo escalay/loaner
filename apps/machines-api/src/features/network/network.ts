@@ -4,7 +4,7 @@
  * a command that failed for it can say why: the guest itself only sees a reset connection.
  */
 import { randomLetters } from '../../kit/index.js'
-import type { Events } from '../../events/index.js'
+import type { Events } from '../../kit/events/index.js'
 import { allowHint, decide, type NetworkPolicy } from './policy.js'
 import { startWispServer, type FlowKind, type WispServer } from './wisp.js'
 

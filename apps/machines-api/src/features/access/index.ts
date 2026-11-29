@@ -17,7 +17,7 @@ import {
   type Db,
 } from '../../kit/index.js'
 import { mcpTool, type McpTool } from '../../kit/mcp/index.js'
-import { webhooksTable } from '../../webhooks/index.js'
+import { webhooksTable } from '../../kit/webhooks/index.js'
 import { commands } from '../commands/schema.js'
 import type { Feature } from '../index.js'
 import { machines } from '../machines/schema.js'
