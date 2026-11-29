@@ -1,0 +1,8 @@
+packages: []
+allowBuilds:
+  "@parcel/watcher": false
+  esbuild: false
+  vue-demi: false
+minimumReleaseAgeExclude:
+  - undocs-nightly*
+  - md4x@0.0.29
