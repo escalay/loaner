@@ -56,6 +56,7 @@ export const snapshotStore = (db: Db, dir: string) => {
         bytes: bytes.byteLength,
         createdAt: new Date().toISOString(),
         owner: machine.owner,
+        networked: (JSON.parse(machine.network) as { mode: string }).mode !== 'off',
       }
       writeFileSync(fileOf(row.id), bytes)
       await db.insert(snapshots).values(row)
@@ -79,6 +80,7 @@ export const snapshotStore = (db: Db, dir: string) => {
         memoryMiB: row.memoryMiB,
         cpus: row.cpus,
         owner: row.owner,
+        networked: row.networked,
       }
     },
 

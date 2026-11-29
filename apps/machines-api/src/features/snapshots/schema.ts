@@ -11,11 +11,14 @@ export const snapshots = sqliteTable('snapshots', {
   bytes: integer('bytes').notNull(),
   createdAt: text('created_at').notNull(),
   owner: text('owner'),
+  /** Whether the machine had a network device: a copy must have one too (unkernel restores the device as it was). */
+  networked: integer('networked', { mode: 'boolean' }).notNull().default(true),
 })
 
 export const SNAPSHOTS_MIGRATIONS = [
   'create table if not exists snapshots (id text primary key, name text not null, machine_id text not null, distro text not null, memory_mib integer not null, cpus integer not null, bytes integer not null, created_at text not null)',
   'alter table snapshots add column owner text',
+  'alter table snapshots add column networked integer not null default 1',
 ] as const
 
 export type SnapshotRow = typeof snapshots.$inferSelect

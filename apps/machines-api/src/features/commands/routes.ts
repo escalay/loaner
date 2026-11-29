@@ -58,6 +58,22 @@ export const CommandSchema = z
           }),
       })
       .openapi({ description: 'Its output at a glance; GET …/output reads all of it by offset.' }),
+    networkDenials: z
+      .array(
+        z.object({
+          at: z.string(),
+          host: z.string(),
+          port: z.number().int(),
+          kind: z.string(),
+          why: z.string(),
+          allow: z.string(),
+        }),
+      )
+      .optional()
+      .openapi({
+        description:
+          'Connections its machine refused while it ran (inside, they only look like a reset), each with the change that allows it.',
+      }),
     _links: LinksSchema,
   })
   .openapi('Command', { description: 'A shell command running, or run, on a machine.' })

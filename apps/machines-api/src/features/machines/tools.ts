@@ -64,6 +64,16 @@ export const machinesTools: McpTool[] = [
         .optional()
         .describe('"return": if a running machine already has this name, get it back instead (find-or-make).'),
       labels,
+      network: z
+        .object({
+          mode: z.enum(['open', 'allowlist', 'off']),
+          allow: z.array(z.string()).optional(),
+          deny: z.array(z.string()).optional(),
+        })
+        .optional()
+        .describe(
+          'What it may reach: {"mode":"open"} (default: the internet, not the LAN), {"mode":"allowlist","allow":["*.github.com"]}, or {"mode":"off"}.',
+        ),
       distro: z.enum(['debian', 'alpine']).optional().describe('debian (default, apt) or alpine (apk).'),
       memoryMiB: z.number().int().optional().describe('Guest memory in MiB (default 1024).'),
       cpus: z.number().int().optional().describe('CPUs, 1 to 4 (default 1).'),

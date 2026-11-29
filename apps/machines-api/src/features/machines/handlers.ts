@@ -6,11 +6,18 @@ import { expiryOf, nameTaken, type MachinePool } from './pool.js'
 import type { MachinesRepo } from './repo.js'
 import { PATH, type routes } from './routes.js'
 import { labelsOf, MAX_LABELS, type Labels, type MachineRow } from './schema.js'
+import type { NetworkPolicy } from '../network/policy.js'
 
 type Routes = typeof routes
-type SnapshotSource = (
-  id: string,
-) => Promise<{ id: string; bytes: Uint8Array; distro: string; memoryMiB: number; cpus: number; owner: string | null }>
+type SnapshotSource = (id: string) => Promise<{
+  id: string
+  bytes: Uint8Array
+  distro: string
+  memoryMiB: number
+  cpus: number
+  owner: string | null
+  networked: boolean
+}>
 
 const PositionSchema = z.object({ createdAt: z.string(), id: z.string() })
 
@@ -25,6 +32,7 @@ export const machineCard = (
   return {
     ...row,
     labels: labelsOf(row),
+    network: JSON.parse(row.network) as NetworkPolicy,
     expiresAt: live ? new Date(expiresAt).toISOString() : null,
     expiresInSeconds: live ? Math.max(0, Math.round((expiresAt - Date.now()) / 1000)) : null,
     ...extra,
@@ -136,8 +144,17 @@ export const machinesHandlers = (repo: MachinesRepo, pool: MachinePool, snapshot
       }
     }
     if (asked.name) await holderOfName(c, asked.name)
-    const [name] = await access.checkMake(c, { names: [asked.name], ttlMinutes: asked.ttlMinutes })
-    const input = { ...asked, ...(name ? { name } : {}) }
+    const [name] = await access.checkMake(c, {
+      names: [asked.name],
+      ttlMinutes: asked.ttlMinutes,
+      networkMode: asked.network?.mode ?? 'open',
+    })
+    const { network: rules, ...rest } = asked
+    const input = {
+      ...rest,
+      ...(name ? { name } : {}),
+      ...(rules ? { network: { mode: rules.mode, allow: rules.allow ?? [], deny: rules.deny ?? [] } } : {}),
+    }
     const snapshot = input.fromSnapshot ? await snapshotOf(input.fromSnapshot) : undefined
     if (snapshot && !access.canSee(c, snapshot.owner))
       throw new ProblemError('not_found', {
@@ -156,13 +173,28 @@ export const machinesHandlers = (repo: MachinesRepo, pool: MachinePool, snapshot
       const holder = await holderOfName(c, change.name)
       if (holder && holder.id !== id) throw nameTaken(change.name, holder.id)
     }
-    // A made key's machine stays within its policy: its prefix, its longest idle time
-    await access.checkMake(c, { names: change.name ? [change.name] : [], count: 0, ttlMinutes: change.ttlMinutes })
+    // A made key's machine stays within its policy: its prefix, its longest idle time, its network modes
+    await access.checkMake(c, {
+      names: change.name ? [change.name] : [],
+      count: 0,
+      ttlMinutes: change.ttlMinutes,
+      networkMode: change.network?.mode,
+    })
+    const before = JSON.parse(row.network) as NetworkPolicy
+    const network = change.network
+      ? { mode: change.network.mode, allow: change.network.allow ?? [], deny: change.network.deny ?? [] }
+      : undefined
+    if (network && (network.mode === 'off') !== (before.mode === 'off'))
+      throw new ProblemError('conflict', {
+        detail: `A running machine’s network device is fixed: it is ${before.mode === 'off' ? 'off, so it has none' : 'on'}. Switch between open and allowlist freely; for ${network.mode === 'off' ? 'no network' : 'a network'}, make a new machine with network.mode ${network.mode}.`,
+      })
+    if (network) pool.network.set(id, network)
     const labels = change.labels ? mergeLabels(labelsOf(row), change.labels) : undefined
     await repo.update(id, {
       ...(change.name !== undefined ? { name: change.name } : {}),
       ...(labels ? { labels: JSON.stringify(labels) } : {}),
       ...(change.ttlMinutes ? { ttlMinutes: change.ttlMinutes } : {}),
+      ...(network ? { network: JSON.stringify(network) } : {}),
       lastActiveAt: new Date().toISOString(),
     })
     return c.json(machineCard(originOf(c), await rowOf(id)), 200)

@@ -56,6 +56,8 @@ export interface BootSpec {
   cpus: number
   /** A saved machine to resume instead of booting (`KernelHost.save`). */
   snapshot?: Uint8Array
+  /** No network device, or every flow through the API's Wisp server (default: the host's network, unfiltered). */
+  net?: { kind: 'off' } | { kind: 'wisp'; url: string }
 }
 
 export interface KernelHost {
@@ -76,13 +78,20 @@ export const unkernelHost = (): KernelHost => {
   }
   return {
     distros: DISTROS,
-    boot: async ({ distro, memoryMiB, cpus, snapshot }) =>
+    boot: async ({ distro, memoryMiB, cpus, snapshot, net }) =>
       (await createKernel({
         worker: true,
         distro: await imageOf(distro),
         memoryMiB,
         cpus,
-        net: { kind: 'net', backend: { kind: 'direct' } },
+        ...(net?.kind === 'off'
+          ? {}
+          : {
+              net: {
+                kind: 'net',
+                backend: net?.kind === 'wisp' ? { kind: 'wisp', servers: [net.url] } : { kind: 'direct' },
+              },
+            }),
         ...(snapshot ? { restore: decodeSnapshot(snapshot) } : {}),
       })) as unknown as Kernel,
     save: async (kernel) =>

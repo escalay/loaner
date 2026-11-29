@@ -87,6 +87,11 @@ export const commandsHandlers = (repo: CommandsRepo, runner: Runner, machines: M
     return row
   }
 
+  const deniedDuring = (row: CommandRow) => {
+    const denied = machines.network.denialsOf(row.machineId, { from: row.startedAt, to: row.endedAt ?? undefined })
+    return denied.length ? { networkDenials: denied } : {}
+  }
+
   const cardOf = async (origin: string, row: CommandRow) => {
     const self = `${PATH}/${row.id}`
     const running = row.state === 'running'
@@ -99,6 +104,8 @@ export const commandsHandlers = (repo: CommandsRepo, runner: Runner, machines: M
         ...(await tailOf(runner.logOf(row.id))),
         ...(failed(row) ? { errorLines: await errorLinesOf(runner.logOf(row.id)) } : {}),
       },
+      // Inside the machine a refused connection is only a reset: say which were refused while it ran
+      ...deniedDuring(row),
       _links: linksOf(origin, {
         self,
         result: self,

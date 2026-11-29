@@ -37,6 +37,8 @@ export const machines = sqliteTable('machines', {
   /** Why it ended, one of STOP_REASONS; `endReason` says it in words. */
   stopReason: text('stop_reason', { enum: STOP_REASONS }),
   endReason: text('end_reason'),
+  /** Its network policy as JSON (`{"mode":"open","allow":[],"deny":[]}`). */
+  network: text('network').notNull().default('{"mode":"open","allow":[],"deny":[]}'),
 })
 
 export const MACHINES_MIGRATIONS = [
@@ -46,6 +48,7 @@ export const MACHINES_MIGRATIONS = [
   "alter table machines add column labels text not null default '{}'; create unique index if not exists machines_live_name on machines (name) where name is not null and status in ('booting', 'running')",
   'alter table machines add column forked_from text',
   'alter table machines add column owner text; create index if not exists machines_by_owner on machines (owner, status)',
+  `alter table machines add column network text not null default '{"mode":"open","allow":[],"deny":[]}'`,
 ] as const
 
 export type MachineRow = typeof machines.$inferSelect

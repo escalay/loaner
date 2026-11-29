@@ -10,6 +10,8 @@ import { newId, ProblemError } from '../../kit/index.js'
 import { createLog, storedLog, type Log } from '../../kit/streams/index.js'
 import { nodeLogFile, nodeLogFileReader } from '../../kit/streams/node-file.js'
 import type { Events } from '../../events/index.js'
+import type { Network } from '../network/network.js'
+import { DEFAULT_NETWORK, type NetworkPolicy } from '../network/policy.js'
 import type { Kernel, KernelHost } from './kernel.js'
 import type { MachinesRepo } from './repo.js'
 import { labelsOf, type Labels, type MachineRow, type StopReason } from './schema.js'
@@ -41,7 +43,17 @@ export interface MachineSpec {
   cpus?: number
   ttlMinutes?: number
   /** Resume this saved machine instead of booting: its distro, memory and CPUs come with it. */
-  snapshot?: { id: string | null; bytes: Uint8Array; distro: string; memoryMiB: number; cpus: number }
+  snapshot?: {
+    id: string | null
+    bytes: Uint8Array
+    distro: string
+    memoryMiB: number
+    cpus: number
+    /** Whether it had a network device; its copies must match. */
+    networked: boolean
+  }
+  /** What it may reach (default open: the internet, not the box's LAN). */
+  network?: NetworkPolicy
   /** The machine this one is a copy of. */
   forkedFrom?: string
 }
@@ -101,12 +113,14 @@ export const createPool = ({
   host,
   repo,
   events,
+  network,
   limits = DEFAULT_LIMITS,
   logsDir,
 }: {
   host: KernelHost
   repo: MachinesRepo
   events: Events
+  network: Network
   limits?: PoolLimits
   logsDir?: string
 }) => {
@@ -142,6 +156,7 @@ export const createPool = ({
     await repo.update(id, { status, endedAt: now(), stopReason, endReason: reason })
     await emit('machine.stopped', id, { status, stopReason, endReason: reason })
     owners.delete(id)
+    network.forget(id)
   }
 
   /** Free slots: the limit less what runs and what is booting. */
@@ -192,6 +207,14 @@ export const createPool = ({
       const existing = await repo.liveNamed(spec.name)
       if (existing) throw nameTaken(spec.name, existing.id)
     }
+    const policy = spec.network ?? DEFAULT_NETWORK
+    // unkernel restores a machine's network device as it was saved: a copy can't add or drop it
+    if (spec.snapshot && spec.snapshot.networked !== (policy.mode !== 'off'))
+      throw new ProblemError('bad_request', {
+        detail: spec.snapshot.networked
+          ? 'This snapshot was saved with a network, so its copies need one: use network mode open or allowlist (allowlist with no rules reaches nothing).'
+          : 'This snapshot was saved with network mode off, so its copies have no network device: leave network as off.',
+      })
     const at = now()
     const row: MachineRow = {
       id: newId('mch'),
@@ -204,6 +227,7 @@ export const createPool = ({
       fromSnapshot: spec.snapshot?.id ?? null,
       forkedFrom: spec.forkedFrom ?? null,
       owner: spec.owner ?? null,
+      network: JSON.stringify(policy),
       ttlMinutes: spec.ttlMinutes ?? limits.defaultTtlMinutes,
       createdAt: at,
       lastActiveAt: at,
@@ -221,7 +245,13 @@ export const createPool = ({
     await emit('machine.created', row.id, { name: row.name, fromSnapshot: row.fromSnapshot })
     let kernel: Kernel
     try {
-      kernel = await host.boot({ distro, memoryMiB, cpus: row.cpus, snapshot: spec.snapshot?.bytes })
+      kernel = await host.boot({
+        distro,
+        memoryMiB,
+        cpus: row.cpus,
+        snapshot: spec.snapshot?.bytes,
+        net: await network.attach(row.id, policy, row.owner),
+      })
       // The guest answers exec only once its user space runs: wait for that before calling it running
       await ready(kernel)
     } catch (error) {
@@ -264,6 +294,7 @@ export const createPool = ({
       throw busySave(error as Error)
     }
     const labels = { ...labelsOf(source), ...spec.labels }
+    const policy = JSON.parse(source.network) as NetworkPolicy
     const forks = await Promise.all(
       Array.from({ length: spec.count }, async (_, index): Promise<ForkSlot> => {
         try {
@@ -272,7 +303,15 @@ export const createPool = ({
               ...(spec.name ? { name: `${spec.name}-${index + 1}` } : {}),
               labels,
               ttlMinutes: spec.ttlMinutes ?? source.ttlMinutes,
-              snapshot: { id: null, bytes, distro: source.distro, memoryMiB: source.memoryMiB, cpus: source.cpus },
+              snapshot: {
+                id: null,
+                bytes,
+                distro: source.distro,
+                memoryMiB: source.memoryMiB,
+                cpus: source.cpus,
+                networked: policy.mode !== 'off',
+              },
+              network: policy,
               forkedFrom: id,
               owner: spec.owner ?? null,
             },
@@ -398,9 +437,11 @@ export const createPool = ({
     limits,
     host,
     events,
+    network,
     stopAll: async (reason: string) => {
       clearInterval(reaper)
       await Promise.all([...live.keys()].map((id) => stop(id, 'server_shutdown', reason)))
+      await network.stop()
     },
   }
   pools.add(pool)

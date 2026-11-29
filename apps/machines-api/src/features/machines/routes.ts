@@ -1,5 +1,6 @@
 /** The machines routes as OpenAPI contracts: paths, parameters, bodies and answers. */
 import { createRoute, z } from '@hono/zod-openapi'
+import { NETWORK_MODES, RULE } from '../network/policy.js'
 import { MAX_FORKS } from './pool.js'
 import { LABEL_KEY, LABEL_VALUE, MAX_LABELS, STOP_REASONS } from './schema.js'
 import { cursorQuery, HAL_JSON, limitQuery, LinksSchema, pageSchema, problemResponses } from '../../kit/index.js'
@@ -7,12 +8,36 @@ import { cursorQuery, HAL_JSON, limitQuery, LinksSchema, pageSchema, problemResp
 export const PATH = '/api/v1/machines'
 export const TAG = 'Machines'
 
+const rule = z
+  .string()
+  .max(260)
+  .regex(RULE, 'a rule is a name (github.com), *.name, an address or CIDR, with an optional :port')
+export const NetworkSchema = z
+  .object({
+    mode: z.enum(NETWORK_MODES).openapi({
+      description:
+        '`open` (default): the internet, never the box’s LAN, loopback or cloud metadata. `allowlist`: only what `allow` names. `off`: no network at all (fixed when it boots).',
+    }),
+    allow: z
+      .array(rule)
+      .max(100)
+      .optional()
+      .openapi({
+        description:
+          'What it may reach: `github.com`, `*.pypi.org`, `140.82.121.3`, `10.0.0.0/8`, each with an optional `:443`.',
+        example: ['*.github.com', 'deb.debian.org:80'],
+      }),
+    deny: z.array(rule).max(100).optional().openapi({ description: 'What it may never reach; wins over allow.' }),
+  })
+  .openapi('Network', { description: 'What a machine may reach over the network.' })
+
 export const MachineSchema = z
   .object({
     id: z.string().openapi({ example: 'mch_0mhz3k2bqtxyzabcdefgh' }),
     name: z.string().nullable().openapi({ description: 'One running machine’s at a time: find it again by name.' }),
     labels: z.record(z.string(), z.string()).openapi({ description: 'Its labels, to find it with `?labels=`.' }),
     ttlMinutes: z.number().int().openapi({ description: 'Minutes it may sit unused before it stops.' }),
+    network: NetworkSchema.extend({ allow: z.array(z.string()), deny: z.array(z.string()) }),
     status: z.enum(['booting', 'running', 'stopped', 'lost']).openapi({
       description:
         '`running`: use it. `stopped`: deleted or idle too long. `lost`: it crashed or the server restarted (`endReason` says which); make a new one.',
@@ -69,6 +94,7 @@ const MachineInputSchema = z
         '`return`: when a running machine already has this `name`, answer it (200) instead of a 409. Find-or-make in one call.',
     }),
     labels: LabelsSchema.optional(),
+    network: NetworkSchema.optional(),
     distro: z
       .enum(['debian', 'alpine'])
       .optional()
@@ -99,6 +125,10 @@ const MachineChangeSchema = z
     ttlMinutes: ttlMinutes.optional().openapi({
       description:
         'Minutes it may sit unused from now on (1 to 1440): raise it to keep a machine you will come back to.',
+    }),
+    network: NetworkSchema.optional().openapi({
+      description:
+        'New network rules, from its next connection on. `off` can’t be switched to or from on a running machine.',
     }),
   })
   .openapi('MachineChange', { description: 'What to change; fields left out stay as they are.' })

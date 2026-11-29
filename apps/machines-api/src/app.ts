@@ -40,6 +40,7 @@ import { createPool, DEFAULT_LIMITS, type MachinePool } from './features/machine
 import { machinesRepo } from './features/machines/repo.js'
 import { createEvents, type Events } from './events/index.js'
 import { createAccess, type Access } from './features/access/access.js'
+import { createNetwork } from './features/network/network.js'
 import { createWebhooks, timerJobs, type DeliveryJob, type Webhooks } from './webhooks/index.js'
 import { snapshotStore, type SnapshotStore } from './features/snapshots/store.js'
 // kit:imports (a part's imports, `kit add <part> --wire`; each marker below is where it writes)
@@ -161,6 +162,8 @@ export const createApp = async ({
     host: host ?? unkernelHost(),
     repo: machinesRepo(db),
     events,
+    // Every flow a machine opens goes through the API's own Wisp server, which applies its network policy
+    network: createNetwork(events),
     limits: {
       ...DEFAULT_LIMITS,
       maxMachines: Number(env.MAX_MACHINES ?? DEFAULT_LIMITS.maxMachines),

@@ -15,6 +15,7 @@ type Card = {
   endReason: string | null
   durationMs: number
   output: { tail: string; bytes: number; complete: boolean; errorLines?: { offset: number; text: string }[] }
+  networkDenials?: { host: string; port: number; why: string; allow: string }[]
 }
 type Slice = {
   text: string
@@ -53,7 +54,10 @@ export const commandSummary = (c: Card) => {
       : c.output.complete
         ? ''
         : `Earlier output: read_output {"id":"${c.id}","offset":0}.`
-  return [head, output, errors, next].filter(Boolean).join('\n')
+  const denied = c.networkDenials?.length
+    ? `--- the machine refused these connections while it ran (inside they look like a reset) ---\n${c.networkDenials.map((d) => `${d.host}:${d.port}: ${d.why}. To allow: ${d.allow}`).join('\n')}`
+    : ''
+  return [head, output, errors, denied, next].filter(Boolean).join('\n')
 }
 
 const id = z.string().describe('The command’s id (cmd_…), from run_command or list_commands.')
