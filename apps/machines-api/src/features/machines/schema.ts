@@ -25,6 +25,8 @@ export const machines = sqliteTable('machines', {
   cpus: integer('cpus').notNull(),
   fromSnapshot: text('from_snapshot'),
   ttlMinutes: integer('ttl_minutes').notNull(),
+  /** Its labels as a JSON object of strings: `{"team":"web"}`. */
+  labels: text('labels').notNull().default('{}'),
   createdAt: text('created_at').notNull(),
   lastActiveAt: text('last_active_at').notNull(),
   endedAt: text('ended_at'),
@@ -36,7 +38,17 @@ export const machines = sqliteTable('machines', {
 export const MACHINES_MIGRATIONS = [
   'create table if not exists machines (id text primary key, name text, status text not null, distro text not null, memory_mib integer not null, cpus integer not null, from_snapshot text, ttl_minutes integer not null, created_at text not null, last_active_at text not null, ended_at text, end_reason text)',
   'alter table machines add column stop_reason text',
+  // A name is one live machine's at a time: a stopped machine's name is free again
+  "alter table machines add column labels text not null default '{}'; create unique index if not exists machines_live_name on machines (name) where name is not null and status in ('booting', 'running')",
 ] as const
 
 export type MachineRow = typeof machines.$inferSelect
+export type Labels = Record<string, string>
+
+/** A label's key: lowercase letters, digits and `._/-`, up to 63; its value up to 63 printable characters. */
+export const LABEL_KEY = /^[a-z0-9][a-z0-9._/-]{0,62}$/
+export const LABEL_VALUE = /^[\x20-\x7e]{0,63}$/
+export const MAX_LABELS = 20
+
+export const labelsOf = (row: Pick<MachineRow, 'labels'>): Labels => JSON.parse(row.labels) as Labels
 export type MachineStatus = MachineRow['status']

@@ -11,18 +11,36 @@ type Card = {
   memoryMiB: number
   cpus: number
   expiresAt: string | null
+  expiresInSeconds: number | null
+  labels: Record<string, string>
   stopReason: string | null
   endReason: string | null
   memory?: { totalMiB: number; availableMiB: number }
 }
 type Page = { _embedded: { machines: Card[] }; _links: { next?: { href: string } } }
 
+const idleIn = (seconds: number) =>
+  seconds >= 120 ? `${Math.round(seconds / 60)} min` : `${seconds} s (extend_machine keeps it)`
+const labels = z
+  .record(z.string(), z.string())
+  .optional()
+  .describe('Labels to find it by later (list_machines labels), e.g. {"task": "fix-login"}.')
+
 const line = (m: Card) =>
   [
     `${m.id}${m.name ? ` (${m.name})` : ''}`,
     m.status,
     `${m.distro} · ${m.memoryMiB} MiB · ${m.cpus} CPU`,
-    m.expiresAt ? `idle stop ${m.expiresAt}` : m.stopReason ? `${m.stopReason}: ${m.endReason}` : m.endReason,
+    Object.keys(m.labels).length
+      ? Object.entries(m.labels)
+          .map(([key, value]) => `${key}=${value}`)
+          .join(',')
+      : '',
+    m.expiresInSeconds !== null
+      ? `stops idle in ${idleIn(m.expiresInSeconds)}`
+      : m.stopReason
+        ? `${m.stopReason}: ${m.endReason}`
+        : m.endReason,
   ]
     .filter(Boolean)
     .join(' · ')
@@ -35,7 +53,17 @@ export const machinesTools: McpTool[] = [
     description:
       'Boots a fresh Linux machine (Debian 13, aarch64) in about half a second, ready for run_command. It has internet access and passwordless sudo as "user". Start here. fromSnapshot makes a copy of a saved machine instead.',
     input: z.object({
-      name: z.string().optional().describe('A label for people.'),
+      name: z
+        .string()
+        .optional()
+        .describe(
+          'A name to find it by. One running machine has it at a time; a taken one is an error unless ifExists is "return".',
+        ),
+      ifExists: z
+        .enum(['fail', 'return'])
+        .optional()
+        .describe('"return": if a running machine already has this name, get it back instead (find-or-make).'),
+      labels,
       distro: z.enum(['debian', 'alpine']).optional().describe('debian (default, apt) or alpine (apk).'),
       memoryMiB: z.number().int().optional().describe('Guest memory in MiB (default 1024).'),
       cpus: z.number().int().optional().describe('CPUs, 1 to 4 (default 1).'),
@@ -53,9 +81,15 @@ export const machinesTools: McpTool[] = [
   mcpTool({
     name: 'list_machines',
     title: 'Machines',
-    description: 'Your machines, the newest first. status=running keeps the ones you can use.',
+    description:
+      'Your machines, the newest first. status=running keeps the ones you can use; labels or name finds the ones you made earlier.',
     input: z.object({
       status: z.enum(['booting', 'running', 'stopped', 'lost']).optional().describe('Only machines in this state.'),
+      name: z.string().optional().describe('Only machines with this name.'),
+      labels: z
+        .string()
+        .optional()
+        .describe('Only machines with every one of these labels: "task=fix-login,agent=a1".'),
       limit: z.number().int().min(1).max(100).optional().describe('At most this many (default 50).'),
       cursor: z.string().optional().describe('Where the next page starts: the cursor the last page ended with.'),
     }),
@@ -82,6 +116,50 @@ export const machinesTools: McpTool[] = [
       [line(m), m.memory ? `memory: ${m.memory.availableMiB} of ${m.memory.totalMiB} MiB free` : '']
         .filter(Boolean)
         .join('\n'),
+  }),
+  mcpTool({
+    name: 'update_machine',
+    title: 'Change a machine',
+    description:
+      'Renames a machine, sets labels (null removes one), or changes how long it may sit unused (ttlMinutes, from now).',
+    input: z.object({
+      machine: machineId,
+      name: z.string().nullable().optional().describe('A new name, or null to drop it.'),
+      labels: z
+        .record(z.string(), z.string().nullable())
+        .optional()
+        .describe('Labels to set; null removes one; the rest stay.'),
+      ttlMinutes: z.number().int().min(1).max(1440).optional().describe('Idle minutes allowed from now on.'),
+    }),
+    annotations: { openWorldHint: false },
+    cli: {
+      name: 'machine update',
+      examples: [{ run: 'machine update <machine> --name api-tests', about: 'Rename it' }],
+    },
+    call: ({ machine, ...body }) => ({ method: 'PATCH', path: `${PATH}/${encodeURIComponent(machine)}`, body }),
+    summarize: (m: Card) => `Changed: ${line(m)}`,
+  }),
+  mcpTool({
+    name: 'extend_machine',
+    title: 'Keep a machine longer',
+    description:
+      'Keeps a machine from stopping idle: it may now sit unused for ttlMinutes from now. Use it when you will come back to a machine later, or after a machine.expiring event.',
+    input: z.object({
+      machine: machineId,
+      ttlMinutes: z.number().int().min(1).max(1440).describe('Idle minutes allowed from now (up to 1440).'),
+    }),
+    annotations: { openWorldHint: false },
+    route: 'PATCH /api/v1/machines/{id}',
+    cli: {
+      name: 'machine extend',
+      examples: [{ run: 'machine extend <machine> --ttl-minutes 240', about: 'Four more hours idle' }],
+    },
+    call: ({ machine, ttlMinutes }) => ({
+      method: 'PATCH',
+      path: `${PATH}/${encodeURIComponent(machine)}`,
+      body: { ttlMinutes },
+    }),
+    summarize: (m: Card) => `Kept: ${line(m)}`,
   }),
   mcpTool({
     name: 'delete_machine',

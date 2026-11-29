@@ -5,7 +5,8 @@ import { afterAll, describe, expect, it } from 'vitest'
 import { createApp } from '../../app.js'
 import { testDb } from '../../kit/index.js'
 import { SAMPLE_SERVER } from '../ports/index.js'
-import { stopAllMachines } from './pool.js'
+import { mergeLabels } from './handlers.js'
+import { expiryOf, stopAllMachines } from './pool.js'
 
 const freshApp = async (env: Record<string, string> = {}) => {
   const app = await createApp({
@@ -24,6 +25,76 @@ const freshApp = async (env: Record<string, string> = {}) => {
 afterAll(() => stopAllMachines('the test ended'), 60_000)
 
 describe('machines', () => {
+  it('finds machines again by labels and name, and keeps a name to one running machine', async () => {
+    const call = await freshApp()
+    const make = (body: Record<string, unknown>) =>
+      call<{ id: string; labels: Record<string, string>; detail?: string; existing?: string }>('/api/v1/machines', {
+        method: 'POST',
+        body: JSON.stringify(body),
+      })
+    const { body: web } = await make({ name: 'web', labels: { task: 'fix-login', agent: 'a1' } })
+    await make({ labels: { task: 'fix-login', agent: 'a2' } })
+    const ids = async (query: string) =>
+      (
+        await call<{ _embedded: { machines: { id: string }[] } }>(`/api/v1/machines?${query}`)
+      ).body._embedded.machines.map((m) => m.id)
+    expect(await ids('labels=task=fix-login,agent=a1')).toEqual([web.id])
+    expect(await ids('labels=task=fix-login')).toHaveLength(2)
+    expect(await ids('name=web')).toEqual([web.id])
+    expect((await call('/api/v1/machines?labels=no-equals-sign')).res.status).toBe(400)
+
+    const taken = await make({ name: 'web' })
+    expect(taken.res.status).toBe(409)
+    expect(taken.body).toMatchObject({ existing: web.id })
+    expect(taken.body.detail).toContain('ifExists: "return"')
+    const again = await make({ name: 'web', ifExists: 'return' })
+    expect([again.res.status, again.body.id]).toEqual([200, web.id])
+
+    // A deleted machine's name is free again
+    await call(`/api/v1/machines/${web.id}`, { method: 'DELETE' })
+    expect((await make({ name: 'web' })).res.status).toBe(201)
+  }, 60_000)
+
+  it('changes labels, name and idle time with PATCH, leaving what it doesn’t name', async () => {
+    const call = await freshApp()
+    const { body } = await call<{ id: string }>('/api/v1/machines', {
+      method: 'POST',
+      body: JSON.stringify({ labels: { keep: 'me', drop: 'me' }, ttlMinutes: 5 }),
+    })
+    const { res, body: changed } = await call<{
+      labels: Record<string, string>
+      ttlMinutes: number
+      expiresInSeconds: number
+      name: string
+    }>(`/api/v1/machines/${body.id}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ name: 'renamed', labels: { drop: null, add: 'new' }, ttlMinutes: 240 }),
+    })
+    expect(res.status).toBe(200)
+    expect(changed).toMatchObject({ name: 'renamed', labels: { keep: 'me', add: 'new' }, ttlMinutes: 240 })
+    expect(changed.expiresInSeconds).toBeGreaterThan(239 * 60)
+    await call(`/api/v1/machines/${body.id}`, { method: 'DELETE' })
+    expect(
+      (await call(`/api/v1/machines/${body.id}`, { method: 'PATCH', body: JSON.stringify({ ttlMinutes: 10 }) })).res
+        .status,
+    ).toBe(410)
+  }, 30_000)
+
+  it('warns five minutes before an idle stop, or a quarter of a short ttl', () => {
+    const at = '2026-01-01T00:00:00.000Z'
+    expect(expiryOf({ lastActiveAt: at, ttlMinutes: 120 })).toEqual({
+      expiresAt: Date.parse(at) + 120 * 60_000,
+      warnAt: Date.parse(at) + 115 * 60_000,
+    })
+    expect(expiryOf({ lastActiveAt: at, ttlMinutes: 4 }).warnAt).toBe(Date.parse(at) + 3 * 60_000)
+  })
+
+  it('merges a label change: null removes, others stay, and it refuses more than 20', () => {
+    expect(mergeLabels({ a: '1', b: '2' }, { b: null, c: '3' })).toEqual({ a: '1', c: '3' })
+    const many = Object.fromEntries(Array.from({ length: 21 }, (_, i) => [`k${i}`, 'v']))
+    expect(() => mergeLabels({}, many)).toThrow('at most 20 labels')
+  })
+
   it('makes a running machine, shows its memory, and stops it on delete', async () => {
     const call = await freshApp()
     const { res, body } = await call<{ id: string; status: string }>('/api/v1/machines', {

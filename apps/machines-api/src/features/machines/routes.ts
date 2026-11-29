@@ -1,6 +1,6 @@
 /** The machines routes as OpenAPI contracts: paths, parameters, bodies and answers. */
 import { createRoute, z } from '@hono/zod-openapi'
-import { STOP_REASONS } from './schema.js'
+import { LABEL_KEY, LABEL_VALUE, MAX_LABELS, STOP_REASONS } from './schema.js'
 import { cursorQuery, HAL_JSON, limitQuery, LinksSchema, pageSchema, problemResponses } from '../../kit/index.js'
 
 export const PATH = '/api/v1/machines'
@@ -9,7 +9,9 @@ export const TAG = 'Machines'
 export const MachineSchema = z
   .object({
     id: z.string().openapi({ example: 'mch_0mhz3k2bqtxyzabcdefgh' }),
-    name: z.string().nullable(),
+    name: z.string().nullable().openapi({ description: 'One running machine’s at a time: find it again by name.' }),
+    labels: z.record(z.string(), z.string()).openapi({ description: 'Its labels, to find it with `?labels=`.' }),
+    ttlMinutes: z.number().int().openapi({ description: 'Minutes it may sit unused before it stops.' }),
     status: z.enum(['booting', 'running', 'stopped', 'lost']).openapi({
       description:
         '`running`: use it. `stopped`: deleted or idle too long. `lost`: it crashed or the server restarted (`endReason` says which); make a new one.',
@@ -24,6 +26,10 @@ export const MachineSchema = z
       .string()
       .nullable()
       .openapi({ description: 'When it stops if nothing uses it; every call that touches it moves this on.' }),
+    expiresInSeconds: z.number().int().nullable().openapi({
+      description:
+        'Seconds until then. A `machine.expiring` event comes first; PATCH `ttlMinutes`, or use it, to keep it.',
+    }),
     endedAt: z.string().nullable(),
     stopReason: z.enum(STOP_REASONS).nullable().openapi({
       description:
@@ -40,9 +46,27 @@ export const MachineSchema = z
 
 const MachinePageSchema = pageSchema('MachinePage', 'machines', MachineSchema, 'Machines, the newest first.')
 
+const labelKey = z.string().regex(LABEL_KEY, 'a label key is lowercase letters, digits and ._/- (up to 63)')
+const labelValue = z.string().regex(LABEL_VALUE, 'a label value is up to 63 printable characters')
+const tooMany = (labels: Record<string, unknown>) => Object.keys(labels).length <= MAX_LABELS
+const LabelsSchema = z
+  .record(labelKey, labelValue)
+  .refine(tooMany, `at most ${MAX_LABELS} labels`)
+  .openapi({ description: 'Labels to find it by later, e.g. `{"task": "fix-login", "agent": "a1"}`.' })
+const ttlMinutes = z.number().int().min(1).max(1440)
+const name = z.string().min(1).max(80)
+
 const MachineInputSchema = z
   .object({
-    name: z.string().max(80).optional().openapi({ description: 'A label for people; machines are found by id.' }),
+    name: name.optional().openapi({
+      description:
+        'A name to find it by. One running machine has a name at a time: asking for a taken one is a 409, unless `ifExists` is `return`.',
+    }),
+    ifExists: z.enum(['fail', 'return']).optional().openapi({
+      description:
+        '`return`: when a running machine already has this `name`, answer it (200) instead of a 409. Find-or-make in one call.',
+    }),
+    labels: LabelsSchema.optional(),
     distro: z
       .enum(['debian', 'alpine'])
       .optional()
@@ -55,19 +79,31 @@ const MachineInputSchema = z
       .max(4)
       .optional()
       .openapi({ description: 'CPUs (default 1; more helps parallel builds).' }),
-    ttlMinutes: z
-      .number()
-      .int()
-      .min(1)
-      .max(1440)
-      .optional()
-      .openapi({ description: 'Stop it after this long idle (default 120).' }),
+    ttlMinutes: ttlMinutes.optional().openapi({ description: 'Stop it after this long idle (default 120).' }),
     fromSnapshot: z.string().optional().openapi({
       description:
         'Start as a copy of this snapshot (GET /api/v1/snapshots), with its files and installed tools; its distro, memory and CPUs come with it.',
     }),
   })
   .openapi('MachineInput', { description: 'What a new machine is like. Every field is optional.' })
+
+const MachineChangeSchema = z
+  .object({
+    name: name.nullable().optional().openapi({ description: 'A new name, or null to drop it.' }),
+    labels: z
+      .record(labelKey, labelValue.nullable())
+      .optional()
+      .openapi({ description: 'Labels to set; a label set to null is removed, and the others stay as they are.' }),
+    ttlMinutes: ttlMinutes.optional().openapi({
+      description:
+        'Minutes it may sit unused from now on (1 to 1440): raise it to keep a machine you will come back to.',
+    }),
+  })
+  .openapi('MachineChange', { description: 'What to change; fields left out stay as they are.' })
+
+/** `?labels=team=web,env=dev`: every pair must match. */
+export const SELECTOR =
+  /^([a-z0-9][a-z0-9._/-]{0,62}=[\x20-\x2b\x2d-\x7e]{0,63})(,[a-z0-9][a-z0-9._/-]{0,62}=[\x20-\x2b\x2d-\x7e]{0,63})*$/
 
 export const id = z
   .string()
@@ -86,13 +122,20 @@ export const routes = {
     operationId: 'listMachines',
     tags: [TAG],
     summary: 'Machines',
-    description: 'Every machine, the newest first, a page at a time. `status=running` keeps the ones you can use.',
+    description:
+      'Every machine, the newest first, a page at a time. `status=running` keeps the ones you can use; `labels=task=fix-login` or `name=` finds the ones you made earlier.',
     request: {
       query: z.object({
         status: z
           .enum(['booting', 'running', 'stopped', 'lost'])
           .optional()
           .openapi({ description: 'Only machines in this state; `running` are the ones you can use.' }),
+        name: z.string().optional().openapi({ description: 'Only machines with this name.' }),
+        labels: z
+          .string()
+          .regex(SELECTOR, 'labels is key=value pairs joined by commas: team=web,env=dev')
+          .optional()
+          .openapi({ description: 'Only machines with every one of these labels: `team=web,env=dev`.' }),
         limit: limitQuery({ fallback: 50, max: 100 }),
         cursor: cursorQuery,
       }),
@@ -118,7 +161,25 @@ export const routes = {
     description:
       'Boots a fresh Linux machine (about half a second), or a copy of a snapshot. Answers 201 once it is ready for commands.',
     request: { body: { required: false, content: { 'application/json': { schema: MachineInputSchema } } } },
-    responses: { 201: ok('The machine, running.', MachineSchema), ...problemResponses(400, 401, 404, 429, 503) },
+    responses: {
+      200: ok('The running machine that already had this name (`ifExists: "return"`).', MachineSchema),
+      201: ok('The machine, running.', MachineSchema),
+      ...problemResponses(400, 401, 404, 409, 429, 503),
+    },
+  }),
+  update: createRoute({
+    method: 'patch',
+    path: `${PATH}/{id}`,
+    operationId: 'updateMachine',
+    tags: [TAG],
+    summary: 'Change a machine',
+    description:
+      'Renames it, sets or removes labels, or gives it more idle time (`ttlMinutes`, counted from now). Fields left out stay as they are.',
+    request: {
+      params: z.object({ id }),
+      body: { required: true, content: { 'application/json': { schema: MachineChangeSchema } } },
+    },
+    responses: { 200: ok('The machine, changed.', MachineSchema), ...problemResponses(400, 401, 404, 409, 410) },
   }),
   remove: createRoute({
     method: 'delete',

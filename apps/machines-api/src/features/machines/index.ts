@@ -18,6 +18,7 @@ export const feature: Feature = {
     app.openapi(routes.list, handle.list)
     app.openapi(routes.get, handle.get)
     app.openapi(routes.create, handle.create)
+    app.openapi(routes.update, handle.update)
     app.openapi(routes.remove, handle.remove)
   },
   tools: machinesTools,
@@ -35,6 +36,8 @@ export const feature: Feature = {
       create_machine: { name: 'made by the tool test', memoryMiB: 256 },
       list_machines: {},
       get_machine: { machine: id },
+      update_machine: { machine: id, labels: { sample: 'yes' } },
+      extend_machine: { machine: id, ttlMinutes: 30 },
       delete_machine: { machine: doomed },
     }
   },

@@ -1,10 +1,10 @@
 /** The machines routes' handlers: request → pool and repo → HAL answer; a missing machine is a problem. */
 import { z, type RouteHandler } from '@hono/zod-openapi'
 import { decodeCursor, linksOf, originOf, pageOf, ProblemError } from '../../kit/index.js'
-import type { MachinePool } from './pool.js'
+import { expiryOf, nameTaken, type MachinePool } from './pool.js'
 import type { MachinesRepo } from './repo.js'
 import { PATH, type routes } from './routes.js'
-import type { MachineRow } from './schema.js'
+import { labelsOf, MAX_LABELS, type Labels, type MachineRow } from './schema.js'
 
 type Routes = typeof routes
 type SnapshotSource = (
@@ -20,9 +20,12 @@ export const machineCard = (
 ) => {
   const self = `${PATH}/${row.id}`
   const live = row.status === 'running' || row.status === 'booting'
+  const { expiresAt } = expiryOf(row)
   return {
     ...row,
-    expiresAt: live ? new Date(Date.parse(row.lastActiveAt) + row.ttlMinutes * 60_000).toISOString() : null,
+    labels: labelsOf(row),
+    expiresAt: live ? new Date(expiresAt).toISOString() : null,
+    expiresInSeconds: live ? Math.max(0, Math.round((expiresAt - Date.now()) / 1000)) : null,
     ...extra,
     _links: linksOf(origin, {
       self,
@@ -49,6 +52,28 @@ const memoryOf = async (pool: MachinePool, id: string) => {
   }
 }
 
+/** `team=web,env=dev` as labels; the route has already checked its shape. */
+const selectorOf = (selector: string | undefined): Labels =>
+  Object.fromEntries(
+    (selector ? selector.split(',') : []).map((pair) => [
+      pair.slice(0, pair.indexOf('=')),
+      pair.slice(pair.indexOf('=') + 1),
+    ]),
+  )
+
+/** Labels after a change: a value sets one, null removes one, and the rest stay. */
+export const mergeLabels = (labels: Labels, change: Record<string, string | null>): Labels => {
+  const merged = { ...labels }
+  for (const [key, value] of Object.entries(change))
+    if (value === null) delete merged[key]
+    else merged[key] = value
+  if (Object.keys(merged).length > MAX_LABELS)
+    throw new ProblemError('bad_request', {
+      detail: `A machine has at most ${MAX_LABELS} labels; this change leaves ${Object.keys(merged).length}. Remove some with null.`,
+    })
+  return merged
+}
+
 export const machinesHandlers = (repo: MachinesRepo, pool: MachinePool, snapshotOf: SnapshotSource) => {
   const rowOf = async (id: string) => {
     const row = await repo.get(id)
@@ -62,6 +87,8 @@ export const machinesHandlers = (repo: MachinesRepo, pool: MachinePool, snapshot
       after: decodeCursor(query.cursor, PositionSchema),
       limit: query.limit,
       status: query.status,
+      name: query.name,
+      labels: selectorOf(query.labels),
     })
     const last = rows[query.limit - 1]
     const origin = originOf(c)
@@ -86,10 +113,38 @@ export const machinesHandlers = (repo: MachinesRepo, pool: MachinePool, snapshot
   }
 
   const create: RouteHandler<Routes['create']> = async (c) => {
-    const input = c.req.valid('json') ?? {}
+    const { ifExists, ...input } = c.req.valid('json') ?? {}
+    if (input.name && ifExists === 'return') {
+      const existing = await repo.liveNamed(input.name)
+      if (existing) {
+        await pool.touch(existing.id)
+        return c.json(machineCard(originOf(c), (await repo.get(existing.id))!), 200, {
+          'content-location': `${PATH}/${existing.id}`,
+        })
+      }
+    }
     const snapshot = input.fromSnapshot ? await snapshotOf(input.fromSnapshot) : undefined
     const row = await pool.create({ ...input, snapshot })
     return c.json(machineCard(originOf(c), row), 201, { location: `${PATH}/${row.id}` })
+  }
+
+  const update: RouteHandler<Routes['update']> = async (c) => {
+    const { id } = c.req.valid('param')
+    const change = c.req.valid('json')
+    await pool.kernelOf(id) // a 404 or 410 for one that isn't running; a change is a use
+    const row = await rowOf(id)
+    if (change.name) {
+      const holder = await repo.liveNamed(change.name)
+      if (holder && holder.id !== id) throw nameTaken(change.name, holder.id)
+    }
+    const labels = change.labels ? mergeLabels(labelsOf(row), change.labels) : undefined
+    await repo.update(id, {
+      ...(change.name !== undefined ? { name: change.name } : {}),
+      ...(labels ? { labels: JSON.stringify(labels) } : {}),
+      ...(change.ttlMinutes ? { ttlMinutes: change.ttlMinutes } : {}),
+      lastActiveAt: new Date().toISOString(),
+    })
+    return c.json(machineCard(originOf(c), await rowOf(id)), 200)
   }
 
   const remove: RouteHandler<Routes['remove']> = async (c) => {
@@ -99,5 +154,5 @@ export const machinesHandlers = (repo: MachinesRepo, pool: MachinePool, snapshot
     return c.json(machineCard(originOf(c), await rowOf(id)), 200)
   }
 
-  return { list, get, create, remove }
+  return { list, get, create, update, remove }
 }

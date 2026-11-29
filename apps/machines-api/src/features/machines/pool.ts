@@ -12,7 +12,7 @@ import { nodeLogFile, nodeLogFileReader } from '../../kit/streams/node-file.js'
 import type { Events } from '../../events/index.js'
 import type { Kernel, KernelHost } from './kernel.js'
 import type { MachinesRepo } from './repo.js'
-import type { MachineRow, StopReason } from './schema.js'
+import type { Labels, MachineRow, StopReason } from './schema.js'
 
 export interface PoolLimits {
   /** Machines running at once (default 8). */
@@ -33,6 +33,7 @@ export const DEFAULT_LIMITS: PoolLimits = {
 
 export interface MachineSpec {
   name?: string
+  labels?: Labels
   distro?: string
   memoryMiB?: number
   cpus?: number
@@ -42,7 +43,25 @@ export interface MachineSpec {
 }
 
 const POWEROFF_GRACE_MS = 5_000
-const REAP_EVERY_MS = 30_000
+const REAP_EVERY_MS = 15_000
+const PRUNE_EVERY_REAPS = 240
+
+/**
+ * When an idle machine stops, and when it is warned first (`machine.expiring`): five minutes before, or a quarter of
+ * its time for a short one.
+ */
+export const expiryOf = (row: Pick<MachineRow, 'lastActiveAt' | 'ttlMinutes'>) => {
+  const ttlMs = row.ttlMinutes * 60_000
+  const expiresAt = Date.parse(row.lastActiveAt) + ttlMs
+  return { expiresAt, warnAt: expiresAt - Math.min(5 * 60_000, ttlMs / 4) }
+}
+
+/** The 409 for a name a live machine has: it names that machine, and how to get it instead. */
+export const nameTaken = (name: string, existing: string) =>
+  new ProblemError('conflict', {
+    detail: `Machine ${existing} is already called "${name}", and a name is one running machine's at a time. Use that machine (GET /api/v1/machines/${existing}), pick another name, or send ifExists: "return" to get it back instead of an error.`,
+    extensions: { existing },
+  })
 
 /** Every pool made in this process, so a test run (or a shutdown) can stop them all. */
 const pools = new Set<{ stopAll(reason: string): Promise<void> }>()
@@ -74,6 +93,9 @@ export const createPool = ({
   const readers = new Map<string, () => Promise<MachineStats>>()
   const live = new Map<string, Kernel>()
   const stopping = new Set<string>()
+  /** Machines already warned that they are about to stop idle; a use clears it. */
+  const warned = new Set<string>()
+  let reaps = 0
   /** Slots promised to boots in flight, so machines booting at once can't pass the limit together. */
   let reserved = 0
   const now = () => new Date().toISOString()
@@ -82,6 +104,7 @@ export const createPool = ({
   const ended = async (id: string, status: 'stopped' | 'lost', stopReason: StopReason, reason: string) => {
     live.delete(id)
     readers.delete(id)
+    warned.delete(id)
     const consoleLog = consoles.get(id)
     if (consoleLog) {
       consoles.delete(id)
@@ -136,10 +159,15 @@ export const createPool = ({
       throw new ProblemError('bad_request', {
         detail: `memoryMiB ${memoryMiB} is more than this server gives a machine (${limits.maxMemoryMiB}).`,
       })
+    if (spec.name) {
+      const existing = await repo.liveNamed(spec.name)
+      if (existing) throw nameTaken(spec.name, existing.id)
+    }
     const at = now()
     const row: MachineRow = {
       id: newId('mch'),
       name: spec.name ?? null,
+      labels: JSON.stringify(spec.labels ?? {}),
       status: 'booting',
       distro,
       memoryMiB,
@@ -152,7 +180,12 @@ export const createPool = ({
       stopReason: null,
       endReason: null,
     }
-    await repo.insert(row)
+    // Two made at once with one name: the database's unique index refuses the second
+    await repo.insert(row).catch(async (error: Error) => {
+      const existing = spec.name ? await repo.liveNamed(spec.name) : undefined
+      if (existing) throw nameTaken(spec.name!, existing.id)
+      throw error
+    })
     await events.emit('machine.created', { subject: row.id, data: { name: row.name, fromSnapshot: row.fromSnapshot } })
     let kernel: Kernel
     try {
@@ -200,7 +233,10 @@ export const createPool = ({
     })
   }
 
-  const touch = (id: string) => repo.update(id, { lastActiveAt: now() })
+  const touch = (id: string) => {
+    warned.delete(id)
+    return repo.update(id, { lastActiveAt: now() })
+  }
 
   /** Powers a machine off: a clean poweroff, then a hard stop if it doesn't go within a few seconds. */
   const stop = async (id: string, stopReason: StopReason, reason: string) => {
@@ -219,13 +255,29 @@ export const createPool = ({
     stopping.delete(id)
   }
 
-  /** Machines idle past their time stop, so a forgotten one doesn't hold the box. */
+  /**
+   * Machines idle past their time stop, so a forgotten one doesn't hold the box; one about to is warned on the feed
+   * first. Old events are pruned now and then.
+   */
   const reap = async () => {
     for (const id of live.keys()) {
       const row = await repo.get(id)
-      if (row && Date.now() - Date.parse(row.lastActiveAt) > row.ttlMinutes * 60_000)
-        await stop(id, 'idle', `idle for ${row.ttlMinutes} minutes`)
+      if (!row) continue
+      const { expiresAt, warnAt } = expiryOf(row)
+      if (Date.now() > expiresAt) await stop(id, 'idle', `idle for ${row.ttlMinutes} minutes`)
+      else if (Date.now() > warnAt && !warned.has(id)) {
+        warned.add(id)
+        await events.emit('machine.expiring', {
+          subject: id,
+          data: {
+            expiresAt: new Date(expiresAt).toISOString(),
+            ttlMinutes: row.ttlMinutes,
+            keepAlive: `PATCH /api/v1/machines/${id} {"ttlMinutes": …}, or any call on it`,
+          },
+        })
+      }
     }
+    if (++reaps % PRUNE_EVERY_REAPS === 0) await events.prune()
   }
   const reaper = setInterval(() => void reap(), REAP_EVERY_MS)
   reaper.unref()

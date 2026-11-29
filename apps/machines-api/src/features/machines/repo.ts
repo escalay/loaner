@@ -1,19 +1,36 @@
 /** Machines in the database: the only place they are queried, and nothing about HTTP or kernels. */
-import { and, desc, eq, inArray, lt, or } from 'drizzle-orm'
+import { and, desc, eq, inArray, lt, or, sql } from 'drizzle-orm'
 import type { Db } from '../../kit/index.js'
-import { machines, type MachineRow, type MachineStatus } from './schema.js'
+import { machines, type Labels, type MachineRow, type MachineStatus } from './schema.js'
 
 /** Where a page ends: the last machine's time and id, so two made at once never swap pages. */
 export type MachinePosition = { createdAt: string; id: string }
 
 export const machinesRepo = (db: Db) => ({
-  list: ({ after, limit, status }: { after?: MachinePosition; limit: number; status?: MachineStatus }) =>
+  list: ({
+    after,
+    limit,
+    status,
+    name,
+    labels = {},
+  }: {
+    after?: MachinePosition
+    limit: number
+    status?: MachineStatus
+    name?: string
+    /** Every one of these labels, with these values. */
+    labels?: Labels
+  }) =>
     db
       .select()
       .from(machines)
       .where(
         and(
           status ? eq(machines.status, status) : undefined,
+          name ? eq(machines.name, name) : undefined,
+          ...Object.entries(labels).map(
+            ([key, value]) => sql`json_extract(${machines.labels}, ${`$."${key}"`}) = ${value}`,
+          ),
           after
             ? or(
                 lt(machines.createdAt, after.createdAt),
@@ -28,6 +45,14 @@ export const machinesRepo = (db: Db) => ({
   insert: (row: MachineRow) => db.insert(machines).values(row),
   update: (id: string, change: Partial<Omit<MachineRow, 'id'>>) =>
     db.update(machines).set(change).where(eq(machines.id, id)),
+  /** The live machine with this name, if one has it (a name is one live machine's at a time). */
+  liveNamed: async (name: string) =>
+    (
+      await db
+        .select()
+        .from(machines)
+        .where(and(eq(machines.name, name), inArray(machines.status, ['booting', 'running'])))
+    )[0],
   /** The machines a crash or restart left marked live: none of them is, any more. */
   live: () =>
     db
