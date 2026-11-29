@@ -1,0 +1,57 @@
+import type { Machine } from '@unkernel-agent/machine'
+import { z } from 'zod'
+
+/** A tool defined once; adapters hand it to the chat, WebMCP or an MCP server. */
+export interface MachineTool<Input extends z.ZodType = z.ZodType> {
+  name: string
+  label: string
+  description: string
+  input: Input
+  execute(args: z.infer<Input>): Promise<string>
+}
+
+const tool = <Input extends z.ZodType>(t: MachineTool<Input>) => t as unknown as MachineTool
+
+/** The machine's verbs as tools a model can call. */
+export const machineTools = (machine: Machine): MachineTool[] => [
+  tool({
+    name: 'run',
+    label: 'Run a command',
+    description:
+      'Run a shell command (bash) on the Linux machine and get its output and exit code. ' +
+      'The person watches it type into the "agent" terminal tab. Never start interactive programs.',
+    input: z.object({
+      cmd: z.string().describe('The command line, as typed at a bash prompt.'),
+      timeoutSeconds: z.number().int().min(1).max(600).default(60).describe('Interrupted with Ctrl-C after this long.'),
+    }),
+    execute: async ({ cmd, timeoutSeconds }) => {
+      const r = await machine.run(cmd, { timeoutMs: timeoutSeconds * 1000 })
+      const status = r.timedOut ? `timed out after ${timeoutSeconds}s and was interrupted` : `exit code ${r.exitCode}`
+      return `${status}\n\n${r.output || '(no output)'}`
+    },
+  }),
+  tool({
+    name: 'read_file',
+    label: 'Read a file',
+    description: 'Read a text file from the machine (up to 64 KB). ~ is the home directory.',
+    input: z.object({ path: z.string() }),
+    execute: ({ path }) => machine.readFile(path),
+  }),
+  tool({
+    name: 'write_file',
+    label: 'Write a file',
+    description: 'Create or replace a file on the machine, making folders as needed. Use it for anything longer than a line.',
+    input: z.object({ path: z.string(), content: z.string() }),
+    execute: async ({ path, content }) => {
+      const r = await machine.writeFile(path, content)
+      return `wrote ${r.bytes} bytes to ${r.path}`
+    },
+  }),
+  tool({
+    name: 'list_dir',
+    label: 'List a folder',
+    description: 'List a folder on the machine with sizes and permissions.',
+    input: z.object({ path: z.string().default('~') }),
+    execute: ({ path }) => machine.listDir(path),
+  }),
+]

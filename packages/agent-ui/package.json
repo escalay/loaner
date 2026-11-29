@@ -1,0 +1,14 @@
+{
+  "name": "@unkernel-agent/agent-ui",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/index.ts" },
+  "scripts": { "typecheck": "tsc -p ." },
+  "dependencies": {
+    "@unkernel-agent/agent": "workspace:*",
+    "@unkernel-agent/machine": "workspace:*",
+    "agentak": "workspace:*"
+  },
+  "peerDependencies": { "react": ">=19" },
+  "devDependencies": { "@types/react": "19.3.0", "react": "19.3.1" }
+}
