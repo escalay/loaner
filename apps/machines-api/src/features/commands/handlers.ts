@@ -160,10 +160,10 @@ export const commandsHandlers = (repo: CommandsRepo, runner: Runner, machines: M
       timeoutSeconds = DEFAULT_TIMEOUT,
       ...input
     } = c.req.valid('json')
-    const kernel = await machines.kernelOf(machineId)
+    const guest = await machines.guestOf(machineId)
     // Saved where the agent can read it back, then run as one command; a missing interpreter is named before it runs
     const file = `/tmp/scripts/${newId('scr')}.${INTERPRETERS[interpreter]}`
-    const saved = await kernel.exec(
+    const saved = await guest.exec(
       '/bin/sh',
       [
         '-c',

@@ -1,6 +1,6 @@
 /**
  * Ports: an HTTP request to a server running inside a machine (a dev server, an API under test), answered from
- * outside without opening any network to it: the request goes over the machine's own channel (`fetch` on its kernel).
+ * outside without opening any network to it: the request goes over the machine's own channel (`fetch` on its guest).
  */
 import { createRoute, z, type RouteHandler } from '@hono/zod-openapi'
 import { HAL_JSON, LinksSchema, linksOf, originOf, problemResponses, ProblemError } from '../../kit/index.js'
@@ -218,13 +218,13 @@ export const feature: Feature = {
     const handle: RouteHandler<typeof route> = async (c) => {
       const { id, port } = c.req.valid('param')
       const input = c.req.valid('json') ?? {}
-      const kernel = await parts.machines.kernelOf(id)
+      const guest = await parts.machines.guestOf(id)
       const path = input.path?.startsWith('/') ? input.path : `/${input.path ?? ''}`
       const started = Date.now()
       let response: Response
       try {
         response = await Promise.race([
-          kernel.fetch(`http://localhost:${port}${path}`, {
+          guest.fetch(`http://localhost:${port}${path}`, {
             method: input.method ?? 'GET',
             headers: input.headers,
             body: input.body,
@@ -258,8 +258,8 @@ export const feature: Feature = {
 
     const list: RouteHandler<typeof listRoute> = async (c) => {
       const { id } = c.req.valid('param')
-      const kernel = await parts.machines.kernelOf(id)
-      const r = await kernel.exec('/bin/sh', ['-c', LISTENING_SH], { user: 'root' })
+      const guest = await parts.machines.guestOf(id)
+      const r = await guest.exec('/bin/sh', ['-c', LISTENING_SH], { user: 'root' })
       return c.json(
         {
           ports: parseListening(r.stdout),
@@ -273,14 +273,14 @@ export const feature: Feature = {
       const { id, port: number } = c.req.valid('param')
       const seconds = waitSeconds(c, c.req.valid('query').wait)
       applyWait(c, seconds)
-      const kernel = await parts.machines.kernelOf(id)
+      const guest = await parts.machines.guestOf(id)
       const started = Date.now()
       const deadline = started + seconds * 1000
       let attempts = 0
       let listening = false
       while (!listening) {
         attempts++
-        listening = await kernel
+        listening = await guest
           .connect(number, { timeout: 2_000 })
           .then(async (socket) => (await socket.close().catch(() => undefined), true))
           .catch(() => false)
@@ -297,7 +297,7 @@ export const feature: Feature = {
       if (listening) return c.json({ port: number, listening, waitedMs: Date.now() - started, _links: links }, 200)
       // Not reachable from here: say whether it listens elsewhere in the machine (bound to its own address only)
       const elsewhere = parseListening(
-        (await kernel.exec('/bin/sh', ['-c', LISTENING_SH], { user: 'root' })).stdout,
+        (await guest.exec('/bin/sh', ['-c', LISTENING_SH], { user: 'root' })).stdout,
       ).find((p) => p.port === number)
       return c.json(
         {

@@ -1,7 +1,7 @@
 /**
- * The live machines: each a kernel in a worker thread of this process. The pool boots and restores them, keeps them
+ * The live machines: each a guest its driver booted. The pool boots and restores them, keeps them
  * within the box's limits, stops the ones left idle, and says why each one ended. Its rows in the database outlive
- * the process; its kernels don't, so a restart marks every machine it finds still "live" as lost.
+ * the process; its guests don't, so a restart marks every machine it finds still "live" as lost.
  */
 import { existsSync, mkdirSync } from 'node:fs'
 import { join } from 'node:path'
@@ -12,7 +12,7 @@ import { nodeLogFile, nodeLogFileReader } from '../../kit/streams/node-file.js'
 import type { Events } from '../../kit/events/index.js'
 import type { Network } from '../network/network.js'
 import { DEFAULT_NETWORK, type NetworkPolicy } from '../network/policy.js'
-import type { Kernel, KernelHost } from './kernel.js'
+import type { Driver, Guest } from '../../drivers/index.js'
 import type { MachinesRepo } from './repo.js'
 import { labelsOf, type Labels, type MachineRow, type StopReason } from './schema.js'
 
@@ -110,14 +110,14 @@ export const stopAllMachines = async (reason = 'the server is shutting down') =>
  * commands can end with the reason) and `machine.stopped` (`stopReason`, `endReason`), however it ended.
  */
 export const createPool = ({
-  host,
+  driver,
   repo,
   events,
   network,
   limits = DEFAULT_LIMITS,
   logsDir,
 }: {
-  host: KernelHost
+  driver: Driver
   repo: MachinesRepo
   events: Events
   network: Network
@@ -129,7 +129,7 @@ export const createPool = ({
   /** Each live machine's console, as a log read by offset (kept in a file when there is a folder for it). */
   const consoles = new Map<string, { log: Log; close: () => void }>()
   const readers = new Map<string, () => Promise<MachineStats>>()
-  const live = new Map<string, Kernel>()
+  const live = new Map<string, Guest>()
   const stopping = new Set<string>()
   /** Each live machine's owner, so every event about it carries one. */
   const owners = new Map<string, string | null>()
@@ -194,9 +194,9 @@ export const createPool = ({
 
   const boot = async (spec: MachineSpec): Promise<MachineRow> => {
     const distro = spec.snapshot?.distro ?? spec.distro ?? 'debian'
-    if (!host.distros.includes(distro))
+    if (!driver.distros.includes(distro))
       throw new ProblemError('bad_request', {
-        detail: `No distro "${distro}". Pick one of: ${host.distros.join(', ')}.`,
+        detail: `No distro "${distro}". Pick one of: ${driver.distros.join(', ')}.`,
       })
     const memoryMiB = spec.snapshot?.memoryMiB ?? spec.memoryMiB ?? limits.defaultMemoryMiB
     if (memoryMiB > limits.maxMemoryMiB)
@@ -243,9 +243,9 @@ export const createPool = ({
     })
     owners.set(row.id, row.owner)
     await emit('machine.created', row.id, { name: row.name, fromSnapshot: row.fromSnapshot })
-    let kernel: Kernel
+    let guest: Guest
     try {
-      kernel = await host.boot({
+      guest = await driver.boot({
         distro,
         memoryMiB,
         cpus: row.cpus,
@@ -253,7 +253,7 @@ export const createPool = ({
         net: await network.attach(row.id, policy, row.owner),
       })
       // The guest answers exec only once its user space runs: wait for that before calling it running
-      await ready(kernel)
+      await ready(guest)
     } catch (error) {
       await ended(row.id, 'lost', 'boot_failed', `it did not boot: ${(error as Error).message}`)
       throw new ProblemError('unavailable', {
@@ -261,16 +261,16 @@ export const createPool = ({
         headers: { 'retry-after': '5' },
       })
     }
-    live.set(row.id, kernel)
+    live.set(row.id, guest)
     const path = consolePath(row.id)
     const file = path ? nodeLogFile(path) : undefined
     const consoleLog = createLog({ ringBytes: 256 * 1024, file, fileCapBytes: 10 * 1024 * 1024 })
     consoles.set(row.id, { log: consoleLog, close: () => file?.close() })
-    kernel.onOutput((bytes) => {
+    guest.onOutput((bytes) => {
       if (!consoleLog.ended) consoleLog.append(bytes)
     })
-    void kernel.exited.then(({ kind, reason }) => {
-      if (live.get(row.id) !== kernel || stopping.has(row.id)) return
+    void guest.exited.then(({ kind, reason }) => {
+      if (live.get(row.id) !== guest || stopping.has(row.id)) return
       void ended(row.id, 'lost', 'crashed', `the machine ended on its own (${kind}${reason ? `: ${reason}` : ''})`)
     })
     await repo.update(row.id, { status: 'running' })
@@ -283,12 +283,12 @@ export const createPool = ({
    * all of them first (or none: a 429 says how many fit); after that each copy works or fails on its own.
    */
   const fork = async (id: string, spec: ForkSpec): Promise<{ source: MachineRow; forks: ForkSlot[] }> => {
-    const kernel = await kernelOf(id)
+    const guest = await guestOf(id)
     const source = (await repo.get(id))!
     const release = reserve(spec.count)
     let bytes: Uint8Array
     try {
-      bytes = await host.save(kernel)
+      bytes = await driver.save(guest)
     } catch (error) {
       for (let slot = 0; slot < spec.count; slot++) release()
       throw busySave(error as Error)
@@ -333,12 +333,12 @@ export const createPool = ({
     return { source, forks }
   }
 
-  /** The running kernel of a machine, or a problem that says why there isn't one. Counts as activity. */
-  const kernelOf = async (id: string): Promise<Kernel> => {
-    const kernel = live.get(id)
-    if (kernel) {
+  /** The running guest of a machine, or a problem that says why there isn't one. Counts as activity. */
+  const guestOf = async (id: string): Promise<Guest> => {
+    const guest = live.get(id)
+    if (guest) {
       void touch(id)
-      return kernel
+      return guest
     }
     const row = await repo.get(id)
     if (!row)
@@ -357,17 +357,17 @@ export const createPool = ({
 
   /** Powers a machine off: a clean poweroff, then a hard stop if it doesn't go within a few seconds. */
   const stop = async (id: string, stopReason: StopReason, reason: string) => {
-    const kernel = live.get(id)
-    if (!kernel || stopping.has(id)) return
+    const guest = live.get(id)
+    if (!guest || stopping.has(id)) return
     stopping.add(id)
     // Its commands end with this reason before the poweroff kills them, rather than as killed by a signal
     await emit('machine.stopping', id, { stopReason, endReason: reason })
     await Promise.race([
-      kernel.exec('poweroff', [], { user: 'root' }).catch(() => undefined),
+      guest.exec('poweroff', [], { user: 'root' }).catch(() => undefined),
       new Promise((resolve) => setTimeout(resolve, POWEROFF_GRACE_MS)),
     ])
-    await Promise.race([kernel.exited, new Promise((resolve) => setTimeout(resolve, POWEROFF_GRACE_MS))])
-    kernel.stop()
+    await Promise.race([guest.exited, new Promise((resolve) => setTimeout(resolve, POWEROFF_GRACE_MS))])
+    guest.stop()
     await ended(id, 'stopped', stopReason, reason)
     stopping.delete(id)
   }
@@ -396,7 +396,7 @@ export const createPool = ({
   const reaper = setInterval(() => void reap(), REAP_EVERY_MS)
   reaper.unref()
 
-  /** What a crash or restart left marked live: its kernels died with the old process. */
+  /** What a crash or restart left marked live: its guests died with the old process. */
   const recover = async () => {
     for (const row of await repo.live()) {
       owners.set(row.id, row.owner)
@@ -409,7 +409,7 @@ export const createPool = ({
     fork,
     reserve,
     free,
-    kernelOf,
+    guestOf,
     touch,
     stop,
     recover,
@@ -424,18 +424,18 @@ export const createPool = ({
     },
     /** What the machine is doing right now (two quick reads the first time, for its rates). */
     statsOf: async (id: string) => {
-      const kernel = await kernelOf(id)
+      const guest = await guestOf(id)
       if (!readers.has(id))
         readers.set(
           id,
-          statsReader((file, args, opts) => kernel.exec(file, args, opts)),
+          statsReader((file, args, opts) => guest.exec(file, args, opts)),
         )
       return readers.get(id)!()
     },
     row: (id: string) => repo.get(id),
     running: () => live.size,
     limits,
-    host,
+    driver,
     events,
     network,
     stopAll: async (reason: string) => {
@@ -451,10 +451,10 @@ export const createPool = ({
 export type MachinePool = ReturnType<typeof createPool>
 
 /** Waits for the guest to answer an exec: its user space is up and its command channel listens. */
-const ready = async (kernel: Kernel) => {
+const ready = async (guest: Guest) => {
   for (let attempt = 0; ; attempt++) {
     try {
-      await kernel.exec('true')
+      await guest.exec('true')
       return
     } catch (error) {
       if (attempt >= 60) throw error

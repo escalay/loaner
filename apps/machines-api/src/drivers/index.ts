@@ -1,9 +1,7 @@
 /**
- * The slice of an unkernel machine this app uses, and the host that boots them. `unkernelHost()` is the real one:
- * each machine is a Linux kernel in a worker thread of this process, with the host's network.
+ * The seam between the product and the compute under it. A `Driver` boots and saves machines; a `Guest` is one
+ * running machine. Features use only these types; each folder beside this file is one driver (`unkernel/`).
  */
-import { createKernel, decodeSnapshot, encodeSnapshot, fetchDistro } from 'unkernel/node'
-
 export type ProcessEnd =
   | { type: 'exit'; code: number }
   | { type: 'signal'; signal: number }
@@ -25,7 +23,7 @@ export interface ExecResult<Out> {
   exitCode: number | null
 }
 
-export interface Kernel {
+export interface Guest {
   exec(
     file: string,
     args?: string[],
@@ -54,47 +52,15 @@ export interface BootSpec {
   distro: string
   memoryMiB: number
   cpus: number
-  /** A saved machine to resume instead of booting (`KernelHost.save`). */
+  /** A saved machine to resume instead of booting (`Driver.save`). */
   snapshot?: Uint8Array
   /** No network device, or every flow through the API's Wisp server (default: the host's network, unfiltered). */
   net?: { kind: 'off' } | { kind: 'wisp'; url: string }
 }
 
-export interface KernelHost {
+export interface Driver {
   readonly distros: readonly string[]
-  boot(spec: BootSpec): Promise<Kernel>
+  boot(spec: BootSpec): Promise<Guest>
   /** The running machine as bytes another `boot` can resume, any number of times. */
-  save(kernel: Kernel): Promise<Uint8Array>
-}
-
-/** The distros a machine can run, each image fetched (and checked) once, on first use. */
-export const DISTROS = ['debian', 'alpine'] as const
-
-export const unkernelHost = (): KernelHost => {
-  const images = new Map<string, Promise<string>>()
-  const imageOf = (distro: string) => {
-    if (!images.has(distro)) images.set(distro, fetchDistro(distro))
-    return images.get(distro)!
-  }
-  return {
-    distros: DISTROS,
-    boot: async ({ distro, memoryMiB, cpus, snapshot, net }) =>
-      (await createKernel({
-        worker: true,
-        distro: await imageOf(distro),
-        memoryMiB,
-        cpus,
-        ...(net?.kind === 'off'
-          ? {}
-          : {
-              net: {
-                kind: 'net',
-                backend: net?.kind === 'wisp' ? { kind: 'wisp', servers: [net.url] } : { kind: 'direct' },
-              },
-            }),
-        ...(snapshot ? { restore: decodeSnapshot(snapshot) } : {}),
-      })) as unknown as Kernel,
-    save: async (kernel) =>
-      encodeSnapshot(await (kernel as unknown as { snapshot(o: object): Promise<never> }).snapshot({})),
-  }
+  save(guest: Guest): Promise<Uint8Array>
 }

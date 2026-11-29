@@ -7,7 +7,7 @@
 import { existsSync, mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { newId, ProblemError } from '../../kit/index.js'
-import type { Kernel, ProcessEnd, Subprocess } from '../machines/kernel.js'
+import type { Guest, ProcessEnd, Subprocess } from '../../drivers/index.js'
 import type { MachinePool } from '../machines/pool.js'
 import { createLog, storedLog, type Log } from '../../kit/streams/index.js'
 import { nodeLogFile, nodeLogFileReader } from '../../kit/streams/node-file.js'
@@ -43,7 +43,7 @@ export interface StartInput {
 
 interface Running {
   row: CommandRow
-  kernel: Kernel
+  guest: Guest
   process?: Subprocess
   log: Log
   closeFile: () => void
@@ -122,7 +122,7 @@ export const createRunner = ({ repo, pool, logsDir }: { repo: CommandsRepo; pool
   /** Sends a signal to the command's whole process group, so a pipeline or a server's children stop too. */
   const signalGroup = async (entry: Running, signal: SignalName) => {
     if (!entry.process) return
-    await entry.kernel
+    await entry.guest
       .exec('kill', [`-${signal}`, '--', `-${entry.process.pid}`], { user: 'root' })
       .catch(() => undefined)
   }
@@ -137,7 +137,7 @@ export const createRunner = ({ repo, pool, logsDir }: { repo: CommandsRepo; pool
   }
 
   const start = async (machineId: string, input: StartInput): Promise<CommandRow> => {
-    const kernel = await pool.kernelOf(machineId)
+    const guest = await pool.guestOf(machineId)
     const owner = (await pool.row(machineId))?.owner ?? null
     const id = newId('cmd')
     const row: CommandRow = {
@@ -168,7 +168,7 @@ export const createRunner = ({ repo, pool, logsDir }: { repo: CommandsRepo; pool
     const done = new Promise<void>((resolve) => (resolveDone = resolve))
     const entry: Running = {
       row,
-      kernel,
+      guest,
       log: createLog({ file }),
       closeFile: file.close,
       timers: [],
@@ -181,7 +181,7 @@ export const createRunner = ({ repo, pool, logsDir }: { repo: CommandsRepo; pool
     const cd = !input.cwd ? 'cd ~ 2>/dev/null\n' : home ? `cd "$HOME"${quoteRest(input.cwd.slice(1))} || exit 1\n` : ''
     const script = `exec 2>&1\n${cd}${input.cmd}`
     try {
-      entry.process = await kernel.spawn('/bin/sh', ['-c', script], {
+      entry.process = await guest.spawn('/bin/sh', ['-c', script], {
         pty: false,
         ...(input.cwd && !home ? { cwd: input.cwd } : {}),
         ...(input.env ? { env: input.env } : {}),

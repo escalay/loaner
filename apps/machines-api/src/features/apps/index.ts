@@ -241,7 +241,7 @@ export const feature: Feature = {
       const { id, app: appId } = c.req.valid('param')
       const recipe = recipeOf(appId)
       const machine = await parts.machines.row(id)
-      const kernel = await parts.machines.kernelOf(id)
+      const guest = await parts.machines.guestOf(id)
       if (!runsOn(recipe, machine!.distro))
         throw new ProblemError('conflict', {
           detail: `${recipe.title} runs on ${Object.entries(recipe.packages)
@@ -262,7 +262,7 @@ export const feature: Feature = {
         ],
       ]
       for (const [path, f] of files) {
-        const r = await kernel.exec('/bin/sh', ['-c', WRITE_SH, 'sh', home(path), f.mode.toString(8)], {
+        const r = await guest.exec('/bin/sh', ['-c', WRITE_SH, 'sh', home(path), f.mode.toString(8)], {
           input: f.content,
         })
         if (r.exitCode !== 0)

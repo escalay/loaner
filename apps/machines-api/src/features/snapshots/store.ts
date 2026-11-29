@@ -38,11 +38,11 @@ export const snapshotStore = (db: Db, dir: string) => {
 
     /** Saves a running machine. It keeps running; commands still going on it may make the save wait or refuse. */
     save: async (pool: MachinePool, machineId: string, name: string): Promise<SnapshotRow> => {
-      const kernel = await pool.kernelOf(machineId)
+      const guest = await pool.guestOf(machineId)
       const machine = (await pool.row(machineId))!
       let bytes: Uint8Array
       try {
-        bytes = await pool.host.save(kernel)
+        bytes = await pool.driver.save(guest)
       } catch (error) {
         throw busySave(error as Error)
       }

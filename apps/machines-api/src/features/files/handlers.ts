@@ -25,14 +25,14 @@ export const filesHandlers = (machines: MachinePool) => {
   const read: RouteHandler<Routes['read']> = async (c) => {
     const { id } = c.req.valid('param')
     const { path, lines } = c.req.valid('query')
-    const kernel = await machines.kernelOf(id)
+    const guest = await machines.guestOf(id)
     // stderr: the full path, the whole file's SHA-256 and its line count; stdout: the bytes (or the lines) asked for
     const [first = 1, last] = (lines ?? '').split('-').map((n) => (n ? Number(n) : undefined))
     const body = lines
       ? `sed -n '${first},${last ?? '$'}p' -- "$p" | head -c ${MAX_FILE_BYTES + 1}`
       : `head -c ${MAX_FILE_BYTES + 1} -- "$p"`
     const r = await run(
-      kernel,
+      guest,
       `[ -d "$p" ] && { echo "is a folder" >&2; exit 21; }; [ -e "$p" ] || { echo "no such file" >&2; exit 2; }; printf '%s\\n' "$p" >&2; sha256sum < "$p" | cut -d' ' -f1 >&2; wc -l < "$p" >&2; ${body}`,
       path,
     )
@@ -66,7 +66,7 @@ export const filesHandlers = (machines: MachinePool) => {
     const { content, encoding = 'utf8' } = c.req.valid('json')
     const bytes =
       encoding === 'base64' ? new Uint8Array(Buffer.from(content, 'base64')) : new TextEncoder().encode(content)
-    const full = await writeBytes(await machines.kernelOf(id), path, bytes)
+    const full = await writeBytes(await machines.guestOf(id), path, bytes)
     return c.json(
       {
         path: full,
@@ -81,9 +81,9 @@ export const filesHandlers = (machines: MachinePool) => {
     const { id } = c.req.valid('param')
     const { path } = c.req.valid('query')
     const ifMatch = c.req.valid('header')['if-match']?.replace(/^W\//, '').replaceAll('"', '')
-    const kernel = await machines.kernelOf(id)
+    const guest = await machines.guestOf(id)
     const r = await run(
-      kernel,
+      guest,
       `[ -d "$p" ] && { echo "is a folder" >&2; exit 21; }; printf '%s\\n' "$p" >&2; head -c ${MAX_FILE_BYTES + 1} -- "$p"`,
       path,
     )
@@ -101,7 +101,7 @@ export const filesHandlers = (machines: MachinePool) => {
       })
     const result = applyEdit(text(r.stdout), c.req.valid('json'))
     const bytes = new TextEncoder().encode(result.content)
-    await replaceBytes(kernel, full, bytes)
+    await replaceBytes(guest, full, bytes)
     const etag = await sha256(bytes)
     c.header('etag', quote(etag))
     return c.json(
@@ -123,7 +123,7 @@ export const filesHandlers = (machines: MachinePool) => {
       throw new ProblemError('bad_request', {
         detail: 'Name a pattern (text to find in files), a glob (file names), or both.',
       })
-    const kernel = await machines.kernelOf(id)
+    const guest = await machines.guestOf(id)
     // $2 the pattern, $3 the glob: arguments, never part of the script
     const prune = all ? '' : '\\( -name .git -o -name node_modules \\) -prune -o'
     const name = glob ? (glob.includes('/') ? '-path "$3"' : '-name "$3"') : ''
@@ -131,7 +131,7 @@ export const filesHandlers = (machines: MachinePool) => {
     const script = pattern
       ? `${find} | sed 's|^\\./||' | tr '\\n' '\\0' | xargs -0 -r grep -nHE${ignoreCase ? 'i' : ''} -e "$2" -- 2>/dev/null | head -n ${limit + 1}`
       : `${find} | sed 's|^\\./||' | head -n ${limit + 1}`
-    const r = await run(kernel, script, path, { args: [pattern ?? '', glob ?? ''] })
+    const r = await run(guest, script, path, { args: [pattern ?? '', glob ?? ''] })
     if (r.exitCode !== 0 && !r.stdout.length && /No such|can't cd/i.test(text(r.stderr)))
       fail(path, r.stderr, r.exitCode)
     const root = text(r.stderr).trim().split('\n')[0] || path
@@ -153,7 +153,7 @@ export const filesHandlers = (machines: MachinePool) => {
   const batch: RouteHandler<Routes['batch']> = async (c) => {
     const { id } = c.req.valid('param')
     const { files } = c.req.valid('json')
-    const kernel = await machines.kernelOf(id)
+    const guest = await machines.guestOf(id)
     const written: Array<{ path: string; bytes?: number; problem?: { code: string; detail?: string } }> = []
     for (let at = 0; at < files.length; at += BATCH_AT_ONCE)
       written.push(
@@ -162,7 +162,7 @@ export const filesHandlers = (machines: MachinePool) => {
             const bytes =
               encoding === 'base64' ? new Uint8Array(Buffer.from(content, 'base64')) : new TextEncoder().encode(content)
             try {
-              return { path: await writeBytes(kernel, path, bytes), bytes: bytes.length }
+              return { path: await writeBytes(guest, path, bytes), bytes: bytes.length }
             } catch (error) {
               const problem =
                 error instanceof ProblemError ? error : new ProblemError('internal', { detail: String(error) })
@@ -189,9 +189,9 @@ export const filesHandlers = (machines: MachinePool) => {
     if (!bytes.length)
       throw new ProblemError('bad_request', { detail: 'The body is empty: send the tar or tar.gz itself.' })
     const gzip = bytes[0] === 0x1f && bytes[1] === 0x8b
-    const kernel = await machines.kernelOf(id)
+    const guest = await machines.guestOf(id)
     // The list of what it held goes to stdout, so the answer can say how many entries landed
-    const r = await run(kernel, `mkdir -p -- "$p" && cd -- "$p" && pwd >&2 && tar -x${gzip ? 'z' : ''}vf - >&1`, path, {
+    const r = await run(guest, `mkdir -p -- "$p" && cd -- "$p" && pwd >&2 && tar -x${gzip ? 'z' : ''}vf - >&1`, path, {
       input: bytes,
     })
     if (r.exitCode !== 0)
@@ -213,9 +213,9 @@ export const filesHandlers = (machines: MachinePool) => {
   const getArchive: RouteHandler<Routes['getArchive']> = async (c) => {
     const { id } = c.req.valid('param')
     const { path } = c.req.valid('query')
-    const kernel = await machines.kernelOf(id)
+    const guest = await machines.guestOf(id)
     const r = await run(
-      kernel,
+      guest,
       '[ -e "$p" ] || { echo "no such file" >&2; exit 2; }; cd -- "$(dirname -- "$p")" && tar -czf - -- "$(basename -- "$p")"',
       path,
     )
@@ -230,9 +230,9 @@ export const filesHandlers = (machines: MachinePool) => {
   const dir: RouteHandler<Routes['dir']> = async (c) => {
     const { id } = c.req.valid('param')
     const { path } = c.req.valid('query')
-    const kernel = await machines.kernelOf(id)
+    const guest = await machines.guestOf(id)
     const script = `cd -- "$p" || exit 2; pwd >&2; for f in * .[!.]* ..?*; do { [ -e "$f" ] || [ -L "$f" ]; } && stat -c '%F|%s|%Y|%n' -- "$f"; done | head -n ${MAX_ENTRIES + 1}`
-    const r = await run(kernel, script, path)
+    const r = await run(guest, script, path)
     if (r.exitCode !== 0) fail(path, r.stderr, r.exitCode)
     const full = text(r.stderr).trim().split('\n').at(-1) ?? path
     const lines = text(r.stdout).split('\n').filter(Boolean)

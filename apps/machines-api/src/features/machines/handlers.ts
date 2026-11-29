@@ -50,8 +50,8 @@ export const machineCard = (
 /** Guest memory from /proc/meminfo, or nothing when the guest doesn't answer in a second. */
 const memoryOf = async (pool: MachinePool, id: string) => {
   try {
-    const kernel = await pool.kernelOf(id)
-    const read = kernel.exec('cat', ['/proc/meminfo'])
+    const guest = await pool.guestOf(id)
+    const read = guest.exec('cat', ['/proc/meminfo'])
     const r = await Promise.race([read, new Promise<null>((resolve) => setTimeout(() => resolve(null), 1_000))])
     if (!r) return undefined
     const kib = (key: string) => Number(new RegExp(`^${key}:\\s+(\\d+)`, 'm').exec(r.stdout)?.[1] ?? 0)
@@ -167,7 +167,7 @@ export const machinesHandlers = (repo: MachinesRepo, pool: MachinePool, snapshot
   const update: RouteHandler<Routes['update']> = async (c) => {
     const { id } = c.req.valid('param')
     const change = c.req.valid('json')
-    await pool.kernelOf(id) // a 404 or 410 for one that isn't running; a change is a use
+    await pool.guestOf(id) // a 404 or 410 for one that isn't running; a change is a use
     const row = await rowOf(id)
     if (change.name) {
       const holder = await holderOfName(c, change.name)

@@ -101,7 +101,7 @@ export const feature: Feature = {
         }),
       })
       if ((c.req.header('accept') ?? '').includes('text/event-stream')) {
-        await machines.kernelOf(id)
+        await machines.guestOf(id)
         c.header('cache-control', 'no-store')
         c.header('x-accel-buffering', 'no')
         return streamSSE(c, async (stream) => {

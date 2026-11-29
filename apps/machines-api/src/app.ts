@@ -35,7 +35,8 @@ import { guideSkills, inProcess, mcpServerFactory, mountMcp } from './kit/mcp/in
 import { join } from 'node:path'
 import { createRunner, type Runner } from './features/commands/runner.js'
 import { commandsRepo } from './features/commands/repo.js'
-import { unkernelHost, type KernelHost } from './features/machines/kernel.js'
+import type { Driver } from './drivers/index.js'
+import { unkernelDriver } from './drivers/unkernel/driver.js'
 import { createPool, DEFAULT_LIMITS, type MachinePool } from './features/machines/pool.js'
 import { machinesRepo } from './features/machines/repo.js'
 import { createEvents, type Events } from './kit/events/index.js'
@@ -88,12 +89,12 @@ export const createApp = async ({
   db,
   env,
   address,
-  host,
+  driver,
 }: {
   db: Db
   env: Env
   address?: AddressTrust
-  host?: KernelHost
+  driver?: Driver
 }) => {
   const open = env.AUTH !== 'keys'
   const fixedKeys = [...parseApiKeys(env.API_KEYS).values()]
@@ -161,7 +162,7 @@ export const createApp = async ({
     enabled: () => flags.isOn('webhooks', {}, { fresh: true }),
   })
   const machines = createPool({
-    host: host ?? unkernelHost(),
+    driver: driver ?? unkernelDriver(),
     repo: machinesRepo(db),
     events,
     // Every flow a machine opens goes through the API's own Wisp server, which applies its network policy
