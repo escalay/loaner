@@ -8,7 +8,8 @@
     "skipLibCheck": true,
     "noEmit": true,
     "types": ["node"],
-    "noUncheckedIndexedAccess": true
+    "noUncheckedIndexedAccess": true,
+    "allowImportingTsExtensions": true
   },
   "include": ["src/**/*.ts", "test/**/*.ts", "scripts/**/*.ts"],
   "$comment": "Workers code is checked by test/workers/tsconfig.json when the app runs on Cloudflare",

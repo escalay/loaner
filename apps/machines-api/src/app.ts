@@ -36,6 +36,7 @@ import { join } from 'node:path'
 import { createRunner, type Runner } from './features/commands/runner.js'
 import { commandsRepo } from './features/commands/repo.js'
 import type { Driver } from './drivers/index.js'
+import { dockerDriver, dockerFrom } from './drivers/docker/driver.js'
 import { unkernelDriver } from './drivers/unkernel/driver.js'
 import { createPool, DEFAULT_LIMITS, type MachinePool } from './features/machines/pool.js'
 import { machinesRepo } from './features/machines/repo.js'
@@ -61,7 +62,32 @@ export type Env = {
   MACHINE_MEMORY_MIB?: string
   /** `keys` asks every caller for an API key; `open` (the default, a local box) lets anyone in. */
   AUTH?: string
+  /** What runs machines, the default first: `unkernel` (wasm, in this process) and/or `docker` (default unkernel). */
+  DRIVERS?: string
+  /** The Docker engine for the docker driver: `unix:///var/run/docker.sock`, `tcp://engine:2375`, `ssh://user@box`. */
+  DOCKER_HOST?: string
+  /** Prefixes everything the docker driver makes on its engine (default machines-api): one API per namespace. */
+  DOCKER_NAMESPACE?: string
+  /** A container runtime for docker machines, such as `runsc` (gVisor). */
+  DOCKER_RUNTIME?: string
 }
+
+/** The drivers DRIVERS names, in its order: the first takes machines that don't ask for a runtime. */
+export const driversFrom = (env: Env): Driver[] =>
+  (env.DRIVERS ?? 'unkernel')
+    .split(',')
+    .map((name) => name.trim())
+    .filter(Boolean)
+    .map((name) => {
+      if (name === 'unkernel') return unkernelDriver()
+      if (name === 'docker')
+        return dockerDriver({
+          docker: dockerFrom(env.DOCKER_HOST),
+          namespace: env.DOCKER_NAMESPACE,
+          runtime: env.DOCKER_RUNTIME,
+        })
+      throw new Error(`DRIVERS names "${name}": the drivers are unkernel and docker`)
+    })
 
 /** The kit parts a feature calls, made here and handed to each (sharing's `forget` when a space goes): `{ sharing?: Sharing }` once added. */
 export type Parts = {
@@ -163,7 +189,7 @@ export const createApp = async ({
     enabled: () => flags.isOn('webhooks', {}, { fresh: true }),
   })
   const machines = createPool({
-    drivers: drivers ?? [unkernelDriver()],
+    drivers: drivers ?? driversFrom(env),
     repo: machinesRepo(db),
     events,
     // Each machine's policy and refusals; its driver enforces the policy

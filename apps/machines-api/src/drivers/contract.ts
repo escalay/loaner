@@ -1,7 +1,7 @@
 /**
  * What every driver must do for the features above it, whatever runs its guests. A new driver passes this suite
  * before the API uses it; a case whose capability the driver says it lacks is skipped, not failed. It boots Debian
- * (a few cases lean on its base tools: bash, perl) and needs the internet (deb.debian.org, example.com, port 80).
+ * (a few cases lean on its base tools: bash, perl, curl) and needs the internet (deb.debian.org, example.com, port 80).
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type { Driver, Guest, RefusedFlow } from './index.js'
@@ -33,17 +33,18 @@ const readAll = async (stream: ReadableStream<Uint8Array>) => {
   return all
 }
 
-/** An HTTP HEAD to `host`:80 from inside the guest, through bash's /dev/tcp: its status line, or empty. */
+/** An HTTP request to `host` from inside the guest, the way its own tools would go (a proxy, if it has one). */
 const reach = async (guest: Guest, host: string) =>
-  (
-    await guest.exec('bash', [
-      '-c',
-      `timeout 15 bash -c 'exec 3<>/dev/tcp/${host}/80 && printf "HEAD / HTTP/1.0\\r\\nHost: ${host}\\r\\n\\r\\n" >&3 && head -c 12 <&3' 2>/dev/null`,
-    ])
-  ).stdout
+  (await guest.exec('sh', ['-c', `curl -s -m 15 -o /dev/null -w '%{http_code}' http://${host}/`])).stdout
+const REACHED = /^[23]\d\d$/
 
-export const describeDriver = (name: string, makeDriver: () => Driver, { distro = 'debian' } = {}) =>
-  describe(`driver contract: ${name}`, () => {
+/** `skip`: why this box can't run the suite (no engine for it), which skips it instead of failing. */
+export const describeDriver = (
+  name: string,
+  makeDriver: () => Driver,
+  { distro = 'debian', skip }: { distro?: string; skip?: string } = {},
+) =>
+  describe.skipIf(Boolean(skip))(`driver contract: ${name}${skip ? ` (skipped: ${skip})` : ''}`, () => {
     const driver = makeDriver()
     const { capabilities } = driver
     const guests: Guest[] = []
@@ -155,6 +156,7 @@ export const describeDriver = (name: string, makeDriver: () => Driver, { distro 
           boot(DEFAULT_NETWORK, { snapshot: bytes }),
         ])
         for (const copy of copies) expect((await copy.guest.exec('cat', ['/tmp/marker'])).stdout).toBe('kept\n')
+        await driver.discard?.(bytes)
       },
       SLOW,
     )
@@ -163,7 +165,7 @@ export const describeDriver = (name: string, makeDriver: () => Driver, { distro 
       'has no network with mode off',
       async () => {
         const { guest: offline, refused } = await boot({ mode: 'off', allow: [], deny: [] })
-        expect(await reach(offline, 'deb.debian.org')).toBe('')
+        expect(await reach(offline, 'deb.debian.org')).not.toMatch(REACHED)
         expect(refused).toEqual([])
       },
       SLOW,
@@ -173,8 +175,8 @@ export const describeDriver = (name: string, makeDriver: () => Driver, { distro 
       'reaches only what an allowlist names, and tells each refusal',
       async () => {
         const { guest: listed, refused } = await boot({ mode: 'allowlist', allow: ['deb.debian.org'], deny: [] })
-        expect(await reach(listed, 'deb.debian.org')).toMatch(/^HTTP\//)
-        expect(await reach(listed, 'example.com')).toBe('')
+        expect(await reach(listed, 'deb.debian.org')).toMatch(REACHED)
+        expect(await reach(listed, 'example.com')).not.toMatch(REACHED)
         expect(refused).toContainEqual(expect.objectContaining({ host: 'example.com', port: 80, kind: 'tcp' }))
       },
       SLOW,
@@ -184,9 +186,9 @@ export const describeDriver = (name: string, makeDriver: () => Driver, { distro 
       'changes a running guest’s rules from its next connection',
       async () => {
         const { guest: listed } = await boot({ mode: 'allowlist', allow: [], deny: [] })
-        expect(await reach(listed, 'example.com')).toBe('')
-        listed.setNetwork!({ mode: 'allowlist', allow: ['example.com'], deny: [] })
-        expect(await reach(listed, 'example.com')).toMatch(/^HTTP\//)
+        expect(await reach(listed, 'example.com')).not.toMatch(REACHED)
+        await listed.setNetwork!({ mode: 'allowlist', allow: ['example.com'], deny: [] })
+        expect(await reach(listed, 'example.com')).toMatch(REACHED)
       },
       SLOW,
     )

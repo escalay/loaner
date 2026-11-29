@@ -1,8 +1,8 @@
 /**
  * The layers, held in place: `kit/` (the house standard) → `features/` (the product) → `drivers/` (the compute).
  * Features reach a driver only through `drivers/index.ts` and `drivers/policy.ts`; a driver knows nothing above it;
- * only `app.ts` (and tests, which wire their own) names a concrete driver; and only the unkernel driver imports
- * unkernel or a WebSocket server.
+ * only `app.ts` (and tests, which wire their own) names a concrete driver; and each compute package (unkernel, ws,
+ * dockerode) is imported by its own driver only.
  */
 import { readdirSync, readFileSync } from 'node:fs'
 import { dirname, join, normalize } from 'node:path'
@@ -15,7 +15,12 @@ interface Source {
 }
 
 const SEAM = new Set(['drivers/index.ts', 'drivers/policy.ts'])
-const COMPUTE_PACKAGES = /^(unkernel|ws)(\/|$)/
+/** Each compute package, and the one driver that may import it. */
+const COMPUTE_PACKAGES: [RegExp, string][] = [
+  [/^(unkernel|ws)(\/|$)/, 'unkernel'],
+  [/^dockerode(\/|$)/, 'docker'],
+]
+const ownerOf = (specifier: string) => COMPUTE_PACKAGES.find(([pattern]) => pattern.test(specifier))?.[1]
 
 const importsOf = (text: string) =>
   [...text.matchAll(/(?:from|import)\s*\(?\s*['"]([^'"]+)['"]/g)].map((found) => found[1]!)
@@ -31,8 +36,8 @@ const breaches = (sources: Source[]) =>
     importsOf(text).flatMap((specifier) => {
       const target = resolve(path, specifier)
       const why =
-        COMPUTE_PACKAGES.test(specifier) && driverOf(path) !== 'unkernel'
-          ? 'only drivers/unkernel/ may import it'
+        ownerOf(specifier) && driverOf(path) !== ownerOf(specifier)
+          ? `only drivers/${ownerOf(specifier)}/ may import it`
           : path.startsWith('drivers/') && /^(features\/|kit\/|app\.ts$)/.test(target)
             ? 'a driver knows nothing above it'
             : driverOf(path) && driverOf(target) && driverOf(path) !== driverOf(target)
@@ -65,6 +70,7 @@ describe('layers', () => {
   it.each([
     ['features/ports/index.ts', "import { createKernel } from 'unkernel/node'", 'only drivers/unkernel/'],
     ['features/network/network.ts', "import { WebSocketServer } from 'ws'", 'only drivers/unkernel/'],
+    ['drivers/unkernel/driver.ts', "import Docker from 'dockerode'", 'only drivers/docker/'],
     ['features/machines/pool.ts', "import { startWispServer } from '../../drivers/unkernel/wisp.js'", 'only app.ts'],
     ['drivers/policy.ts', "import { ProblemError } from '../kit/index.js'", 'knows nothing above it'],
     ['drivers/unkernel/driver.ts', "import type { Network } from '../../features/network/network.js'", 'above it'],

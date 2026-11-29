@@ -58,6 +58,8 @@ export interface MachineSpec {
   network?: NetworkPolicy
   /** The machine this one is a copy of. */
   forkedFrom?: string
+  /** What runs it (default: the first driver's). */
+  runtime?: Runtime
 }
 
 /** The most copies one fork makes: each decodes the whole RAM image. */
@@ -226,7 +228,11 @@ export const createPool = ({
   }
 
   const boot = async (spec: MachineSpec): Promise<MachineRow> => {
-    const driver = driverOf(spec.snapshot?.runtime ?? defaultRuntime)
+    if (spec.snapshot && spec.runtime && spec.runtime !== spec.snapshot.runtime)
+      throw new ProblemError('bad_request', {
+        detail: `This snapshot was saved on ${spec.snapshot.runtime}, so its copies run there: leave runtime out or set it to ${spec.snapshot.runtime}.`,
+      })
+    const driver = driverOf(spec.snapshot?.runtime ?? spec.runtime ?? defaultRuntime)
     const distro = spec.snapshot?.distro ?? spec.distro ?? 'debian'
     if (!driver.distros.includes(distro))
       throw new ProblemError('bad_request', {
@@ -364,6 +370,10 @@ export const createPool = ({
         }
       }),
     )
+    // Every copy has booted from the bytes: its driver can let them go (docker: the committed image's tag)
+    await driverOf(source.runtime)
+      .discard?.(bytes)
+      .catch(() => undefined)
     await emit('machine.forked', id, {
       forks: forks.flatMap((slot) => ('machine' in slot ? [slot.machine.id] : [])),
       failed: forks.filter((slot) => 'problem' in slot).length,
@@ -478,7 +488,7 @@ export const createPool = ({
           detail:
             'This machine’s runtime can’t change its network rules while it runs: make a new machine with the rules you want.',
         })
-      guest.setNetwork(policy)
+      await guest.setNetwork(policy)
       network.set(id, policy)
     },
     row: (id: string) => repo.get(id),
@@ -486,6 +496,11 @@ export const createPool = ({
     limits,
     save,
     capabilitiesOf: (runtime: Runtime) => driverOf(runtime).capabilities,
+    /** Saved bytes nothing will boot from again. */
+    discard: async (runtime: Runtime, bytes: Uint8Array) => {
+      await byRuntime.get(runtime)?.discard?.(bytes)
+    },
+    runtimes: () => [...byRuntime.keys()],
     events,
     network,
     stopAll: async (reason: string) => {

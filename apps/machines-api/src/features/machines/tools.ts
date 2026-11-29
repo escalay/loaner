@@ -7,6 +7,7 @@ type Card = {
   id: string
   name: string | null
   status: string
+  runtime: string
   distro: string
   memoryMiB: number
   cpus: number
@@ -30,7 +31,7 @@ const line = (m: Card) =>
   [
     `${m.id}${m.name ? ` (${m.name})` : ''}`,
     m.status,
-    `${m.distro} · ${m.memoryMiB} MiB · ${m.cpus} CPU`,
+    `${m.runtime} ${m.distro} · ${m.memoryMiB} MiB · ${m.cpus} CPU`,
     Object.keys(m.labels).length
       ? Object.entries(m.labels)
           .map(([key, value]) => `${key}=${value}`)
@@ -68,7 +69,33 @@ const commandLine = (command: ForkCommand) => {
 
 export const machineId = z.string().describe('The machine’s id (mch_…), from create_machine or list_machines.')
 
+interface Capabilities {
+  runtime: string
+  fork: string
+  snapshots: string
+  liveNetwork: boolean
+  console: boolean
+  egress: string
+}
+
 export const machinesTools: McpTool[] = [
+  mcpTool({
+    name: 'list_runtimes',
+    title: 'Runtimes',
+    description:
+      'What can run machines on this server (the default first) and what each can do: create_machine takes one as runtime.',
+    input: z.object({}),
+    annotations: { readOnlyHint: true, openWorldHint: false },
+    cli: { name: 'machine runtimes', examples: [{ run: 'machine runtimes', about: 'What can run a machine here' }] },
+    call: () => ({ path: '/api/v1/runtimes' }),
+    summarize: (r: { default: string; runtimes: Capabilities[] }) =>
+      r.runtimes
+        .map(
+          (c) =>
+            `${c.runtime}${c.runtime === r.default ? ' (default)' : ''}: fork ${c.fork}, snapshots ${c.snapshots}, network ${c.egress === 'proxy' ? 'through an HTTP proxy only' : 'any TCP/UDP'}${c.liveNetwork ? ', rules change live' : ''}${c.console ? ', console log' : ''}`,
+        )
+        .join('\n'),
+  }),
   mcpTool({
     name: 'create_machine',
     title: 'Make a Linux machine',
@@ -97,6 +124,12 @@ export const machinesTools: McpTool[] = [
           'What it may reach: {"mode":"open"} (default: the internet, not the LAN), {"mode":"allowlist","allow":["*.github.com"]}, or {"mode":"off"}.',
         ),
       distro: z.enum(['debian', 'alpine']).optional().describe('debian (default, apt) or alpine (apk).'),
+      runtime: z
+        .enum(['wasm', 'container', 'vm'])
+        .optional()
+        .describe(
+          'What runs it, if this server has more than one (list_runtimes): wasm (memory forks, slower compute) or container (Docker: native speed, file-only forks, network through an HTTP proxy). Default: the server’s first.',
+        ),
       memoryMiB: z.number().int().optional().describe('Guest memory in MiB (default 1024).'),
       cpus: z.number().int().optional().describe('CPUs, 1 to 4 (default 1).'),
       ttlMinutes: z.number().int().optional().describe('Stop it after this many idle minutes (default 120).'),

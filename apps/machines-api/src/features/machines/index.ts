@@ -30,6 +30,7 @@ export const feature: Feature = {
       parts.access,
       runOn,
     )
+    app.openapi(routes.runtimes, handle.runtimes)
     app.openapi(routes.list, handle.list)
     app.openapi(routes.get, handle.get)
     app.openapi(routes.create, handle.create)
@@ -50,6 +51,7 @@ export const feature: Feature = {
     ).json()) as { id: string }
     return {
       create_machine: { name: 'made by the tool test', memoryMiB: 256 },
+      list_runtimes: {},
       list_machines: {},
       get_machine: { machine: id },
       update_machine: { machine: id, labels: { sample: 'yes' } },

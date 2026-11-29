@@ -103,7 +103,7 @@ export const feature: Feature = {
       const { id } = c.req.valid('param')
       if (!(await snapshots.get(id)))
         throw new ProblemError('not_found', { detail: `No snapshot ${id}. GET ${PATH} lists them.` })
-      await snapshots.remove(id)
+      await snapshots.remove(parts.machines, id)
       return c.body(null, 204)
     }
     app.openapi(routes.save, save)

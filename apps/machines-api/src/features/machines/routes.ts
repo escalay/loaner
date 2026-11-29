@@ -32,6 +32,22 @@ export const NetworkSchema = z
   })
   .openapi('Network', { description: 'What a machine may reach over the network.' })
 
+export const CapabilitiesSchema = z
+  .object({
+    runtime: z.enum(RUNTIMES),
+    fork: z.enum(['memory', 'files', 'none']).openapi({
+      description: '`memory`: a fork copies running processes too; `files`: only its files; `none`: no fork.',
+    }),
+    snapshots: z.enum(['memory', 'files', 'none']).openapi({ description: 'What a snapshot keeps, the same way.' }),
+    liveNetwork: z.boolean().openapi({ description: 'Whether its network rules change while it runs.' }),
+    console: z.boolean().openapi({ description: 'Whether read_console has its boot and kernel messages.' }),
+    egress: z.enum(['packets', 'proxy']).openapi({
+      description:
+        '`packets`: anything reaches out (TCP, UDP, DNS). `proxy`: only programs that use the HTTP proxy its environment names (curl, apt, pip, npm, git, Node fetch); a raw socket or a DNS lookup doesn’t get out.',
+    }),
+  })
+  .openapi('Capabilities', { description: 'What a machine can do; a call it can’t answer is a 409 that says so.' })
+
 export const MachineSchema = z
   .object({
     id: z.string().openapi({ example: 'mch_0mhz3k2bqtxyzabcdefgh' }),
@@ -52,17 +68,7 @@ export const MachineSchema = z
       description:
         'What runs it: `wasm` (Linux compiled to wasm, in the API’s own process), later `container` or `vm`.',
     }),
-    capabilities: z
-      .object({
-        runtime: z.enum(RUNTIMES),
-        fork: z.enum(['memory', 'files', 'none']).openapi({
-          description: '`memory`: a fork copies running processes too; `files`: only its files; `none`: no fork.',
-        }),
-        snapshots: z.enum(['memory', 'files', 'none']).openapi({ description: 'What a snapshot keeps, the same way.' }),
-        liveNetwork: z.boolean().openapi({ description: 'Whether its network rules change while it runs.' }),
-        console: z.boolean().openapi({ description: 'Whether read_console has its boot and kernel messages.' }),
-      })
-      .openapi({ description: 'What this machine can do; a call it can’t answer is a 409 that says so.' }),
+    capabilities: CapabilitiesSchema,
     createdAt: z.string(),
     lastActiveAt: z.string(),
     expiresAt: z
@@ -114,7 +120,11 @@ const MachineInputSchema = z
     distro: z
       .enum(['debian', 'alpine'])
       .optional()
-      .openapi({ description: 'Debian 13 (default; apt) or Alpine 3.24 (apk, smaller).' }),
+      .openapi({ description: 'Debian 13 (default; apt) or Alpine (apk, smaller).' }),
+    runtime: z.enum(RUNTIMES).optional().openapi({
+      description:
+        'What runs it, among the ones this server has (GET /api/v1/runtimes): `wasm` (Linux compiled to wasm, memory forks) or `container` (a Docker container: native speed, file-only forks). Default: the server’s first. A snapshot always boots on its own runtime.',
+    }),
     memoryMiB: z.number().int().min(128).max(16384).optional().openapi({ description: 'Guest memory (default 1024).' }),
     cpus: z
       .number()
@@ -234,6 +244,28 @@ const ok = <Schema extends z.ZodTypeAny>(description: string, schema: Schema) =>
 })
 
 export const routes = {
+  runtimes: createRoute({
+    method: 'get',
+    path: '/api/v1/runtimes',
+    operationId: 'listRuntimes',
+    tags: [TAG],
+    summary: 'Runtimes',
+    description:
+      'What can run machines on this server, the default first, and what each can do: pass one as `runtime` to POST /api/v1/machines.',
+    responses: {
+      200: ok(
+        'The runtimes.',
+        z
+          .object({
+            default: z.enum(RUNTIMES),
+            runtimes: z.array(CapabilitiesSchema),
+            _links: LinksSchema,
+          })
+          .openapi('Runtimes', { description: 'Each runtime this server has, and what its machines can do.' }),
+      ),
+      ...problemResponses(401),
+    },
+  }),
   list: createRoute({
     method: 'get',
     path: PATH,

@@ -30,7 +30,7 @@ describe('ports', () => {
     const { ports } = await call<{ ports: { port: number; reachable: boolean; command: string | null }[] }>(
       `${machine}/ports`,
     )
-    expect(ports).toContainEqual(expect.objectContaining({ port: 8000, reachable: true, command: 'busybox' }))
+    expect(ports).toContainEqual(expect.objectContaining({ port: 8000, reachable: true, command: 'perl' }))
     const { events } = await call<{ events: { type: string; data: { port: number } }[] }>(
       `/api/v1/events?machine=${id}&type=port.opened`,
     )

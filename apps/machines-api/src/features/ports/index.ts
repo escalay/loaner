@@ -2,6 +2,7 @@
  * Ports: an HTTP request to a server running inside a machine (a dev server, an API under test), answered from
  * outside without opening any network to it: the request goes over the machine's own channel (`fetch` on its guest).
  */
+import { GUEST_PROXY } from '../../drivers/index.js'
 import { createRoute, z, type RouteHandler } from '@hono/zod-openapi'
 import { HAL_JSON, LinksSchema, linksOf, originOf, problemResponses, ProblemError } from '../../kit/index.js'
 import { applyWait, waitQuery, waitSeconds } from '../../kit/streams/index.js'
@@ -12,9 +13,9 @@ import { id as machineParam, PATH as MACHINES } from '../machines/routes.js'
 import { machineId } from '../machines/tools.js'
 
 const TAG = 'Ports'
-/** An HTTP server any image has: unkernel's base busybox `nc`, answering "hello" to each request. */
+/** An HTTP server every machine can run with nothing installed (perl is in each image), answering "hello". */
 export const SAMPLE_SERVER =
-  "while true; do printf 'HTTP/1.0 200 OK\\r\\ncontent-type: text/plain\\r\\n\\r\\nhello\\n' | /run/kw-lower/bin/busybox nc -l -p 8000 >/dev/null; done"
+  'perl -MIO::Socket::INET -e \'my $s = IO::Socket::INET->new(LocalAddr => "0.0.0.0", LocalPort => 8000, Listen => 5, ReuseAddr => 1) or die $!; while (my $c = $s->accept) { sysread $c, my $r, 4096; print $c "HTTP/1.0 200 OK\\r\\ncontent-type: text/plain\\r\\n\\r\\nhello\\n"; close $c }\''
 const MAX_BODY = 256 * 1024
 const TIMEOUT_MS = 20_000
 
@@ -260,9 +261,14 @@ export const feature: Feature = {
       const { id } = c.req.valid('param')
       const guest = await parts.machines.guestOf(id)
       const r = await guest.exec('/bin/sh', ['-c', LISTENING_SH], { user: 'root' })
+      const row = await parts.machines.row(id)
+      const proxied = row && parts.machines.capabilitiesOf(row.runtime).egress === 'proxy'
       return c.json(
         {
-          ports: parseListening(r.stdout),
+          // A proxy-egress machine's own proxy relay is the driver's, not one of the caller's servers
+          ports: parseListening(r.stdout).filter(
+            (one) => !proxied || one.port !== GUEST_PROXY.port || one.address !== GUEST_PROXY.address,
+          ),
           _links: linksOf(originOf(c), { self: `${MACHINES}/${id}/ports`, machine: `${MACHINES}/${id}` }),
         },
         200,
@@ -323,7 +329,7 @@ export const feature: Feature = {
         body: JSON.stringify({ name: 'ports sample', memoryMiB: 256 }),
       })
     ).json()) as { id: string }
-    // A tiny HTTP server on port 8000 from the base layer's busybox nc: no install needed
+    // A tiny HTTP server on port 8000, in perl: no install needed
     await request(`/api/v1/machines/${machine}/commands`, {
       method: 'POST',
       body: JSON.stringify({ cmd: SAMPLE_SERVER, timeoutSeconds: 60, wait: 0 }),

@@ -80,7 +80,13 @@ export const snapshotStore = (db: Db, dir: string) => {
       }
     },
 
-    remove: async (id: string) => {
+    /** Deletes a snapshot, and lets its driver free what it kept for it (a docker image). */
+    remove: async (pool: MachinePool, id: string) => {
+      const row = await get(id)
+      if (row) {
+        const bytes = new Uint8Array(readFileSync(fileOf(id)))
+        await pool.discard(row.runtime, bytes).catch(() => undefined)
+      }
       await db.delete(snapshots).where(eq(snapshots.id, id))
       rmSync(fileOf(id), { force: true })
     },

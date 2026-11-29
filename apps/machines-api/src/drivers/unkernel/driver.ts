@@ -36,7 +36,14 @@ export const unkernelDriver = (): Driver => {
 
   return {
     name: 'unkernel',
-    capabilities: { runtime: 'wasm', fork: 'memory', snapshots: 'memory', liveNetwork: true, console: true },
+    capabilities: {
+      runtime: 'wasm',
+      fork: 'memory',
+      snapshots: 'memory',
+      liveNetwork: true,
+      console: true,
+      egress: 'packets',
+    },
     distros: DISTROS,
     boot: async ({ distro, memoryMiB, cpus, snapshot, network, onDenied }) => {
       const path = random()

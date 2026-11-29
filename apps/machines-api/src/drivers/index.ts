@@ -48,7 +48,7 @@ export interface Guest {
   /** Everything the machine's console prints: the boot, kernel messages, the console's shell. */
   onOutput(listener: (bytes: Uint8Array) => void): unknown
   /** New network rules for a running guest, from its next connection. Absent where the driver can't change them live. */
-  setNetwork?(policy: NetworkPolicy): void
+  setNetwork?(policy: NetworkPolicy): void | Promise<void>
   stop(): void
 }
 
@@ -74,6 +74,9 @@ export interface BootSpec {
   onDenied?: (flow: RefusedFlow) => void
 }
 
+/** Where a `proxy`-egress guest's proxy listens inside it: the driver's own plumbing, not the caller's server. */
+export const GUEST_PROXY = { address: '127.0.0.1', port: 3128 } as const
+
 export const RUNTIMES = ['wasm', 'container', 'vm'] as const
 export type Runtime = (typeof RUNTIMES)[number]
 
@@ -89,6 +92,11 @@ export interface Capabilities {
   liveNetwork: boolean
   /** Whether `Guest.onOutput` hears a console (boot and kernel messages). */
   console: boolean
+  /**
+   * How a guest reaches out: `packets` (any TCP and UDP, DNS included) or `proxy` (only programs that use the HTTP
+   * proxy in its environment: curl, apt, pip, npm, git, Node's fetch; raw sockets and DNS lookups don't get out).
+   */
+  egress: 'packets' | 'proxy'
 }
 
 export interface Driver {
@@ -99,6 +107,8 @@ export interface Driver {
   boot(spec: BootSpec): Promise<Guest>
   /** The running machine as bytes another `boot` can resume, any number of times (absent: no snapshots or forks). */
   save?(guest: Guest): Promise<Uint8Array>
+  /** Lets go of what `save` kept, once nothing will boot from those bytes again (docker: its committed image). */
+  discard?(saved: Uint8Array): Promise<void>
   /** Ends what the driver runs beside its guests (unkernel: its Wisp server). */
   stop(): Promise<void>
 }

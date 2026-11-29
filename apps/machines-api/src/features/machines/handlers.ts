@@ -121,6 +121,18 @@ export const machinesHandlers = (
     return row
   }
 
+  const runtimes: RouteHandler<Routes['runtimes']> = async (c) => {
+    const names = pool.runtimes()
+    return c.json(
+      {
+        default: names[0]!,
+        runtimes: names.map((runtime) => pool.capabilitiesOf(runtime)),
+        _links: linksOf(originOf(c), { self: '/api/v1/runtimes', machines: PATH }),
+      },
+      200,
+    )
+  }
+
   const list: RouteHandler<Routes['list']> = async (c) => {
     const query = c.req.valid('query')
     const rows = await repo.list({
@@ -285,5 +297,5 @@ export const machinesHandlers = (
     return c.json(card(originOf(c), await rowOf(id)), 200)
   }
 
-  return { list, get, create, update, fork, remove }
+  return { runtimes, list, get, create, update, fork, remove }
 }
