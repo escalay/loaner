@@ -15,7 +15,8 @@ A machine's card says what runs it (`runtime`: `wasm` here) and what it can do (
 ## The loop
 
 1. `POST /api/v1/machines` (create_machine): a running machine and its id. Give it a `name` or `labels` to find it
-   again later; `ifExists: "return"` with a name gets the one you already made instead of a new one.
+   again later; `ifExists: "return"` with a name gets the running one you already made instead of a new one (a name belongs to
+   one running machine at a time; stopped ones don't count).
 2. `POST /api/v1/machines/{id}/commands` (run_command) with `{"cmd": "…"}`. It waits up to `wait` seconds (default
    20, at most 25: past that it answers 202 and you follow it; every `wait` here is capped at 25).
    - Finished by then: `201`, with `exitCode` and the end of its output in `output.tail`.
@@ -95,8 +96,8 @@ A machine reaches the internet, but never the host's own network, loopback or a 
 ["*.github.com", "deb.debian.org:80"]}` reaches only those, `{"mode": "off"}` has no network at all. Inside the machine
 a refused connection only looks like "connection reset": the command's `networkDenials` and
 `GET /api/v1/machines/{id}/network` (get_network) say what was refused and the change that allows it. Debian's apt
-sources (security updates included) are all on `deb.debian.org`, and apt never leaves it, so `["deb.debian.org"]` is
-the whole list for installing packages. `node` also needs `nodejs.org` the first time it runs.
+sources (security updates included) are all on `deb.debian.org`, which is itself the front of every Debian mirror,
+and apt never leaves it: `["deb.debian.org"]` is the whole list for installing packages, mirrors included. `node` also needs `nodejs.org` the first time it runs.
 `*.debian.org` matches `debian.org` and every name under it; a rule without a `:port` allows every port.
 
 ## Installing tools, and watching the machine
