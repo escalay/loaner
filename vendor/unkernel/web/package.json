@@ -26,5 +26,9 @@
     "typescript": "^7.0.2",
     "vite": "^8.3.8",
     "wland": "0.1.0-261125-0023837"
+  },
+  "dependencies": {
+    "@unkernel-agent/agent-ui": "workspace:*",
+    "@unkernel-agent/machine": "workspace:*"
   }
 }

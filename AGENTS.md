@@ -1,0 +1,47 @@
+# unkernel-agent
+
+An AI agent with its own Linux machine: unkernel's browser desktop (Linux compiled to wasm) with a chat window
+docked on the left. The agent types its commands into a visible `agent` terminal tab.
+
+## Commands
+
+```sh
+pnpm install
+pnpm dev          # the desktop at http://localhost:8080 (needs vendor/unkernel/web/.env.local, below)
+pnpm test         # vitest: packages/*/src/**/*.test.ts
+pnpm -C vendor/unkernel/web typecheck
+```
+
+`vendor/unkernel/web/.env.local` holds `VITE_OPENROUTER_KEY`. The key lives in Infisical
+(`aaho-infra / prod / /unkernel-agent / OPENROUTER_API_KEY`). Write the file with aaho-infra's `infisical.sh run`,
+never by printing the value. Without it, the chat's own picker asks for a provider.
+
+## Layout
+
+| Path | What |
+|---|---|
+| `packages/machine` | `Machine`: run, readFile, writeFile, listDir, on(event). `desktopMachine` drives `window.KW` |
+| `packages/agent` | `machineTools(machine)` (zod, defined once), `systemPrompt`, `toPiTools` for agentak |
+| `packages/agent-ui` | `AgentWindow`: agentak's `ChatPanel` + Pi session over any `Machine` |
+| `vendor/unkernel` | git subtree of pithings/unkernel. Our additions: `web/src/agent/`, `web/src/apps/agents/agent.ts` |
+| `vendor/agentak` | git subtree of pithings/agentak (the npm package is an empty placeholder) |
+
+## Invariants
+
+- Upstream files in `vendor/` stay untouched except: the agent registration line in `web/src/apps/agents/index.ts`,
+  `web/package.json` deps, `web/src/env.d.ts`, and the deleted `vendor/unkernel/pnpm-workspace.yaml`. Its settings
+  live in the root `pnpm-workspace.yaml`, and Vite's file guard broke while it existed.
+- Pull upstream with `git subtree pull --prefix vendor/<name> https://github.com/pithings/<name> main --squash`.
+- `run` knows a command ended from the `[#N exit S]` line bash prints before each prompt
+  (`packages/machine/src/prompt-marker.ts`). The tab runs bash (Debian), not ash.
+- The page reaches its internals only through `window.KW`, `wm.ts` and `termtabs.ts`. `KW.agentMachine()` is the
+  test hook.
+
+## Gotchas
+
+- Anthropic models fail through OpenRouter in a browser: agentak sends Anthropic SDK headers to `/messages`, and
+  OpenRouter's CORS preflight rejects them. Use a model on the OpenAI-style API (Gemini, GPT, GLM, Kimi).
+- agentak asks for the model's whole context as `max_tokens`. `AgentWindow` caps it at 16k through `streamFn`, or a
+  capped key answers 402.
+- A reboot or a settings change reloads the page. The chat keeps its history (`browserStorage`), and the agent tab is
+  reopened on the next run.

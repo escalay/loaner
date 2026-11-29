@@ -1,0 +1,11 @@
+packages:
+  - packages/*
+  - vendor/unkernel
+  - vendor/unkernel/web
+  - vendor/agentak
+allowBuilds:
+  "@google/genai": false
+  protobufjs: false
+minimumReleaseAgeExclude:
+  - wland
+  - md4x@0.0.26

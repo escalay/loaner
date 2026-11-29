@@ -30,3 +30,8 @@ declare module "virtual:unkernel-kernel" {
 	export const vkShaderUrl: URL | null;
 	export const distros: { name: string; url: string; size: number; imageId?: string }[];
 }
+
+interface ImportMetaEnv {
+	/** unkernel-agent: the OpenRouter key the Agent window's chat starts with (web/.env.local). */
+	readonly VITE_OPENROUTER_KEY?: string;
+}
