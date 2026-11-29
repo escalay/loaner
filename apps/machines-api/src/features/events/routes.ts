@@ -14,6 +14,7 @@ export const EVENT_TYPES = [
   'machine.stopping',
   'machine.stopped',
   'machine.forked',
+  'machine.adopted',
   'command.started',
   'command.ended',
   'snapshot.saved',

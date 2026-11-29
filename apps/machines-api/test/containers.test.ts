@@ -48,7 +48,7 @@ describe.skipIf(!engine)('the container runtime, end to end', () => {
     expect(runtimes.default).toBe('container')
     expect(runtimes.runtimes.map((one: Json) => one.runtime)).toEqual(['container', 'wasm'])
     const { status, body: box } = await call('/api/v1/machines', { method: 'POST', body: { name: 'e2e-box' } })
-    expect(status).toBe(201)
+    expect([status, box.detail]).toEqual([201, undefined])
     expect(box).toMatchObject({ runtime: 'container', capabilities: { fork: 'files', egress: 'proxy' } })
     const { body: wasm } = await call('/api/v1/machines', { method: 'POST', body: { runtime: 'wasm', memoryMiB: 256 } })
     expect(wasm).toMatchObject({ runtime: 'wasm', capabilities: { fork: 'memory' } })

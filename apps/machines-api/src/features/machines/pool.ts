@@ -104,9 +104,12 @@ export const nameTaken = (name: string, existing: string) =>
   })
 
 /** Every pool made in this process, so a test run (or a shutdown) can stop them all. */
-const pools = new Set<{ stopAll(reason: string): Promise<void> }>()
-export const stopAllMachines = async (reason = 'the server is shutting down') => {
-  await Promise.all([...pools].map((pool) => pool.stopAll(reason)))
+const pools = new Set<{ stopAll(reason: string, options?: { keepAdoptable?: boolean }): Promise<void> }>()
+export const stopAllMachines = async (
+  reason = 'the server is shutting down',
+  options?: { keepAdoptable?: boolean },
+) => {
+  await Promise.all([...pools].map((pool) => pool.stopAll(reason, options)))
 }
 
 /**
@@ -272,6 +275,7 @@ export const createPool = ({
       owner: spec.owner ?? null,
       network: JSON.stringify(policy),
       runtime: driver.capabilities.runtime,
+      handle: null,
       ttlMinutes: spec.ttlMinutes ?? limits.defaultTtlMinutes,
       createdAt: at,
       lastActiveAt: at,
@@ -306,21 +310,26 @@ export const createPool = ({
         headers: { 'retry-after': '5' },
       })
     }
-    live.set(row.id, guest)
-    const path = consolePath(row.id)
+    track(row.id, guest)
+    await repo.update(row.id, { status: 'running', handle: guest.handle ?? null })
+    await emit('machine.running', row.id)
+    return { ...row, status: 'running', handle: guest.handle ?? null }
+  }
+
+  /** A running guest becomes the machine's: its console is kept, and an end it didn't ask for is told. */
+  const track = (id: string, guest: Guest) => {
+    live.set(id, guest)
+    const path = consolePath(id)
     const file = path ? nodeLogFile(path) : undefined
     const consoleLog = createLog({ ringBytes: 256 * 1024, file, fileCapBytes: 10 * 1024 * 1024 })
-    consoles.set(row.id, { log: consoleLog, close: () => file?.close() })
+    consoles.set(id, { log: consoleLog, close: () => file?.close() })
     guest.onOutput((bytes) => {
       if (!consoleLog.ended) consoleLog.append(bytes)
     })
     void guest.exited.then(({ kind, reason }) => {
-      if (live.get(row.id) !== guest || stopping.has(row.id)) return
-      void ended(row.id, 'lost', 'crashed', `the machine ended on its own (${kind}${reason ? `: ${reason}` : ''})`)
+      if (live.get(id) !== guest || stopping.has(id)) return
+      void ended(id, 'lost', 'crashed', `the machine ended on its own (${kind}${reason ? `: ${reason}` : ''})`)
     })
-    await repo.update(row.id, { status: 'running' })
-    await emit('machine.running', row.id)
-    return { ...row, status: 'running' }
   }
 
   /**
@@ -448,11 +457,38 @@ export const createPool = ({
   reaper.unref()
 
   /** What a crash or restart left marked live: its guests died with the old process. */
+  /**
+   * After a restart: each machine still marked live is adopted again where its driver can (a container outlives the
+   * API), or marked lost. Then each driver ends what nobody adopted. Its commands that were running are lost either
+   * way: their output went with the old process.
+   */
   const recover = async () => {
+    const adopted = new Map<Driver, string[]>(drivers.map((driver) => [driver, []]))
     for (const row of await repo.live()) {
       owners.set(row.id, row.owner)
-      await ended(row.id, 'lost', 'server_restart', 'the server restarted')
+      const driver = byRuntime.get(row.runtime)
+      const policy = JSON.parse(row.network) as NetworkPolicy
+      const guest =
+        driver?.adopt && row.handle && row.status === 'running'
+          ? await driver
+              .adopt(row.handle, { network: policy, onDenied: network.attach(row.id, policy, row.owner) })
+              .catch(() => undefined)
+          : undefined
+      if (!guest) {
+        await ended(row.id, 'lost', 'server_restart', 'the server restarted')
+        continue
+      }
+      track(row.id, guest)
+      adopted.get(driver!)!.push(row.handle!)
+      await repo.update(row.id, { lastActiveAt: now() })
+      await emit('machine.adopted', row.id, { runtime: row.runtime })
     }
+    for (const driver of drivers)
+      void driver
+        .sweep?.(adopted.get(driver)!)
+        .catch((error: Error) =>
+          console.error(`${driver.name} could not clear what an earlier run left: ${error.message}`),
+        )
   }
 
   const pool = {
@@ -506,9 +542,14 @@ export const createPool = ({
     runtimes: () => [...byRuntime.keys()],
     events,
     network,
-    stopAll: async (reason: string) => {
+    /**
+     * Stops every machine, or with `keepAdoptable` leaves running the ones whose driver adopts them after a restart
+     * (they stay marked running, and the next start takes them back).
+     */
+    stopAll: async (reason: string, { keepAdoptable = false } = {}) => {
       clearInterval(reaper)
-      await Promise.all([...live.keys()].map((id) => stop(id, 'server_shutdown', reason)))
+      const stays = async (id: string) => keepAdoptable && Boolean(driverOf((await repo.get(id))!.runtime).adopt)
+      await Promise.all([...live.keys()].map(async (id) => (await stays(id)) || stop(id, 'server_shutdown', reason)))
       await Promise.all(drivers.map((driver) => driver.stop()))
     },
   }

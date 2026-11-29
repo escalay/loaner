@@ -47,6 +47,8 @@ export interface Guest {
   readonly exited: Promise<{ kind: string; reason?: string }>
   /** Everything the machine's console prints: the boot, kernel messages, the console's shell. */
   onOutput(listener: (bytes: Uint8Array) => void): unknown
+  /** What `Driver.adopt` finds this guest by after the API restarts (drivers whose guests outlive the API process). */
+  readonly handle?: string
   /** New network rules for a running guest, from its next connection. Absent where the driver can't change them live. */
   setNetwork?(policy: NetworkPolicy): void | Promise<void>
   stop(): void
@@ -107,6 +109,13 @@ export interface Driver {
   boot(spec: BootSpec): Promise<Guest>
   /** The running machine as bytes another `boot` can resume, any number of times (absent: no snapshots or forks). */
   save?(guest: Guest): Promise<Uint8Array>
+  /**
+   * A guest still running from before the API restarted, found by its `handle`, with its network as it was: or
+   * nothing, when it is gone. Drivers whose guests live in the API process (unkernel) have no `adopt`.
+   */
+  adopt?(handle: string, spec: Pick<BootSpec, 'network' | 'onDenied'>): Promise<Guest | undefined>
+  /** Ends what an earlier run of the API left that nobody adopted (every guest but `keep`'s handles). */
+  sweep?(keep: string[]): Promise<void>
   /** Gets ready for the first machine ahead of time (docker: builds its images, starts its gateway). */
   prepare?(): Promise<void>
   /** Lets go of what `save` kept, once nothing will boot from those bytes again (docker: its committed image). */

@@ -42,6 +42,8 @@ export const machines = sqliteTable('machines', {
   network: text('network').notNull().default('{"mode":"open","allow":[],"deny":[]}'),
   /** What runs it (`drivers/`): every machine so far is `wasm`. */
   runtime: text('runtime', { enum: RUNTIMES }).notNull().default('wasm'),
+  /** How its driver finds it again after a restart (a container's id), for drivers that can. */
+  handle: text('handle'),
 })
 
 export const MACHINES_MIGRATIONS = [
@@ -53,6 +55,7 @@ export const MACHINES_MIGRATIONS = [
   'alter table machines add column owner text; create index if not exists machines_by_owner on machines (owner, status)',
   `alter table machines add column network text not null default '{"mode":"open","allow":[],"deny":[]}'`,
   "alter table machines add column runtime text not null default 'wasm'",
+  'alter table machines add column handle text',
 ] as const
 
 export type MachineRow = typeof machines.$inferSelect

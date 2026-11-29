@@ -56,56 +56,88 @@ export const dockerDriver = ({
   const guestLabel = `${namespace}.guest`
   const listeners = new Map<string, (flow: RefusedFlow) => void>()
   const containers = new WeakMap<Guest, Docker.Container>()
+  /** Every guest this driver made or adopted: a sweep never touches them, whenever it runs. */
+  const ours = new Set<string>()
+  /** A sweep under way: a boot waits for it, so the sweep can't take a policy written after it looked. */
+  let sweeping: Promise<void> = Promise.resolve()
   let stopped = false
   let pruning: NodeJS.Timeout | undefined
 
-  /** Writes a machine's policy where the gateway reads it; the gateway opens or closes its socket to match. */
-  const writePolicy = async (gateway: Gateway, id: string, policy: NetworkPolicy | null) => {
-    const script = policy
-      ? 'mkdir -p /sockets/"$0" && cat > /policies/"$0".json.tmp && mv /policies/"$0".json.tmp /policies/"$0".json'
-      : 'rm -f /policies/"$0".json'
+  /** Runs a shell command in the gateway (with `input` on its stdin) and waits for it to end. */
+  const inGateway = async (gateway: Gateway, args: string[], input?: string) => {
     const exec = await gateway.container.exec({
-      Cmd: ['sh', '-c', script, id],
-      AttachStdin: Boolean(policy),
+      Cmd: ['sh', '-c', ...args],
+      AttachStdin: input !== undefined,
       AttachStdout: true,
       AttachStderr: true,
     })
-    const stream = await exec.start({ hijack: true, stdin: Boolean(policy) })
+    const stream = await exec.start({ hijack: true, stdin: input !== undefined })
     stream.resume()
-    if (policy) stream.end(JSON.stringify(policy))
+    if (input !== undefined) stream.end(input)
     await new Promise((resolve) => {
       stream.once('end', resolve)
       stream.once('close', resolve)
     })
   }
 
-  /** Follows the gateway's log for refusals, from now on, for as long as the driver runs. */
+  /** Writes a machine's policy where the gateway reads it; the gateway opens or closes its socket to match. */
+  const writePolicy = (gateway: Gateway, id: string, policy: NetworkPolicy | null) =>
+    policy
+      ? inGateway(
+          gateway,
+          [
+            'mkdir -p /sockets/"$0" && cat > /policies/"$0".json.tmp && mv /policies/"$0".json.tmp /policies/"$0".json',
+            id,
+          ],
+          JSON.stringify(policy),
+        )
+      : inGateway(gateway, ['rm -f /policies/"$0".json', id])
+
+  /**
+   * Follows the gateway's log for refusals for as long as the driver runs, picking up where it left off when the
+   * stream breaks (the gateway restarted, the engine blinked). Resolves once the first stream is attached, so no
+   * refusal of the first machine is missed.
+   */
   const followDenials = async (gateway: Gateway) => {
-    while (!stopped) {
-      try {
-        const stream = (await gateway.container.logs({
-          follow: true,
-          stdout: true,
-          stderr: false,
-          since: Math.floor(Date.now() / 1000),
-        })) as unknown as NodeJS.ReadableStream
-        const lines = new PassThrough()
-        docker.modem.demuxStream(stream, lines, new PassThrough())
-        stream.on('end', () => lines.end())
-        for await (const line of createInterface({ input: lines })) {
-          try {
-            const event = JSON.parse(line) as { denied?: string } & RefusedFlow
-            if (event.denied)
-              listeners.get(event.denied)?.({ host: event.host, port: event.port, kind: event.kind, why: event.why })
-          } catch {
-            // not one of its JSON lines
-          }
-        }
-      } catch {
-        // the gateway restarted or the engine blinked: follow it again
-      }
-      if (!stopped) await new Promise((resolve) => setTimeout(resolve, 1_000))
+    let since = Math.floor(Date.now() / 1000) - 1
+    const attach = async () => {
+      const stream = (await gateway.container.logs({
+        follow: true,
+        stdout: true,
+        stderr: false,
+        since,
+      })) as unknown as NodeJS.ReadableStream
+      const lines = new PassThrough()
+      docker.modem.demuxStream(stream, lines, new PassThrough())
+      stream.on('end', () => lines.end())
+      stream.on('error', () => lines.end())
+      return createInterface({ input: lines })
     }
+    const read = async (lines: ReturnType<typeof createInterface>) => {
+      for await (const line of lines) {
+        since = Math.floor(Date.now() / 1000) - 1
+        try {
+          const event = JSON.parse(line) as { denied?: string } & RefusedFlow
+          if (event.denied)
+            listeners.get(event.denied)?.({ host: event.host, port: event.port, kind: event.kind, why: event.why })
+        } catch {
+          // not one of its JSON lines
+        }
+      }
+    }
+    const first = await attach()
+    void (async () => {
+      let lines: ReturnType<typeof createInterface> | undefined = first
+      while (!stopped) {
+        try {
+          await read(lines ?? (await attach()))
+        } catch {
+          // followed again below
+        }
+        lines = undefined
+        if (!stopped) await new Promise((resolve) => setTimeout(resolve, 1_000))
+      }
+    })()
   }
 
   /** Each distro's image, built on first use; one that fails to build fails only its own machines. */
@@ -122,25 +154,12 @@ export const dockerDriver = ({
     return images.get(distro)!
   }
 
-  /** The gateway, and no containers left from an earlier run of this namespace (their machines are lost). */
+  /** The gateway, built and running, with its refusals followed. */
   let setup: Promise<Gateway> | undefined
   const ready = () =>
     (setup ??= (async () => {
       const gateway = await ensureGateway(docker, namespace, await ensureImage(docker, IMAGES.egress))
-      const leftovers = await docker.listContainers({ all: true, filters: { label: [guestLabel] } })
-      await Promise.all(
-        leftovers.map((one) =>
-          docker
-            .getContainer(one.Id)
-            .remove({ force: true })
-            .catch(() => undefined),
-        ),
-      )
-      await gateway.container
-        .exec({ Cmd: ['sh', '-c', 'rm -f /policies/*.json'] })
-        .then((exec) => exec.start({}))
-        .catch(() => undefined)
-      void followDenials(gateway)
+      await followDenials(gateway)
       return gateway
     })().catch((error) => {
       setup = undefined
@@ -157,6 +176,25 @@ export const dockerDriver = ({
       PRUNE_AFTER_MS,
     )
     pruning.unref()
+  }
+
+  /** A started container as a guest: its handle, its live network rules, and its policy gone with it. */
+  const guestFor = (gateway: Gateway, container: Docker.Container, id: string, networked: boolean): Guest => {
+    const forget = async () => {
+      listeners.delete(id)
+      if (networked) await writePolicy(gateway, id, null).catch(() => undefined)
+    }
+    const guest = dockerGuest(docker, container, async () => {
+      await container.remove({ force: true }).catch(() => undefined)
+      await forget()
+      pruneSoon()
+    })
+    void guest.exited.then(() => forget())
+    containers.set(guest, container)
+    return Object.assign(guest, {
+      handle: id,
+      setNetwork: (policy: NetworkPolicy) => writePolicy(gateway, id, policy),
+    })
   }
 
   return {
@@ -177,17 +215,15 @@ export const dockerDriver = ({
       const gateway = await ready()
       const saved = snapshot ? (JSON.parse(new TextDecoder().decode(snapshot)) as { image: string }) : undefined
       const image = saved?.image ?? (await imageOf(distro as Distro))
+      await sweeping.catch(() => undefined)
       const id = random()
+      ours.add(id)
       const networked = network.mode !== 'off'
       if (networked) {
         await writePolicy(gateway, id, network)
         if (onDenied) listeners.set(id, onDenied)
       }
-      const forget = async () => {
-        listeners.delete(id)
-        if (networked) await writePolicy(gateway, id, null).catch(() => undefined)
-      }
-      let container: Docker.Container
+      let container: Docker.Container | undefined
       try {
         container = await docker.createContainer({
           name: `${namespace}-${id}`,
@@ -219,30 +255,62 @@ export const dockerDriver = ({
         })
         await container.start()
       } catch (error) {
-        await forget()
+        // Nothing of it stays: the container, if one was made, and its policy
+        await container?.remove({ force: true }).catch(() => undefined)
+        listeners.delete(id)
+        if (networked) await writePolicy(gateway, id, null).catch(() => undefined)
         throw error
       }
-      const guest = dockerGuest(docker, container, async () => {
-        await container.remove({ force: true }).catch(() => undefined)
-        await forget()
-        pruneSoon()
-      })
-      void guest.exited.then(() => forget())
+      const guest = guestFor(gateway, container, id, networked)
       // Handed over once its init is done and, with a network, its relay listens: its first command finds both
       const wait = networked
         ? '[ -e /run/machine/ready ] && (exec 3<>/dev/tcp/127.0.0.1/3128) 2>/dev/null'
         : '[ -e /run/machine/ready ]'
       const waited = await guest.exec('bash', [
         '-c',
-        `for i in $(seq 400); do ${wait} && exit 0; sleep 0.025; done; exit 1`,
+        `for i in $(seq 1200); do ${wait} && exit 0; sleep 0.025; done; exit 1`,
       ])
       if (waited.exitCode !== 0) {
-        await container.remove({ force: true }).catch(() => undefined)
-        await forget()
+        guest.stop()
         throw new Error('the container started but its init never finished')
       }
-      containers.set(guest, container)
-      return Object.assign(guest, { setNetwork: (policy: NetworkPolicy) => writePolicy(gateway, id, policy) })
+      return guest
+    },
+    adopt: async (handle, { network, onDenied }) => {
+      const gateway = await ready()
+      const container = docker.getContainer(`${namespace}-${handle}`)
+      const found = await container.inspect().catch(() => undefined)
+      if (!found?.State.Running || found.Config.Labels?.[guestLabel] !== handle) return undefined
+      ours.add(handle)
+      const networked = network.mode !== 'off'
+      if (networked) {
+        await writePolicy(gateway, handle, network)
+        if (onDenied) listeners.set(handle, onDenied)
+      }
+      return guestFor(gateway, container, handle, networked)
+    },
+    sweep: async (keep) => {
+      sweeping = (async () => {
+        const gateway = await ready()
+        const kept = new Set([...keep, ...ours])
+        const leftovers = await docker.listContainers({ all: true, filters: { label: [guestLabel] } })
+        await Promise.all(
+          leftovers
+            .filter((one) => !kept.has(one.Labels[guestLabel] ?? ''))
+            .map((one) =>
+              docker
+                .getContainer(one.Id)
+                .remove({ force: true })
+                .catch(() => undefined),
+            ),
+        )
+        await inGateway(gateway, [
+          'cd /policies && for f in *.json; do case " $0 " in *" ${f%.json} "*) ;; *) rm -f "$f" ;; esac; done',
+          [...kept].join(' '),
+        ])
+        pruneSoon()
+      })()
+      await sweeping
     },
     save: async (guest) => {
       const container = containers.get(guest)
