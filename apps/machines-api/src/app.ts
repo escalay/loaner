@@ -36,7 +36,7 @@ import { join } from 'node:path'
 import { createRunner, type Runner } from './features/commands/runner.js'
 import { commandsRepo } from './features/commands/repo.js'
 import type { Driver } from './drivers/index.js'
-import { dockerDriver, dockerFrom } from './drivers/docker/driver.js'
+import { dockerDriver, enginesFrom } from './drivers/docker/driver.js'
 import { unkernelDriver } from './drivers/unkernel/driver.js'
 import { createPool, DEFAULT_LIMITS, type MachinePool } from './features/machines/pool.js'
 import { machinesRepo } from './features/machines/repo.js'
@@ -64,7 +64,10 @@ export type Env = {
   AUTH?: string
   /** What runs machines, the default first: `unkernel` (wasm, in this process) and/or `docker` (default unkernel). */
   DRIVERS?: string
-  /** The Docker engine for the docker driver: `unix:///var/run/docker.sock`, `tcp://engine:2375`, `ssh://user@box`. */
+  /**
+   * The Docker engines for the docker driver, comma-separated in a fixed order: `unix:///var/run/docker.sock`,
+   * `tcp://engine:2375`, `ssh://user@box`. New machines go to the least busy. Default: this box's.
+   */
   DOCKER_HOST?: string
   /** Prefixes everything the docker driver makes on its engine (default machines-api): one API per namespace. */
   DOCKER_NAMESPACE?: string
@@ -82,7 +85,7 @@ export const driversFrom = (env: Env): Driver[] =>
       if (name === 'unkernel') return unkernelDriver()
       if (name === 'docker')
         return dockerDriver({
-          docker: dockerFrom(env.DOCKER_HOST),
+          engines: enginesFrom(env.DOCKER_HOST),
           namespace: env.DOCKER_NAMESPACE,
           runtime: env.DOCKER_RUNTIME,
         })

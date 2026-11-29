@@ -33,8 +33,11 @@ export const machineCard = (
   const self = `${PATH}/${row.id}`
   const live = row.status === 'running' || row.status === 'booting'
   const { expiresAt } = expiryOf(row)
+  // The handle is the driver's own way back to it, not the caller's
+  const { handle, ...shown } = row
+  void handle
   return {
-    ...row,
+    ...shown,
     labels: labelsOf(row),
     network: JSON.parse(row.network) as NetworkPolicy,
     capabilities,

@@ -1,41 +1,26 @@
 /**
- * The docker driver: each machine is a container on a Docker engine (this box's, or any `DOCKER_HOST`). A machine has
- * no network device that reaches anything (`none`); a networked one gets its own socket from the egress gateway
- * (`egress/`), relayed to 127.0.0.1:3128 inside and named by every proxy setting, so all it reaches goes through its
- * policy. Snapshots and forks are `docker commit`: files, not running processes.
+ * The docker driver: machines as containers, on one Docker engine or spread over several (`DOCKER_HOST` with commas).
+ * A new machine goes to the engine running the fewest, trying the next when one fails (which then rests a while); a
+ * copy of a snapshot or a fork stays on its source's engine, where its image is. Each engine is its own `engine.ts`,
+ * with its own gateway.
  */
-import { randomBytes } from 'node:crypto'
-import { createInterface } from 'node:readline'
-import { PassThrough } from 'node:stream'
 import Docker from 'dockerode'
-import type { Driver, Guest, RefusedFlow } from '../index.js'
-import type { NetworkPolicy } from '../policy.js'
-import { dockerGuest } from './guest.js'
-import { ensureGateway, ensureImage, IMAGES, type Distro, type Gateway } from './setup.js'
+import type { Driver, Guest } from '../index.js'
+import { CAPABILITIES, DISTROS, engineDriver } from './engine.js'
 
-export const DISTROS = ['debian', 'alpine'] as const satisfies readonly Distro[]
-
-/** The proxy settings every tool reads; `NODE_USE_ENV_PROXY` makes Node's own fetch use them too. */
-const PROXY_ENV = ['http_proxy', 'https_proxy', 'HTTP_PROXY', 'HTTPS_PROXY'].map(
-  (key) => `${key}=http://127.0.0.1:3128`,
-)
-const NO_PROXY_ENV = ['no_proxy=localhost,127.0.0.1,::1', 'NO_PROXY=localhost,127.0.0.1,::1', 'NODE_USE_ENV_PROXY=1']
-const PRUNE_AFTER_MS = 30_000
+export { DISTROS }
 
 export interface DockerDriverOptions {
-  /** The engine (default: `DOCKER_HOST`'s, or the local socket). */
-  docker?: Docker
+  /** The engines, in a fixed order (a machine's handle names its engine by place; default: this box's). */
+  engines?: Docker[]
   /** Prefixes every container, volume and label this driver makes, so two APIs can share an engine. */
   namespace?: string
   /** A container runtime for machines, e.g. `runsc` (gVisor) for a stronger wall than plain namespaces. */
   runtime?: string
 }
 
-const random = () => randomBytes(8).toString('hex')
-
-/** `unix:///var/run/docker.sock`, `tcp://host:2375` or `ssh://user@host` as dockerode's options. */
-export const dockerFrom = (host: string | undefined) => {
-  if (!host) return new Docker()
+/** One engine address as dockerode's options: `unix:///var/run/docker.sock`, `tcp://host:2375`, `ssh://user@host`. */
+const engineAt = (host: string) => {
   const url = new URL(host)
   if (url.protocol === 'unix:') return new Docker({ socketPath: url.pathname })
   if (url.protocol === 'ssh:')
@@ -48,294 +33,111 @@ export const dockerFrom = (host: string | undefined) => {
   return new Docker({ protocol: 'http', host: url.hostname, port: Number(url.port || 2375) })
 }
 
-export const dockerDriver = ({
-  docker = new Docker(),
-  namespace = 'machines-api',
-  runtime,
-}: DockerDriverOptions = {}): Driver => {
-  const guestLabel = `${namespace}.guest`
-  const listeners = new Map<string, (flow: RefusedFlow) => void>()
-  const containers = new WeakMap<Guest, Docker.Container>()
-  /** Every guest this driver made or adopted: a sweep never touches them, whenever it runs. */
-  const ours = new Set<string>()
-  /** A sweep under way: a boot waits for it, so the sweep can't take a policy written after it looked. */
-  let sweeping: Promise<void> = Promise.resolve()
-  let stopped = false
-  let pruning: NodeJS.Timeout | undefined
+/** The engines `DOCKER_HOST` names, comma-separated, or this box's when it names none. */
+export const enginesFrom = (hosts: string | undefined) => {
+  const list = (hosts ?? '')
+    .split(',')
+    .map((host) => host.trim())
+    .filter(Boolean)
+  return list.length ? list.map(engineAt) : [new Docker()]
+}
 
-  /** Runs a shell command in the gateway (with `input` on its stdin) and waits for it to end. */
-  const inGateway = async (gateway: Gateway, args: string[], input?: string) => {
-    const exec = await gateway.container.exec({
-      Cmd: ['sh', '-c', ...args],
-      AttachStdin: input !== undefined,
-      AttachStdout: true,
-      AttachStderr: true,
-    })
-    const stream = await exec.start({ hijack: true, stdin: input !== undefined })
-    stream.resume()
-    if (input !== undefined) stream.end(input)
-    await new Promise((resolve) => {
-      stream.once('end', resolve)
-      stream.once('close', resolve)
-    })
+/** `2.ab12…` is engine 2's guest `ab12…`; a bare id is engine 0's (handles from before there were several). */
+const parseHandle = (handle: string) => {
+  const dot = handle.indexOf('.')
+  return dot < 0 ? { engine: 0, id: handle } : { engine: Number(handle.slice(0, dot)), id: handle.slice(dot + 1) }
+}
+
+/** How long an engine that failed a boot goes to the back of the line. */
+const REST_MS = 30_000
+
+const savedOn = (bytes: Uint8Array) => (JSON.parse(new TextDecoder().decode(bytes)) as { engine?: number }).engine ?? 0
+
+export const dockerDriver = ({ engines = [new Docker()], namespace, runtime }: DockerDriverOptions = {}): Driver => {
+  const parts = engines.map((docker) => engineDriver({ docker, namespace, runtime }))
+  const running = parts.map(() => 0)
+  /** When an engine that just failed a boot may be tried first again: until then it goes last. */
+  const restingUntil = parts.map(() => 0)
+  const engineOf = new WeakMap<Guest, number>()
+
+  /** A guest of engine `index` (already counted), uncounted when it ends, its handle naming the engine. */
+  const own = (index: number, guest: Guest) => {
+    void guest.exited.then(() => running[index]!--)
+    engineOf.set(guest, index)
+    return Object.assign(guest, { handle: `${index}.${guest.handle}` })
   }
 
-  /** Writes a machine's policy where the gateway reads it; the gateway opens or closes its socket to match. */
-  const writePolicy = (gateway: Gateway, id: string, policy: NetworkPolicy | null) =>
-    policy
-      ? inGateway(
-          gateway,
-          [
-            'mkdir -p /sockets/"$0" && cat > /policies/"$0".json.tmp && mv /policies/"$0".json.tmp /policies/"$0".json',
-            id,
-          ],
-          JSON.stringify(policy),
-        )
-      : inGateway(gateway, ['rm -f /policies/"$0".json', id])
-
-  /**
-   * Follows the gateway's log for refusals for as long as the driver runs, picking up where it left off when the
-   * stream breaks (the gateway restarted, the engine blinked). Resolves once the first stream is attached, so no
-   * refusal of the first machine is missed.
-   */
-  const followDenials = async (gateway: Gateway) => {
-    let since = Math.floor(Date.now() / 1000) - 1
-    const attach = async () => {
-      const stream = (await gateway.container.logs({
-        follow: true,
-        stdout: true,
-        stderr: false,
-        since,
-      })) as unknown as NodeJS.ReadableStream
-      const lines = new PassThrough()
-      docker.modem.demuxStream(stream, lines, new PassThrough())
-      stream.on('end', () => lines.end())
-      stream.on('error', () => lines.end())
-      return createInterface({ input: lines })
-    }
-    const read = async (lines: ReturnType<typeof createInterface>) => {
-      for await (const line of lines) {
-        since = Math.floor(Date.now() / 1000) - 1
-        try {
-          const event = JSON.parse(line) as { denied?: string } & RefusedFlow
-          if (event.denied)
-            listeners.get(event.denied)?.({ host: event.host, port: event.port, kind: event.kind, why: event.why })
-        } catch {
-          // not one of its JSON lines
-        }
-      }
-    }
-    const first = await attach()
-    void (async () => {
-      let lines: ReturnType<typeof createInterface> | undefined = first
-      while (!stopped) {
-        try {
-          await read(lines ?? (await attach()))
-        } catch {
-          // followed again below
-        }
-        lines = undefined
-        if (!stopped) await new Promise((resolve) => setTimeout(resolve, 1_000))
-      }
-    })()
-  }
-
-  /** Each distro's image, built on first use; one that fails to build fails only its own machines. */
-  const images = new Map<Distro, Promise<string>>()
-  const imageOf = (distro: Distro) => {
-    if (!images.has(distro))
-      images.set(
-        distro,
-        ensureImage(docker, IMAGES[distro]).catch((error: Error) => {
-          images.delete(distro)
-          throw error
-        }),
-      )
-    return images.get(distro)!
-  }
-
-  /** The gateway, built and running, with its refusals followed. */
-  let setup: Promise<Gateway> | undefined
-  const ready = () =>
-    (setup ??= (async () => {
-      const gateway = await ensureGateway(docker, namespace, await ensureImage(docker, IMAGES.egress))
-      await followDenials(gateway)
-      return gateway
-    })().catch((error) => {
-      setup = undefined
+  /** Boots on engine `index`, counted from the moment it is picked, so machines made at once spread out. */
+  const bootOn = async (index: number, spec: Parameters<Driver['boot']>[0]) => {
+    running[index]!++
+    try {
+      return own(index, await partOf(index).boot(spec))
+    } catch (error) {
+      running[index]!--
+      restingUntil[index] = Date.now() + REST_MS
       throw error
-    }))
-
-  const pruneSoon = () => {
-    clearTimeout(pruning)
-    pruning = setTimeout(
-      () =>
-        void docker
-          .pruneImages({ filters: { dangling: ['true'], label: [`${namespace}.snapshot`] } })
-          .catch(() => undefined),
-      PRUNE_AFTER_MS,
-    )
-    pruning.unref()
+    }
   }
 
-  /** A started container as a guest: its handle, its live network rules, and its policy gone with it. */
-  const guestFor = (gateway: Gateway, container: Docker.Container, id: string, networked: boolean): Guest => {
-    const forget = async () => {
-      listeners.delete(id)
-      if (networked) await writePolicy(gateway, id, null).catch(() => undefined)
-    }
-    const guest = dockerGuest(docker, container, async () => {
-      await container.remove({ force: true }).catch(() => undefined)
-      await forget()
-      pruneSoon()
-    })
-    void guest.exited.then(() => forget())
-    containers.set(guest, container)
-    return Object.assign(guest, {
-      handle: id,
-      setNetwork: (policy: NetworkPolicy) => writePolicy(gateway, id, policy),
-    })
+  const partOf = (index: number) => {
+    const part = parts[index]
+    if (!part) throw new Error(`no docker engine ${index}: DOCKER_HOST names ${parts.length}`)
+    return part
   }
 
   return {
     name: 'docker',
-    capabilities: {
-      runtime: 'container',
-      fork: 'files',
-      snapshots: 'files',
-      liveNetwork: true,
-      console: false,
-      egress: 'proxy',
-    },
+    capabilities: CAPABILITIES,
     distros: DISTROS,
     prepare: async () => {
-      await Promise.all([ready(), ...DISTROS.map((distro) => imageOf(distro))])
+      const results = await Promise.allSettled(parts.map((part) => part.prepare!()))
+      const failed = results.flatMap((result, index) =>
+        result.status === 'rejected' ? [`engine ${index}: ${(result.reason as Error).message}`] : [],
+      )
+      if (failed.length === parts.length) throw new Error(failed.join('; '))
+      for (const line of failed) console.error(`docker ${line}`)
     },
-    boot: async ({ distro, memoryMiB, cpus, snapshot, network, onDenied }) => {
-      const gateway = await ready()
-      const saved = snapshot ? (JSON.parse(new TextDecoder().decode(snapshot)) as { image: string }) : undefined
-      const image = saved?.image ?? (await imageOf(distro as Distro))
-      await sweeping.catch(() => undefined)
-      const id = random()
-      ours.add(id)
-      const networked = network.mode !== 'off'
-      if (networked) {
-        await writePolicy(gateway, id, network)
-        if (onDenied) listeners.set(id, onDenied)
+    boot: async (spec) => {
+      if (spec.snapshot) {
+        return bootOn(savedOn(spec.snapshot), spec)
       }
-      let container: Docker.Container | undefined
-      try {
-        container = await docker.createContainer({
-          name: `${namespace}-${id}`,
-          Image: image,
-          Hostname: 'machine',
-          Labels: { [guestLabel]: id },
-          Env: networked ? [...PROXY_ENV, ...NO_PROXY_ENV] : [],
-          HostConfig: {
-            NetworkMode: 'none',
-            Memory: memoryMiB * 1024 * 1024,
-            NanoCpus: cpus * 1e9,
-            PidsLimit: 4096,
-            // Lets root inside see every process's sockets (list_ports) and lets strace and gdb work
-            CapAdd: ['SYS_PTRACE'],
-            Init: false,
-            ...(runtime ? { Runtime: runtime } : {}),
-            Mounts: networked
-              ? [
-                  {
-                    Type: 'volume',
-                    Source: gateway.socketsVolume,
-                    Target: '/run/egress',
-                    ReadOnly: true,
-                    VolumeOptions: { Subpath: id } as never,
-                  },
-                ]
-              : [],
-          },
-        })
-        await container.start()
-      } catch (error) {
-        // Nothing of it stays: the container, if one was made, and its policy
-        await container?.remove({ force: true }).catch(() => undefined)
-        listeners.delete(id)
-        if (networked) await writePolicy(gateway, id, null).catch(() => undefined)
-        throw error
-      }
-      const guest = guestFor(gateway, container, id, networked)
-      // Handed over once its init is done and, with a network, its relay listens: its first command finds both
-      const wait = networked
-        ? '[ -e /run/machine/ready ] && (exec 3<>/dev/tcp/127.0.0.1/3128) 2>/dev/null'
-        : '[ -e /run/machine/ready ]'
-      const waited = await guest.exec('bash', [
-        '-c',
-        `for i in $(seq 1200); do ${wait} && exit 0; sleep 0.025; done; exit 1`,
-      ])
-      if (waited.exitCode !== 0) {
-        guest.stop()
-        throw new Error('the container started but its init never finished')
-      }
-      return guest
+      // The least busy first; an engine that fails (down, full) gives the machine to the next
+      const resting = (index: number) => (restingUntil[index]! > Date.now() ? 1 : 0)
+      const order = parts
+        .map((_, index) => index)
+        .sort((a, b) => resting(a) - resting(b) || running[a]! - running[b]! || a - b)
+      let last: unknown
+      for (const index of order)
+        try {
+          return await bootOn(index, spec)
+        } catch (error) {
+          last = error
+        }
+      throw last
     },
-    adopt: async (handle, { network, onDenied }) => {
-      const gateway = await ready()
-      const container = docker.getContainer(`${namespace}-${handle}`)
-      const found = await container.inspect().catch(() => undefined)
-      if (!found?.State.Running || found.Config.Labels?.[guestLabel] !== handle) return undefined
-      ours.add(handle)
-      const networked = network.mode !== 'off'
-      if (networked) {
-        await writePolicy(gateway, handle, network)
-        if (onDenied) listeners.set(handle, onDenied)
-      }
-      return guestFor(gateway, container, handle, networked)
+    adopt: async (handle, spec) => {
+      const { engine, id } = parseHandle(handle)
+      const guest = await parts[engine]?.adopt!(id, spec)
+      if (!guest) return undefined
+      running[engine]!++
+      return own(engine, guest)
     },
     sweep: async (keep) => {
-      sweeping = (async () => {
-        const gateway = await ready()
-        const kept = new Set([...keep, ...ours])
-        const leftovers = await docker.listContainers({ all: true, filters: { label: [guestLabel] } })
-        await Promise.all(
-          leftovers
-            .filter((one) => !kept.has(one.Labels[guestLabel] ?? ''))
-            .map((one) =>
-              docker
-                .getContainer(one.Id)
-                .remove({ force: true })
-                .catch(() => undefined),
-            ),
-        )
-        await inGateway(gateway, [
-          'cd /policies && for f in *.json; do case " $0 " in *" ${f%.json} "*) ;; *) rm -f "$f" ;; esac; done',
-          [...kept].join(' '),
-        ])
-        pruneSoon()
-      })()
-      await sweeping
+      // An engine that can't be reached now is swept on a later start
+      await Promise.allSettled(
+        parts.map((part, index) =>
+          part.sweep!(keep.map(parseHandle).flatMap((handle) => (handle.engine === index ? [handle.id] : []))),
+        ),
+      )
     },
     save: async (guest) => {
-      const container = containers.get(guest)
-      if (!container) throw new Error('not a machine this driver made')
-      const tag = random()
-      const result = (await container.commit({
-        repo: `${namespace}-snapshot`,
-        tag,
-        pause: true,
-        changes: `LABEL ${namespace}.snapshot=1`,
-      })) as { Id: string }
-      return new TextEncoder().encode(JSON.stringify({ image: `${namespace}-snapshot:${tag}`, id: result.Id }))
+      const index = engineOf.get(guest) ?? 0
+      const saved = JSON.parse(new TextDecoder().decode(await partOf(index).save!(guest))) as object
+      return new TextEncoder().encode(JSON.stringify({ ...saved, engine: index }))
     },
-    discard: async (bytes) => {
-      const { image } = JSON.parse(new TextDecoder().decode(bytes)) as { image: string }
-      // Untagged now; its layers go once no machine runs from it
-      await docker
-        .getImage(image)
-        .remove({ force: true })
-        .catch(() => undefined)
-      pruneSoon()
-    },
+    discard: async (bytes) => partOf(savedOn(bytes)).discard!(bytes),
     stop: async () => {
-      stopped = true
-      clearTimeout(pruning)
+      await Promise.all(parts.map((part) => part.stop()))
     },
   }
 }
