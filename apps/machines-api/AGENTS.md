@@ -65,6 +65,25 @@ first feature in `src/features/index.ts`.
   repositories only. None is a required check. Findings are under Security › Code scanning; fix a CodeQL alert like a
   failing test. `scorecard.yml` publishes its results, so keep its job to the steps it has: no `run` steps or env.
 
+## Layers
+
+Three layers. Features build on the kit and run on the drivers; a driver imports neither (`test/architecture.test.ts`
+fails on a wrong import):
+
+| Layer | Folder | What it is |
+|---|---|---|
+| The standard | `src/kit/` | the house API kit: problems, HAL, pages, MCP, events, webhooks, keys |
+| The product | `src/features/` | machines, commands, files, ports, network rules, access: everything a caller sees |
+| The compute | `src/drivers/` | what runs a machine. Features see only `drivers/index.ts` (`Driver`, `Guest`, `Capabilities`) and `drivers/policy.ts` (the network policy). Only `app.ts` names a driver |
+
+A new driver (a container or a VM):
+1. Make a folder `src/drivers/<name>/` with a `driver.ts` exporting a `Driver`. It enforces `BootSpec.network` its
+   own way, calls `onDenied` for each refusal, and states its `capabilities` honestly.
+2. Add `<name>.test.ts` with `describeDriver('<name>', makeDriver)` (`drivers/contract.ts`), and make it pass. Cases
+   the capabilities rule out are skipped.
+3. Add it to `drivers` in `app.ts`. The first one listed takes new machines; a snapshot boots only on its own
+   runtime.
+
 ## Layout
 
 | Path | What |
@@ -72,6 +91,7 @@ first feature in `src/features/index.ts`.
 | `src/server.ts` | Node: env → `openDb` → `createApp` → listen |
 | `src/guide.gen.ts` | `guide/` as a module (`pnpm guide`), served the same on both runtimes; a test fails when it is older than `guide/` |
 | `src/app.ts` | the wiring only: auth and OAuth, every feature, the guide, MCP |
+| `src/drivers/` | the compute seam: `index.ts` (types), `policy.ts`, `contract.ts` (the suite every driver passes), one folder per driver (`unkernel/`: the wasm kernel and its Wisp server) |
 | `src/features/index.ts` | `FEATURES`, the one list of features, and the `Feature` shape |
 | `src/features/<name>/` | one feature: `schema.ts` (tables + migration steps) · `repo.ts` (the only queries) · `routes.ts` (OpenAPI contracts) · `handlers.ts` (request → repo → HAL) · `tools.ts` (MCP tools) · `index.ts` (register, tools, sample tool arguments) · `<name>.test.ts` |
 | `src/kit/` | the copied kit, owned by this app; `kit.json` records its version, and each part's `README.md` says what it is for and its rules (start with `core`, `db`, `mcp`, `testing`). A newer kit: `npx @escalay/kit upgrading` prints what changed for these parts since `kit.json`'s version and what to do; then `diff --patch`, then `update`, then the `doctor --keep <files>` it ends with for the edits you keep |

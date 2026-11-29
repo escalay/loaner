@@ -26,7 +26,7 @@ never by printing the value. Without it, the chat's own picker asks for a provid
 | `packages/machine` | `Machine`: run, readFile, writeFile, listDir, on(event). `desktopMachine` types into a visible tab via `window.KW`; `sdkMachine` wraps any kernel handle with no UI. `machine-contract.ts` is the suite every adapter passes |
 | `packages/agent` | `machineTools(machine)` (zod, defined once, `readOnly` hints), `systemPrompt`, `toPiTools` for agentak, `publishWebMcp` for `document.modelContext` |
 | `packages/agent-ui` | `AgentWindow`: agentak's `ChatPanel` + Pi session over any `Machine` |
-| `apps/machines-api` | api-kit app (Node): machines (labels, names, fork, keep-alive, network rules), commands and scripts (201/202, `?wait=25`, output by offset / SSE / Range, `errorLines`), files (edit, search, batch, tar), ports (wait, list), snapshots, `monitor`, install recipes (`apps`, `pnpm recipes` regenerates `catalog.gen.ts`), an event feed and webhooks, made keys with a policy (`access`), over REST and `/mcp`. Its own `AGENTS.md` covers the kit. The event feed and webhooks are the kit's `events` and `webhooks` parts (`src/kit/`), offered from here |
+| `apps/machines-api` | api-kit app (Node): machines (labels, names, fork, keep-alive, network rules), commands and scripts (201/202, `?wait=25`, output by offset / SSE / Range, `errorLines`), files (edit, search, batch, tar), ports (wait, list), snapshots, `monitor`, install recipes (`apps`, `pnpm recipes` regenerates `catalog.gen.ts`), an event feed and webhooks, made keys with a policy (`access`), over REST and `/mcp`. Its own `AGENTS.md` covers the kit and its layers: `src/kit/`, `src/features/`, and `src/drivers/` (what runs a machine: unkernel today, `runtime: "wasm"`). The event feed and webhooks are the kit's `events` and `webhooks` parts (`src/kit/`), offered from here |
 | `vendor/unkernel` | git subtree of pithings/unkernel. Our additions: `web/src/agent/`, `web/src/apps/agents/agent.ts` |
 | `vendor/agentak` | git subtree of pithings/agentak (the npm package is an empty placeholder). Rebuild after edits: `pnpm -C vendor/agentak build` |
 
@@ -55,7 +55,7 @@ never by printing the value. Without it, the chat's own picker asks for a provid
   without it nothing is published and nothing fails. Calls through WebMCP type into the same agent tab.
 - The Machines API keeps machines in its own process: a restart ends them, and their commands read `lost` with the
   reason.
-- Machine networking goes through a Wisp server inside the API (`features/network/wisp.ts`, 127.0.0.1, one token per
+- Machine networking goes through a Wisp server inside the API (`src/drivers/unkernel/wisp.ts`, 127.0.0.1, one token per
   machine), which applies each machine's policy. Inside the guest a refused connection is only a reset, so refusals
   surface on the command (`networkDenials`), `GET …/network` and the `network.denied` event. A snapshot keeps whether
   the machine had a network device; its copies must match. Wisp v1 has no half-close: the guest's FIN is never forwarded, so a remote that
