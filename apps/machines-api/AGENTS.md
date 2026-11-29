@@ -1,0 +1,95 @@
+# Machines API
+
+An agent-ready HTTP API built on [api-kit](https://github.com/escalay/api-kit) (the standard: its
+`docs/STANDARD.md`). Every route is documented OpenAPI, every answer HAL, every error problem+json, and every route
+an MCP tool.
+
+## Commands
+
+`pnpm install` · `pnpm test` · `pnpm typecheck` · `pnpm lint` (oxlint) · `pnpm format` (oxfmt) · `pnpm guide` (after editing `guide/`) · `npx @escalay/kit brand` (after editing `brand/`; needs `pnpm add -D @resvg/resvg-js`; text in the OG card and the monogram takes this machine's sans-serif font)
+
+- `pnpm dev`: the API on Node at http://localhost:4400 (`/docs`, `/llms.txt`, `/mcp`)
+- `npx skills add escalay/api-kit -y` (`-y`, or the installer stops to ask): the kit's skills for your coding agent: `api-kit-build` (parts, who may see what, a newer kit), `api-kit-feature` (a feature, its switch), `api-kit-review` (is it ready for agents), `api-kit-cli` (the command line, every `kit` command), `api-kit-skills` (this product's own skills). It skips `api-kit-part` (for the kit's own repository) and `npm-release` (for a repository that publishes to npm: `npx skills add escalay/api-kit --skill npm-release -y` adds it)
+
+A new feature: `npx @escalay/kit feature <plural-name> --fields "name:string minutes:int tags:string[] notes:text?"`
+(its own fields in every file, `status:enum(to-read|done)` for fixed values; `kit feature --help` lists the types, `--singular`, `--no-remove` and `--under <parent>` for one inside another), then fill in what is its own. Removing one (the
+`notes` sample): `npx @escalay/kit feature --remove notes` (its folder, its lines in `src/features/index.ts` and
+`catalog.ts`), then on Workers `pnpm migrations` (it removes the feature's files). A PATCH schema never takes `.default()`: it would overwrite what a PATCH leaves out.
+
+## Try it
+
+Every route but discovery wants a key. `npx @escalay/kit key` prints one and its `API_KEYS=` line (the app keeps only
+the hash). Keep both from one run: each run makes a new pair, and a key with another run's line is a 401.
+
+- Node: `API_KEYS=dev:<hash> pnpm dev`, at http://localhost:4400
+
+Start it with `pnpm dev`, never `tsx src/server.ts` alone, which reads no `.env`. Stop it with Ctrl-C, or `kill -- -<its process group>`: `tsx watch` runs the server as a child, which killing the watcher's pid alone leaves listening.
+
+Each setting, `OAUTH_SIGNING_KEY` (without it OAuth is off, and the app says so) and a wired part's own (`kit add … --wire`), is listed with how to make its value in:
+
+- `.env.example`, which `pnpm dev` reads as `.env`
+
+`npx @escalay/kit env --write` makes those files, a value for each and a key it prints once (in place of `kit key`),
+then start the app as above. It never overwrites one: `kit env` prints the lines instead.
+
+```bash
+KEY=dev_…   # the key it printed
+BASE=http://localhost:4400
+curl -H "authorization: Bearer $KEY" "$BASE/api/features"
+# MCP is stateless (no initialize, no session): the protocol version and the method go in headers and in the body's _meta
+curl "$BASE/mcp" -H "authorization: Bearer $KEY" -H 'content-type: application/json' \
+  -H 'accept: application/json, text/event-stream' -H 'mcp-protocol-version: 2026-07-28' -H 'mcp-method: tools/call' -H 'mcp-name: list_features' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"list_features","arguments":{},"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{}}}}'
+```
+
+`tools/list` takes the same headers with `mcp-method: tools/list` and no `mcp-name`. `kit feature` and `feature --remove` keep these calls on the
+first feature in `src/features/index.ts`.
+
+## How changes ship
+
+- `pnpm gate` is everything CI runs: `pnpm check` (types, lint, format) and `pnpm test`.
+  `git push` runs it first (`.githooks/pre-push`; `--no-verify` skips it once). When it fails: `pnpm format`,
+  `pnpm migrations` (Workers), then the error it names.
+- A change goes in through a pull request whose title is a Conventional Commit (`feat: add notes`,
+  `fix(notes): keep the order`): CI checks it, and the pull request is squash-merged, so the title is the commit on
+  `main`. Merge only when every check is green. `npx @escalay/kit repo apply` sets the repository up that way once
+  it is on GitHub (merges, auto-merge, a read-only Actions token, security alerts, the rules for `main`), and
+  `kit repo check` reports what drifted.
+- Dependabot opens one grouped pull request a month per ecosystem, for versions out at least a week, and security
+  fixes at once. Merge it when green; a red one found a real break, so fix it there and never merge it red.
+- CI's actions are pinned to commit SHAs with the version in a comment; Dependabot moves them. A new action is pinned
+  the same way, and the `workflows / lint` check (actionlint, zizmor) must stay green. `workflows`, `secrets` and
+  `title` call escalay/.github's shared workflows, pinned the same way.
+- Once the repository is public, CodeQL (`codeql.yml`), OpenSSF Scorecard (`scorecard.yml`) and CI's `dependencies`
+  job (dependency review) run too; while it is private they are skipped, since GitHub's free plan offers them on public
+  repositories only. None is a required check. Findings are under Security › Code scanning; fix a CodeQL alert like a
+  failing test. `scorecard.yml` publishes its results, so keep its job to the steps it has: no `run` steps or env.
+
+## Layout
+
+| Path | What |
+|---|---|
+| `src/server.ts` | Node: env → `openDb` → `createApp` → listen |
+| `src/guide.gen.ts` | `guide/` as a module (`pnpm guide`), served the same on both runtimes; a test fails when it is older than `guide/` |
+| `src/app.ts` | the wiring only: auth and OAuth, every feature, the guide, MCP |
+| `src/features/index.ts` | `FEATURES`, the one list of features, and the `Feature` shape |
+| `src/features/<name>/` | one feature: `schema.ts` (tables + migration steps) · `repo.ts` (the only queries) · `routes.ts` (OpenAPI contracts) · `handlers.ts` (request → repo → HAL) · `tools.ts` (MCP tools) · `index.ts` (register, tools, sample tool arguments) · `<name>.test.ts` |
+| `src/kit/` | the copied kit, owned by this app; `kit.json` records its version, and each part's `README.md` says what it is for and its rules (start with `core`, `db`, `mcp`, `testing`). A newer kit: `npx @escalay/kit upgrading` prints what changed for these parts since `kit.json`'s version and what to do; then `diff --patch`, then `update`, then the `doctor --keep <files>` it ends with for the edits you keep |
+| `guide/` | the agent guide: templates whose `{{api.endpoints}}` and `{{mcp.tools}}` are generated from the code |
+| `brand/` | the brand: `brand.ts` (name, title, a description of at most 100 characters, the accent) and `icon.svg` (add `icon-dark.svg` for dark backgrounds); MCP, the Server Card, the docs, the A2A card, the guide's `{{brand.*}}` and the favicon all read it |
+| `src/brand.gen.ts` | `brand/` rendered (`npx @escalay/kit brand`): the favicon, PNG icons and OG card as base64, committed so nothing renders at runtime; the SVG alone until the first render. `npx @escalay/kit doctor` says when it is stale |
+| `guide/skills/machines-api/` | the skill this product ships to the agents that use it: `SKILL.md` routes, `references/<job>.md` is one playbook per job. Served at `/skills/*`, offered over MCP as skills and prompts, and installed with `npx skills add <this deployment's address> -y` or from the repository |
+| `.agents/skills/` | skills for developing this repository (`.claude/skills` links here). Never served, and marked `metadata.internal: true` so installing from the repository does not offer them |
+| `skills.sh.json` | tells `npx skills add <this repository> -y` that the product's skill is in `guide/skills/` |
+| `test/api.test.ts` | every route linted, every MCP tool run (`toolsRun`), every guide placeholder filled and every route the guide names real (`guideRoutes`) |
+| `container/entrypoint.sh` | the env allowlist: the API sees only the variables it reads (`test/env.test.ts` keeps it equal to `Env`) |
+
+## Rules
+
+- Only a feature's `repo.ts` queries the database; handlers call the repo. That keeps a move off SQLite to one file
+  per feature (`openDb` takes any Drizzle SQLite database: Turso via `drizzle-orm/libsql`, D1 via `drizzle(env.DB)`).
+- A migration step never changes once it has run anywhere; a change is a new step at the end of the list.
+- A new env var the API reads goes into `Env` in `src/app.ts` and `container/entrypoint.sh` (`${NAME:+NAME="$NAME"}`): `test/env.test.ts` and `kit doctor` fail until both have it. Locally it goes in `.env` (`.env.example` lists it).
+- `src/kit/` and generated files are left out of `pnpm lint` and `pnpm format`: the kit's copy must stay as the kit wrote it for `doctor` and `update`. What `init` and `feature` write is in the kit's long-line style, so run `pnpm format` after either.
+- The starter's text is the product's to replace: the product skill's description, `brand/brand.ts`'s description, and each feature's in `src/features/catalog.ts`. `npx @escalay/kit doctor` fails while any is left.
+- A product skill holds no `{{placeholder}}`: the copy in the repository is the copy people install. Run `pnpm guide` after editing one. The kit's `api-kit-skills` skill (`npx skills add escalay/api-kit -y`) is how to write them: from a test of what agents get wrong, never from the route list.

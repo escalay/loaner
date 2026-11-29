@@ -1,0 +1,11 @@
+# {{brand.title}}
+
+> {{brand.description}} Send `Authorization: Bearer <key>` on every call; MCP clients connect to `/mcp`.
+
+## Endpoints
+
+{{api.endpoints}}
+
+## MCP tools
+
+{{mcp.tools}}

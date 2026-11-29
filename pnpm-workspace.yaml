@@ -1,9 +1,13 @@
 packages:
   - packages/*
+  - apps/*
   - vendor/unkernel
   - vendor/unkernel/web
   - vendor/agentak
 allowBuilds:
+  esbuild: false
+  workerd: false
+  sharp: false
   "@google/genai": false
   protobufjs: false
 minimumReleaseAgeExclude:
