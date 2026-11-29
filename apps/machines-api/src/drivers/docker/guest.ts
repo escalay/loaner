@@ -250,7 +250,13 @@ export const dockerGuest = (docker: Docker, container: Docker.Container, onStop:
     fetch,
     connect: async (port) => {
       const socket = await tunnel(port)
-      return { close: async () => void socket.destroy() }
+      // An end first, which the program inside reads as the connection closing; then the stream itself goes
+      return {
+        close: async () => {
+          socket.end()
+          setTimeout(() => socket.destroy(), 1_000).unref()
+        },
+      }
     },
     exited: container.wait().then(
       (result: { StatusCode?: number }) => ({
