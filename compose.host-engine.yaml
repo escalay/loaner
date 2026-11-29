@@ -1,0 +1,8 @@
+# Runs machines on this box's own Docker engine instead of the bundled one:
+#   docker compose -f compose.yaml -f compose.host-engine.yaml up -d api --no-deps
+services:
+  api:
+    environment:
+      DOCKER_HOST: unix:///var/run/docker.sock
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock

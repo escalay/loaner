@@ -1,0 +1,54 @@
+# The Machines API with its own Docker engine: `docker compose up -d`, then http://localhost:4400 (/llms.txt, /mcp).
+# Machines run as containers inside the `engine` service (Docker in Docker), so they never touch this box's Docker;
+# `wasm` machines (unkernel) run inside the API itself. Everything it keeps lives in the two volumes.
+#
+# Another engine instead of the bundled one (a bigger box, a fleet member): set DOCKER_HOST, e.g.
+#   DOCKER_HOST=tcp://10.0.0.5:2375 docker compose up -d api --no-deps
+# This box's own engine: docker compose -f compose.yaml -f compose.host-engine.yaml up -d api --no-deps
+name: machines
+
+services:
+  engine:
+    image: docker:29-dind
+    privileged: true
+    environment:
+      # Plain TCP on the stack's own network only: it is never published to the host
+      DOCKER_TLS_CERTDIR: ""
+    command: ["--host=tcp://0.0.0.0:2375", "--host=unix:///var/run/docker.sock"]
+    volumes:
+      - engine:/var/lib/docker
+    healthcheck:
+      test: ["CMD", "docker", "info"]
+      interval: 3s
+      timeout: 5s
+      retries: 40
+    restart: unless-stopped
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/machines-api/Dockerfile
+    image: machines-api:latest
+    environment:
+      DRIVERS: ${DRIVERS:-docker,unkernel}
+      DOCKER_HOST: ${DOCKER_HOST:-tcp://engine:2375}
+      DOCKER_NAMESPACE: ${DOCKER_NAMESPACE:-machines-api}
+      DOCKER_RUNTIME: ${DOCKER_RUNTIME:-}
+      MAX_MACHINES: ${MAX_MACHINES:-16}
+      MACHINE_MEMORY_MIB: ${MACHINE_MEMORY_MIB:-1024}
+      AUTH: ${AUTH:-open}
+      API_KEYS: ${API_KEYS:-}
+      OAUTH_SIGNING_KEY: ${OAUTH_SIGNING_KEY:-}
+      PUBLIC_HOST: ${PUBLIC_HOST:-}
+    ports:
+      - "${PORT:-4400}:80"
+    volumes:
+      - state:/state
+    depends_on:
+      engine:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  engine:
+  state:

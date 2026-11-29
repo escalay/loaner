@@ -1,0 +1,9 @@
+# The Machines API image needs the workspace manifests, packages/machine and apps/machines-api: nothing else
+**/node_modules
+**/.state
+**/.env
+**/.dev.vars
+.git
+vendor
+docs
+apps/*/dist
