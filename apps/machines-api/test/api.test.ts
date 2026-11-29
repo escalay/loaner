@@ -1,10 +1,13 @@
-import { readFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { describe, expect, it } from 'vitest'
+import { afterAll, describe, expect, it } from 'vitest'
 import BRAND from '../brand/brand.js'
 import { createApp, TOOLS } from '../src/app.js'
 import { BRAND_ASSETS } from '../src/brand.gen.js'
 import { FEATURES } from '../src/features/index.js'
+import { stopAllMachines } from '../src/features/machines/pool.js'
 import { guideFiles, guideModuleSource, hashApiKey, testDb } from '../src/kit/index.js'
 import { guideSkillProblems } from '../src/kit/mcp/index.js'
 import { cliGaps, guideGaps, guideRoutes, lintOpenApi, toolRoutes, toolsRun } from '../src/kit/testing/index.js'
@@ -14,7 +17,16 @@ const KEY = 'test-key'
 const headers = { authorization: `Bearer ${KEY}` }
 // One app for these checks: each reads the whole app (its document, tools, guide) and none counts rows. A test that
 // counts what it made gets an app of its own, as a feature's test does
-const app = await createApp({ db: await testDb(), env: { API_KEYS: `tester:${hashApiKey(KEY)}` } })
+const app = await createApp({
+  db: await testDb(),
+  env: {
+    API_KEYS: `tester:${hashApiKey(KEY)}`,
+    STATE_DIR: mkdtempSync(join(tmpdir(), 'machines-api-')),
+    MACHINE_MEMORY_MIB: '256',
+  },
+})
+// The samples boot real machines (kernels in worker threads): power them off, or the run never ends
+afterAll(() => stopAllMachines('the test ended'), 60_000)
 const request = async (path: string, init: RequestInit = {}) =>
   app.request(path, {
     ...init,
@@ -31,7 +43,7 @@ describe('the API', () => {
   it('runs every MCP tool against its route', async () => {
     const samples = Object.assign({}, ...(await Promise.all(FEATURES.map((feature) => feature.samples(request)))))
     expect(await toolsRun(TOOLS, app, samples, { headers })).toEqual([])
-  })
+  }, 180_000)
 
   it('names every tool’s command for the command line, with an example', () => {
     expect(cliGaps({ tools: TOOLS })).toEqual([])

@@ -4,6 +4,6 @@ import { defineBrand } from '../src/kit/brand/index.js'
 export default defineBrand({
   name: 'machines-api',
   title: 'Machines API',
-  description: 'Machines API, an agent-ready API.',
-  accent: '#2563eb',
+  description: 'Linux machines for agents: run long commands, follow their output, reach their servers.',
+  accent: '#2f6b4a',
 })

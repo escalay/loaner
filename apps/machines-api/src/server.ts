@@ -3,6 +3,7 @@ import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { serve } from '@hono/node-server'
 import { createApp } from './app.js'
+import { stopAllMachines } from './features/machines/pool.js'
 import { openDb } from './kit/index.js'
 // kit:imports
 
@@ -22,4 +23,9 @@ if (!process.env.OAUTH_SIGNING_KEY)
 serve({ fetch: app.fetch, hostname: '0.0.0.0', port }, (info) =>
   console.log(`machines-api → http://localhost:${info.port} (/docs, /llms.txt, /mcp)`),
 )
+// Machines are kernels in this process: power them off cleanly on the way out, so none is left marked running
+for (const signal of ['SIGINT', 'SIGTERM'] as const)
+  process.once(signal, () => {
+    void stopAllMachines('the server stopped').finally(() => process.exit(0))
+  })
 // kit:schedule

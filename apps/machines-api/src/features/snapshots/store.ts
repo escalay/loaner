@@ -1,0 +1,83 @@
+/**
+ * Saved machines: a row each in the database (the only queries live here too, beside the files they describe) and the
+ * machine's memory in `<dir>/<id>.snap`. A snapshot starts any number of machines, each a copy at the moment it was saved.
+ */
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { and, desc, eq, lt, or } from 'drizzle-orm'
+import { newId, ProblemError, type Db } from '../../kit/index.js'
+import type { MachinePool } from '../machines/pool.js'
+import { snapshots, type SnapshotRow } from './schema.js'
+
+export type SnapshotPosition = { createdAt: string; id: string }
+
+export const snapshotStore = (db: Db, dir: string) => {
+  mkdirSync(dir, { recursive: true })
+  const fileOf = (id: string) => join(dir, `${id}.snap`)
+  const get = async (id: string) => (await db.select().from(snapshots).where(eq(snapshots.id, id)))[0]
+
+  return {
+    get,
+    list: ({ after, limit }: { after?: SnapshotPosition; limit: number }) =>
+      db
+        .select()
+        .from(snapshots)
+        .where(
+          after
+            ? or(
+                lt(snapshots.createdAt, after.createdAt),
+                and(eq(snapshots.createdAt, after.createdAt), lt(snapshots.id, after.id)),
+              )
+            : undefined,
+        )
+        .orderBy(desc(snapshots.createdAt), desc(snapshots.id))
+        .limit(limit + 1),
+
+    /** Saves a running machine. It keeps running; commands still going on it may make the save wait or refuse. */
+    save: async (pool: MachinePool, machineId: string, name: string): Promise<SnapshotRow> => {
+      const kernel = await pool.kernelOf(machineId)
+      const machine = (await pool.row(machineId))!
+      let bytes: Uint8Array
+      try {
+        bytes = await pool.host.save(kernel)
+      } catch (error) {
+        throw new ProblemError('conflict', {
+          detail: `The machine could not be saved right now (${(error as Error).message}). Usually a command is busy moving data: wait for it or stop it (list_commands with state=running), then try again.`,
+        })
+      }
+      const row: SnapshotRow = {
+        id: newId('snp'),
+        name,
+        machineId,
+        distro: machine.distro,
+        memoryMiB: machine.memoryMiB,
+        cpus: machine.cpus,
+        bytes: bytes.byteLength,
+        createdAt: new Date().toISOString(),
+      }
+      writeFileSync(fileOf(row.id), bytes)
+      await db.insert(snapshots).values(row)
+      return row
+    },
+
+    /** What a new machine needs to start from a snapshot. */
+    source: async (id: string) => {
+      const row = await get(id)
+      if (!row) throw new ProblemError('not_found', { detail: `No snapshot ${id}. GET /api/v1/snapshots lists them.` })
+      return {
+        id,
+        bytes: new Uint8Array(readFileSync(fileOf(id))),
+        distro: row.distro,
+        memoryMiB: row.memoryMiB,
+        cpus: row.cpus,
+      }
+    },
+
+    remove: async (id: string) => {
+      await db.delete(snapshots).where(eq(snapshots.id, id))
+      rmSync(fileOf(id), { force: true })
+    },
+  }
+}
+
+export type SnapshotStore = ReturnType<typeof snapshotStore>

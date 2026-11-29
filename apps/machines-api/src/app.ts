@@ -28,6 +28,13 @@ import {
   type Db,
 } from './kit/index.js'
 import { guideSkills, inProcess, mcpServerFactory, mountMcp } from './kit/mcp/index.js'
+import { join } from 'node:path'
+import { createRunner, type Runner } from './features/commands/runner.js'
+import { commandsRepo } from './features/commands/repo.js'
+import { unkernelHost, type KernelHost } from './features/machines/kernel.js'
+import { createPool, DEFAULT_LIMITS, type MachinePool } from './features/machines/pool.js'
+import { machinesRepo } from './features/machines/repo.js'
+import { snapshotStore, type SnapshotStore } from './features/snapshots/store.js'
 // kit:imports (a part's imports, `kit add <part> --wire`; each marker below is where it writes)
 
 export type Env = {
@@ -37,10 +44,16 @@ export type Env = {
   ACCESS_AUD?: string
   PUBLIC_HOST?: string
   FEATURES_OFF?: string
+  /** Where command logs and snapshots are kept (default .state, beside the database). */
+  STATE_DIR?: string
+  /** Machines running at once (default 8). */
+  MAX_MACHINES?: string
+  /** Guest memory a machine gets unless it asks, in MiB (default 1024). */
+  MACHINE_MEMORY_MIB?: string
 }
 
 /** The kit parts a feature calls, made here and handed to each (sharing's `forget` when a space goes): `{ sharing?: Sharing }` once added. */
-export type Parts = Record<string, never>
+export type Parts = { machines: MachinePool; commands: Runner; snapshots: SnapshotStore }
 
 // kit:module
 export const VERSION = '0.1.0'
@@ -50,7 +63,17 @@ export const TOOLS = FEATURES.flatMap((feature) =>
 )
 
 /** `address`: where an anonymous caller's address comes from, which only the runtime knows (server.ts, worker.ts). */
-export const createApp = async ({ db, env, address }: { db: Db; env: Env; address?: AddressTrust }) => {
+export const createApp = async ({
+  db,
+  env,
+  address,
+  host,
+}: {
+  db: Db
+  env: Env
+  address?: AddressTrust
+  host?: KernelHost
+}) => {
   const access = env.ACCESS_TEAM && env.ACCESS_AUD ? { team: env.ACCESS_TEAM, audience: env.ACCESS_AUD } : undefined
   // Who may approve a sign-in on the kit's pages: the person Access proved. With the people part (`kit add people`),
   // ask its session too, or a deploy signed in by passkey alone can never approve (its README's owner asks Access too):
@@ -71,13 +94,15 @@ export const createApp = async ({ db, env, address }: { db: Db; env: Env; addres
     title: 'Machines API',
     version: VERSION,
     description: [
-      'Machines API.',
+      'Linux machines for agents: make one in half a second, run commands (long ones too), read and write its files, reach its servers, save it as a snapshot.',
       '',
-      '- **Auth:** `Authorization: Bearer <key>`, or an OAuth token the owner approves.',
+      '- **Long commands:** a command still running after `wait` answers `202` with `Location`; `GET` it with `?wait=25` until `status` is not `running`, and read `/output` by byte offset (or follow it live as server-sent events).',
+      '- **Auth:** none yet: run it on a private network.',
       '- **Agent guide:** [/llms.txt](/llms.txt). **MCP:** `/mcp`.',
     ].join('\n'),
     tags: FEATURES.map((feature) => feature.tag),
-    auth: { realm: 'machines-api', keys: parseApiKeys(env.API_KEYS), access },
+    // No auth for now (local only, by decision): the API and MCP are open; keys still work when API_KEYS is set
+    auth: { realm: 'machines-api', keys: parseApiKeys(env.API_KEYS), access, open: ['/api/*', '/mcp'] },
     oauth,
     // brand/ (`npx @escalay/kit brand` renders it): the favicon and icons, and the name MCP, the docs and the guide show
     brand: createBrand(BRAND, BRAND_ASSETS),
@@ -95,7 +120,17 @@ export const createApp = async ({ db, env, address }: { db: Db; env: Env; addres
     )
   // A switchable feature sees the app through its gate, so every route it adds answers 403 feature_disabled while off
   const flags = flagsOf(db, env)
-  const parts: Parts = {}
+  const stateDir = env.STATE_DIR ?? '.state'
+  const machines = createPool(host ?? unkernelHost(), machinesRepo(db), {
+    ...DEFAULT_LIMITS,
+    maxMachines: Number(env.MAX_MACHINES ?? DEFAULT_LIMITS.maxMachines),
+    defaultMemoryMiB: Number(env.MACHINE_MEMORY_MIB ?? DEFAULT_LIMITS.defaultMemoryMiB),
+  })
+  const parts: Parts = {
+    machines,
+    commands: createRunner({ repo: commandsRepo(db), pool: machines, logsDir: join(stateDir, 'commands') }),
+    snapshots: snapshotStore(db, join(stateDir, 'snapshots')),
+  }
   for (const feature of FEATURES)
     await feature.register(feature.switch ? flags.gated(app, feature.switch) : app, { db, flags, env, parts })
   // guide/ as a module (`pnpm guide` writes it), so it serves the same on Workers, which can't read a folder
@@ -104,7 +139,8 @@ export const createApp = async ({ db, env, address }: { db: Db; env: Env; addres
   const { prompts, skills } = await guideSkills({ files: GUIDE_FILES })
   const factory = mcpServerFactory({
     info: { name: 'machines-api', version: VERSION },
-    instructions: 'Machines API: read the guide at /llms.txt first.',
+    instructions:
+      'Linux machines for you to use. create_machine, then run_command. A long command keeps running: follow it with get_command (wait 25) and read_output from the offset you have. The guide: /llms.txt.',
     tools: TOOLS,
     prompts,
     skills,
