@@ -9,7 +9,7 @@ import { machinesTools } from './tools.js'
 
 export const feature: Feature = {
   name: 'machines',
-  tag: { name: TAG, description: 'Linux machines: make one in half a second, use it, delete it.' },
+  tag: { name: TAG, description: 'Linux machines: make one in about a second, use it, delete it.' },
   migrations: MACHINES_MIGRATIONS,
   register: async (app, { db, parts }) => {
     await migrate(db, 'machines', MACHINES_MIGRATIONS)

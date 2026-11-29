@@ -91,7 +91,9 @@ export const MachineSchema = z
       .openapi({ description: 'Guest memory right now (on a single machine’s answer while it runs).' }),
     _links: LinksSchema,
   })
-  .openapi('Machine', { description: 'A Linux machine (aarch64, its own kernel) that commands run on.' })
+  .openapi('Machine', {
+    description: 'A Linux machine (a container, or a kernel in wasm: see runtime) that commands run on.',
+  })
 
 const MachinePageSchema = pageSchema('MachinePage', 'machines', MachineSchema, 'Machines, the newest first.')
 
@@ -312,7 +314,7 @@ export const routes = {
     tags: [TAG],
     summary: 'Make a machine',
     description:
-      'Boots a fresh Linux machine (about half a second), or a copy of a snapshot. Answers 201 once it is ready for commands.',
+      'Boots a fresh Linux machine (about a second), or a copy of a snapshot. Answers 201 once it is ready for commands.',
     request: { body: { required: false, content: { 'application/json': { schema: MachineInputSchema } } } },
     responses: {
       200: ok('The running machine that already had this name (`ifExists: "return"`).', MachineSchema),

@@ -251,7 +251,7 @@ export const createPool = ({
       if (existing) throw nameTaken(spec.name, existing.id)
     }
     const policy = spec.network ?? DEFAULT_NETWORK
-    // unkernel restores a machine's network device as it was saved: a copy can't add or drop it
+    // A copy has the network device its snapshot had (unkernel can't add or drop one): it must match
     if (spec.snapshot && spec.snapshot.networked !== (policy.mode !== 'off'))
       throw new ProblemError('bad_request', {
         detail: spec.snapshot.networked

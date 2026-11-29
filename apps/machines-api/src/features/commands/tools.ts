@@ -55,7 +55,7 @@ export const commandSummary = (c: Card) => {
         ? ''
         : `Earlier output: read_output {"id":"${c.id}","offset":0}.`
   const denied = c.networkDenials?.length
-    ? `--- the machine refused these connections while it ran (inside they look like a reset) ---\n${c.networkDenials.map((d) => `${d.host}:${d.port}: ${d.why}. To allow: ${d.allow}`).join('\n')}`
+    ? `--- the machine refused these connections while it ran (inside: a reset, or a 403 from its proxy) ---\n${c.networkDenials.map((d) => `${d.host}:${d.port}: ${d.why}. To allow: ${d.allow}`).join('\n')}`
     : ''
   return [head, output, errors, denied, next].filter(Boolean).join('\n')
 }

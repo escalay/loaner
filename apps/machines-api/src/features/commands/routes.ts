@@ -72,7 +72,7 @@ export const CommandSchema = z
       .optional()
       .openapi({
         description:
-          'Connections its machine refused while it ran (inside, they only look like a reset), each with the change that allows it.',
+          'Connections its machine refused while it ran (inside: a reset, or a 403 from its proxy), each with the change that allows it.',
       }),
     _links: LinksSchema,
   })

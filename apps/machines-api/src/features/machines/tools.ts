@@ -100,7 +100,7 @@ export const machinesTools: McpTool[] = [
     name: 'create_machine',
     title: 'Make a Linux machine',
     description:
-      'Boots a fresh Linux machine (Debian 13, aarch64) in about half a second, ready for run_command. It has internet access and passwordless sudo as "user". Start here. fromSnapshot makes a copy of a saved machine instead.',
+      'Boots a fresh Linux machine (Debian 13 by default) in about a second, ready for run_command. It has internet access and passwordless sudo as "user". Start here. fromSnapshot makes a copy of a saved machine instead.',
     input: z.object({
       name: z
         .string()

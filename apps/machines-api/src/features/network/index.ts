@@ -1,6 +1,6 @@
 /**
  * Network: what each machine may reach (open, allowlist, off), changed while it runs, and what it was refused lately.
- * Every flow goes through the API's Wisp server (`wisp.ts`); the rules are `policy.ts`.
+ * Each machine's driver enforces its rules (`drivers/`); the rules themselves are `drivers/policy.ts`.
  */
 import { createRoute, z, type RouteHandler } from '@hono/zod-openapi'
 import { HAL_JSON, linksOf, LinksSchema, originOf, problemResponses, ProblemError } from '../../kit/index.js'
@@ -60,7 +60,7 @@ const tools: McpTool[] = [
     name: 'get_network',
     title: 'A machine’s network',
     description:
-      'What a machine may reach, and the connections it was refused lately with the change that would allow each. A refused connection only looks like "connection reset" inside the machine: check here when a download or API call fails.',
+      'What a machine may reach, and the connections it was refused lately with the change that would allow each. A refused connection looks like "connection reset" (wasm) or a 403 from its proxy (container) inside the machine: check here when a download or API call fails.',
     input: z.object({ machine: machineId }),
     annotations: { readOnlyHint: true, openWorldHint: false },
     cli: {

@@ -112,7 +112,7 @@ export const commandsHandlers = (repo: CommandsRepo, runner: Runner, machines: M
             ? { errorLines: await errorLinesOf(runner.logOf(row.id)) }
             : {}),
       },
-      // Inside the machine a refused connection is only a reset: say which were refused while it ran
+      // Inside the machine a refusal is only a reset or a proxy's 403: say which were refused while it ran
       ...deniedDuring(row),
       _links: linksOf(origin, {
         self,

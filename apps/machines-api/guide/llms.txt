@@ -3,13 +3,20 @@
 > {{brand.description}} Locally no key is needed (a deployment with `AUTH=keys` asks for one); MCP clients connect
 > to `/mcp`.
 
-Each machine is a real Linux kernel (aarch64) with its own files, processes and internet access, made in about half a
-second. You are "user" with passwordless sudo. Debian 13 by default (apt; python3 and git are one
-`sudo apt-get install -y python3 git` away; `node` downloads itself from nodejs.org the first time it runs), or
-Alpine (apk). Shell work is fast; heavy computation is several times
-slower than a normal computer, so keep builds and data small.
+Each machine is a Linux box with its own files, processes and internet access, made in about a second. You are
+"user" with passwordless sudo. Debian 13 by default (apt; python3 and git are one
+`sudo apt-get install -y python3 git` away), or Alpine (apk).
 
-A machine's card says what runs it (`runtime`: `wasm` here) and what it can do (`capabilities`: `fork`, `snapshots`,
+Machines run on one of two runtimes; `GET /api/v1/runtimes` (list_runtimes) says which this server has, the default
+first, and `POST /api/v1/machines` takes `runtime` to pick one:
+
+- `container`: a Docker container. Native speed, so builds and test suites run as fast as on a normal computer. A
+  fork or snapshot keeps its files, not its running processes. Its network goes through an HTTP proxy only (below).
+- `wasm`: a whole Linux kernel compiled to wasm. A fork copies running processes too, and it reaches the network
+  with any protocol, but heavy computation is several times slower, so keep builds and data small there. `node`
+  downloads itself from nodejs.org the first time it runs.
+
+A machine's card says what runs it (`runtime`) and what it can do (`capabilities`: `fork`, `snapshots`, `egress`,
 `liveNetwork`, `console`). A call a machine can't answer is a `409` that says why.
 
 ## The loop
@@ -71,7 +78,8 @@ A machine that ended says why in `stopReason`: `requested`, `idle`, `boot_failed
 ## Trying several things at once
 
 `POST /api/v1/machines/{id}/fork` (fork_machine) with `{"count": 3, "name": "try"}` makes running copies of a machine
-as it is now: its files, installed tools and running processes. Each slot of `forks` has the copy's `id` (and the whole
+as it is now: its files and installed tools, and on wasm (`capabilities.fork: "memory"`) its running processes too;
+on a container (`"files"`) start its servers again in each copy. Each slot of `forks` has the copy's `id` (and the whole
 `machine`), or the `problem` that stopped it. A copy keeps the source's labels, network rules and `ttlMinutes`;
 commands you started stay with the source. Each copy works or fails on its own; a fork that doesn't fit the free
 machine slots is a `429` saying how many do.
@@ -96,13 +104,17 @@ passed; `GET /api/v1/machines?forkedFrom={id}&status=running` lists the copies t
 
 ## Network
 
-A machine reaches the internet, but never the host's own network, loopback or a cloud metadata address. Set
+A machine reaches the internet, but never the host's own network, loopback or a cloud metadata address. On a
+`container` machine (`capabilities.egress: "proxy"`) only programs that use the HTTP proxy its environment names get
+out: curl, wget, apt, pip, npm, git over https, Node's fetch and most package managers do; a raw socket, `ping` or a
+DNS lookup (`getent hosts`) doesn't, and a refused request answers `403` with the reason. Set
 `network` when making it (`POST /api/v1/machines` with `{"network": {"mode": "allowlist", "allow": ["deb.debian.org"]}}`), or later with `PATCH /api/v1/machines/{id}` (set_network): `{"mode": "allowlist", "allow":
-["*.github.com", "deb.debian.org:80"]}` reaches only those, `{"mode": "off"}` has no network at all. Inside the machine
-a refused connection only looks like "connection reset": the command's `networkDenials` and
+["*.github.com", "deb.debian.org:80"]}` reaches only those, `{"mode": "off"}` has no network at all. On a `wasm` machine
+a refused connection only looks like "connection reset". Either way, the command's `networkDenials` and
 `GET /api/v1/machines/{id}/network` (get_network) say what was refused and the change that allows it. Debian's apt
 sources (security updates included) are all on `deb.debian.org`, which is itself the front of every Debian mirror,
-and apt never leaves it: `["deb.debian.org"]` is the whole list for installing packages, mirrors included. `node` also needs `nodejs.org` the first time it runs.
+and apt never leaves it: `["deb.debian.org"]` is the whole list for installing packages, mirrors included. On wasm,
+`node` also needs `nodejs.org` the first time it runs.
 `*.debian.org` matches `debian.org` and every name under it; a rule without a `:port` allows every port.
 
 ## Installing tools, and watching the machine
@@ -113,13 +125,15 @@ and apt never leaves it: `["deb.debian.org"]` is the whole list for installing p
   `~/.apps/{app}`.
 - `GET /api/v1/machines/{id}/stats` (machine_stats): CPU, memory, disk, network and the busiest processes. A command
   that prints nothing for minutes but shows dpkg or a compiler near 100% is busy, not stuck.
-- `GET /api/v1/machines/{id}/console` (read_console): the machine's console log: its boot and kernel messages (an
-  out-of-memory kill shows here). Read it when a machine or command ended as `lost`.
+- `GET /api/v1/machines/{id}/console` (read_console): a wasm machine's console log: its boot and kernel messages
+  (an out-of-memory kill shows here). Read it when a machine or command ended as `lost`. A container has none
+  (`capabilities.console: false`).
 
 ## Snapshots and keys
 
 - Installed what you need? `POST /api/v1/machines/{id}/snapshots` (save_snapshot), then start ready copies with
-  `POST /api/v1/machines` and `fromSnapshot` in well under a second, instead of installing again.
+  `POST /api/v1/machines` and `fromSnapshot` in about a second, instead of installing again. A copy runs on the
+  runtime its snapshot was saved on.
 - With `AUTH=keys`, a key made with `POST /api/keys` (create_key) sees only the machines it made, and
   `PUT /api/v1/key-policies/{name}` (set_key_policy) bounds what it may make (names, how many, idle time, network).
 

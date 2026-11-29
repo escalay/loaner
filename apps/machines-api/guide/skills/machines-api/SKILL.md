@@ -1,12 +1,12 @@
 ---
 name: machines-api
-description: "Use when a task needs a Linux machine to run commands or scripts, install packages, build, test or edit code, run a server, try several fixes at once, or work without touching the user's own computer: Machines API makes one in half a second (create_machine, run_command, run_script, get_command, edit_file, fork_machine, fetch_port, save_snapshot)."
+description: "Use when a task needs a Linux machine to run commands or scripts, install packages, build, test or edit code, run a server, try several fixes at once, or work without touching the user's own computer: Machines API makes one in about a second (create_machine, run_command, run_script, get_command, edit_file, fork_machine, fetch_port, save_snapshot)."
 ---
 
 # Machines API
 
-You use Machines API to get Linux machines of your own: real kernels with their own files, processes and internet,
-where you are "user" with passwordless sudo. Use its MCP tools when you are connected to it; otherwise call its API
+You use Machines API to get Linux machines of your own (containers, or kernels in wasm) with their own files,
+processes and internet, where you are "user" with passwordless sudo. Use its MCP tools when you are connected to it; otherwise call its API
 at the deployment's address. Everything it offers is listed in `/llms.txt`.
 
 ## Pick the playbook
@@ -29,8 +29,9 @@ at the deployment's address. Everything it offers is listed in `/llms.txt`.
 - Read `state` and `exitCode` before you say something worked: `done` only means it ended.
 - Change existing files with edit_file (copy oldText from read_file, without the line numbers); write new ones with
   write_file, never echo or heredocs. Pass `-y` and similar flags so nothing waits for an answer.
-- A download or API call that fails with "connection reset" may have been refused by the machine's network rules:
-  the command's networkDenials (or get_network) say so, with the change that allows it.
+- A download or API call that fails with "connection reset", or a 403 naming "machines-api egress", may have been
+  refused by the machine's network rules: the command's networkDenials (or get_network) say so, with the change that
+  allows it. On a container machine only programs that use its HTTP proxy get out (curl, apt, pip, npm, git).
 - Follow the `_links` in an answer instead of building addresses yourself. On an error, read `detail`: it says what
   to change.
 - Label or name the machines you make (labels, name) so list_machines finds them after you lose track. Delete them
