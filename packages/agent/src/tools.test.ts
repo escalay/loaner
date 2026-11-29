@@ -1,7 +1,7 @@
 import type { Machine } from '@unkernel-agent/machine'
 import { describe, expect, it } from 'vitest'
-import { toPiTools } from './pi.ts'
-import { machineTools } from './tools.ts'
+import { toPiTools } from './pi.js'
+import { machineTools } from './tools.js'
 
 const machine: Machine = {
   id: 'test',
@@ -10,6 +10,9 @@ const machine: Machine = {
   writeFile: async (path, content) => ({ path, bytes: content.length }),
   listDir: async (path) => `listing of ${path}`,
   on: () => () => {},
+  stats: async () => {
+    throw new Error('not used here')
+  },
 }
 
 const piTool = (name: string) => toPiTools(machineTools(machine)).find((t) => t.name === name)!

@@ -1,7 +1,7 @@
 import type { Machine } from '@unkernel-agent/machine'
 import { describe, expect, it } from 'vitest'
-import { machineTools } from './tools.ts'
-import { publishWebMcp } from './webmcp.ts'
+import { machineTools } from './tools.js'
+import { publishWebMcp } from './webmcp.js'
 
 const machine: Machine = {
   id: 'test',
@@ -10,6 +10,9 @@ const machine: Machine = {
   writeFile: async (path, content) => ({ path, bytes: content.length }),
   listDir: async (path) => `listing of ${path}`,
   on: () => () => {},
+  stats: async () => {
+    throw new Error('not used here')
+  },
 }
 
 type Registered = { tool: { name: string; annotations?: { readOnlyHint?: boolean }; inputSchema?: object; execute(input: object, o: { signal: AbortSignal }): Promise<unknown> }; signal?: AbortSignal }
@@ -37,6 +40,7 @@ describe('publishWebMcp', () => {
       ['read_file', true],
       ['write_file', false],
       ['list_dir', true],
+      ['machine_stats', true],
     ])
     expect(registered[0]?.tool.inputSchema).toMatchObject({ type: 'object', required: ['cmd'] })
   })

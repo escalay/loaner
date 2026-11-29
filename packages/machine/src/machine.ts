@@ -1,3 +1,5 @@
+import type { MachineStats } from './stats.js'
+
 /** A Linux computer an agent can use, wherever it runs. */
 export interface Machine {
   readonly id: string
@@ -6,6 +8,8 @@ export interface Machine {
   writeFile(path: string, content: string): Promise<WriteResult>
   listDir(path: string): Promise<string>
   on(listener: (event: MachineEvent) => void): () => void
+  /** CPU, memory, disk, network and the busiest processes right now. */
+  stats(): Promise<MachineStats>
 }
 
 export interface RunOptions {

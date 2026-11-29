@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { findExit, lastMarker } from './prompt-marker.ts'
+import { findExit, lastMarker } from './prompt-marker.js'
 
 const screen = [
   '[#1 exit 0]',

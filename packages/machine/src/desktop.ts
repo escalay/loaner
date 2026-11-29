@@ -1,7 +1,8 @@
-import { createEvents, newRunId } from './events.ts'
-import { fileVerbs } from './files.ts'
-import type { Exec, Machine, RunResult } from './machine.ts'
-import { SETUP_LINE, findExit, lastMarker } from './prompt-marker.ts'
+import { createEvents, newRunId } from './events.js'
+import { fileVerbs } from './files.js'
+import type { Exec, Machine, RunResult } from './machine.js'
+import { SETUP_LINE, findExit, lastMarker } from './prompt-marker.js'
+import { statsReader } from './stats.js'
 
 /** The slice of unkernel's window.KW the desktop adapter needs. */
 export interface DesktopHost {
@@ -100,6 +101,7 @@ export const desktopMachine = async (host: DesktopHost, opts: DesktopOptions = {
     run,
     ...fileVerbs(exec, events),
     on: events.on,
+    stats: statsReader(exec),
     get tab() {
       return tab
     },

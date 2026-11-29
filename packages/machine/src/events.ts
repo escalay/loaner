@@ -1,4 +1,4 @@
-import type { MachineEvent } from './machine.ts'
+import type { MachineEvent } from './machine.js'
 
 type Listener = (event: MachineEvent) => void
 

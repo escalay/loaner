@@ -1,5 +1,5 @@
-import type { createEvents } from './events.ts'
-import type { Exec, WriteResult } from './machine.ts'
+import type { createEvents } from './events.js'
+import type { Exec, WriteResult } from './machine.js'
 
 const READ_LIMIT = 64 * 1024
 

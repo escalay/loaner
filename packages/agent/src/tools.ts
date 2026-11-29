@@ -1,4 +1,4 @@
-import type { Machine } from '@unkernel-agent/machine'
+import { statsLine, type Machine } from '@unkernel-agent/machine'
 import { z } from 'zod'
 
 /** A tool defined once; adapters hand it to the chat, WebMCP or an MCP server. */
@@ -57,5 +57,26 @@ export const machineTools = (machine: Machine): MachineTool[] => [
     description: 'List a folder on the machine with sizes and permissions.',
     input: z.object({ path: z.string().default('~') }),
     execute: ({ path }) => machine.listDir(path),
+  }),
+  tool({
+    name: 'machine_stats',
+    label: 'Check the machine',
+    readOnly: true,
+    description:
+      'What the machine is doing right now: CPU, memory, disk, network and the busiest processes. Use it to tell a stuck command from a busy one, or to find what uses memory.',
+    input: z.object({ processes: z.number().int().min(1).max(50).default(8).describe('How many of the busiest processes to list.') }),
+    execute: async ({ processes }) => {
+      const s = await machine.stats()
+      const mib = (b: number) => `${Math.round(b / 1048576)} MiB`
+      const pct = (n: number | null) => (n === null ? '?' : `${Math.round(n * 100)}%`)
+      return [
+        statsLine(s),
+        `load ${s.cpu.load ? `${s.cpu.load.one} ${s.cpu.load.five} ${s.cpu.load.fifteen}` : '?'} · ${s.cpu.tasks ?? '?'} tasks · up ${s.uptimeSeconds ?? '?'} s`,
+        ...s.disks.map((d) => `disk ${d.mount}: ${mib(d.usedBytes)} of ${mib(d.sizeBytes)}`),
+        `network: ${s.network.rxBytesPerSecond === null ? '?' : `${Math.round(s.network.rxBytesPerSecond / 1024)} KiB/s`} in, ${s.network.txBytesPerSecond === null ? '?' : `${Math.round(s.network.txBytesPerSecond / 1024)} KiB/s`} out`,
+        'processes (pid · CPU of one core · memory · command):',
+        ...s.processes.slice(0, processes).map((p) => `${p.pid} · ${pct(p.cpu)} · ${mib(p.memoryBytes)} · ${p.command}`),
+      ].join('\n')
+    },
   }),
 ]

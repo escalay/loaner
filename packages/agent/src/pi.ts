@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import type { MachineTool } from './tools.ts'
+import type { MachineTool } from './tools.js'
 
 /** The pi-agent tool shape agentak's createPiSession({ tools }) takes. */
 export interface PiTool {

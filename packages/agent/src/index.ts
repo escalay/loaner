@@ -1,4 +1,4 @@
-export { machineTools, type MachineTool } from './tools.ts'
-export { systemPrompt } from './prompt.ts'
-export { toPiTools, type PiTool } from './pi.ts'
-export { publishWebMcp } from './webmcp.ts'
+export { machineTools, type MachineTool } from './tools.js'
+export { systemPrompt } from './prompt.js'
+export { toPiTools, type PiTool } from './pi.js'
+export { publishWebMcp } from './webmcp.js'

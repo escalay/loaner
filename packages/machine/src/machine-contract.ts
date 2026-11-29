@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import type { Machine, MachineEvent } from './machine.ts'
+import type { Machine, MachineEvent } from './machine.js'
 
 /**
  * What every Machine adapter must do, whatever hosts it. A new adapter passes these

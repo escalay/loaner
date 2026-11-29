@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { desktopMachine, type DesktopHost } from './desktop.ts'
-import type { MachineEvent } from './machine.ts'
-import { machineContract } from './machine-contract.ts'
+import { desktopMachine, type DesktopHost } from './desktop.js'
+import type { MachineEvent } from './machine.js'
+import { machineContract } from './machine-contract.js'
 
 /** A pretend terminal: a typed line runs `respond`, then the prompt hook prints its marker. */
 const fakeHost = (respond: (cmd: string) => { output: string; exitCode: number } | 'hang') => {

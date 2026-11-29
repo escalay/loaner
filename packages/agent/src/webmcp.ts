@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import type { MachineTool } from './tools.ts'
+import type { MachineTool } from './tools.js'
 
 /** The registration half of `document.modelContext` (WebMCP), as the spec's IDL has it. */
 interface ModelContextRegistry {

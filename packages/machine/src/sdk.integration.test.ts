@@ -1,8 +1,8 @@
 import { createKernel, fetchDistro } from 'unkernel/node'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { machineContract } from './machine-contract.ts'
-import type { Machine } from './machine.ts'
-import { sdkMachine } from './sdk.ts'
+import { machineContract } from './machine-contract.js'
+import type { Machine } from './machine.js'
+import { sdkMachine } from './sdk.js'
 
 let vm: Awaited<ReturnType<typeof createKernel>>
 let machine: Machine

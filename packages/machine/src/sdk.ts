@@ -1,6 +1,7 @@
-import { createEvents, newRunId } from './events.ts'
-import { fileVerbs } from './files.ts'
-import type { Exec, Machine, RunResult } from './machine.ts'
+import { createEvents, newRunId } from './events.js'
+import { fileVerbs } from './files.js'
+import type { Exec, Machine, RunResult } from './machine.js'
+import { statsReader } from './stats.js'
 
 export interface SdkMachineOptions {
   id?: string
@@ -40,5 +41,5 @@ export const sdkMachine = (vm: { exec: Exec }, opts: SdkMachineOptions = {}): Ma
     return result
   }
 
-  return { id: opts.id ?? `machine_${++machineCount}`, run, ...fileVerbs(exec, events, opts.user), on: events.on }
+  return { id: opts.id ?? `machine_${++machineCount}`, run, ...fileVerbs(exec, events, opts.user), on: events.on, stats: statsReader(exec) }
 }
