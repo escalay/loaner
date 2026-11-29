@@ -74,7 +74,24 @@ export interface BootSpec {
   onDenied?: (flow: RefusedFlow) => void
 }
 
+/** What a driver's guests can do, so the API can say so on each machine and refuse what one can't. */
+export interface Capabilities {
+  /** What a guest is: Linux compiled to wasm, a container, or a VM. */
+  runtime: 'wasm' | 'container' | 'vm'
+  /** What a fork copies: running memory (processes go on), files only, or nothing (no fork). */
+  fork: 'memory' | 'files' | 'none'
+  /** What a snapshot keeps, the same three ways. */
+  snapshots: 'memory' | 'files' | 'none'
+  /** Whether `Guest.setNetwork` changes a running guest's rules. */
+  liveNetwork: boolean
+  /** Whether `Guest.onOutput` hears a console (boot and kernel messages). */
+  console: boolean
+}
+
 export interface Driver {
+  /** The driver's own name (`unkernel`), never shown to callers; they see `capabilities.runtime`. */
+  readonly name: string
+  readonly capabilities: Capabilities
   readonly distros: readonly string[]
   boot(spec: BootSpec): Promise<Guest>
   /** The running machine as bytes another `boot` can resume, any number of times. */
