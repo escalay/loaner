@@ -1,7 +1,7 @@
 {
   "$comment": "Written by @escalay/kit; hashes are of the files as the kit last wrote them.",
   "source": "@escalay/kit",
-  "version": "1.39.0",
+  "version": "1.40.0",
   "modules": [
     "core",
     "db",
@@ -52,8 +52,8 @@
     "keys/routes.ts": "6d7826fbbf9c6fc6e2902b9b509b1aa9a2e9a36073b2ffe2eafdab05fbba4a1d",
     "keys/schema.ts": "3113eb3339ce0500108b44c9db9f67f31e675919996c677229d09111a014e2dc",
     "keys/tools.ts": "d6999fa662bba591126a6b303be52cae2fc86311b42f92e144239ff19764e5e0",
-    "mcp/README.md": "3fc6080802bd663c33917958006ca34f880d8168f4176e238e3b924f9f79a718",
-    "mcp/index.ts": "6610f284ce25d0d1a1a7c04d2813cdf4e59aa0b56501468b69c5e89c9dd19af2",
+    "mcp/README.md": "b390586f384d0cdba1c97ecf2213dc5f9b44b8bd7f64bee05e146f513f7c636b",
+    "mcp/index.ts": "9f0682bd7a540e28eb6283ba826ddc571d048d252e0f509eac2bb10971685d7a",
     "mcp/skills.ts": "b9487c177673ab491b3ff73f1ab7d1ed1e79234cddfa069685eab1ff59a8090b",
     "oauth/README.md": "f61b1cbb2fd18aaf39b8d56f67bf97a4b021fc63d6fcdbc90360b3f8cc5c50ad",
     "oauth/approval.ts": "881d3983fcd2d3f1e1f832aec1555f5ac676bf8184e4ba071dc3317c60f6bdb3",
@@ -68,7 +68,7 @@
     "streams/node-file.ts": "d9f6fb83e72a4976b4597be10150bd10e8a300cf74cc62955a7ea94eaec783c2",
     "streams/prefer.ts": "ab6b7ffdffeef0dca24417874d8fcb194fad1f88d74d1a4cef55cf77646f5010",
     "streams/read.ts": "4716062199a8eabe120b1973efb97d2d8cedb134057df2bf65589410671a50fe",
-    "streams/sse.ts": "2ab9fcc267ebf75142dd7df8c3966ca768a68084fb96c1960df15854223dbacd",
+    "streams/sse.ts": "aee934c256821c3452788c5191da6c487951b8c9fa88b468c9a75e80c8744fb2",
     "switches/README.md": "4140a07bd92a03f928ac925affa3d1107a31f2931b7ae3548d592645bae6d54f",
     "switches/catalog.ts": "ef63be1f7bea33fa13bbb71e3d244a7b6f65d4e09e902fc39dcc52a21ffabd71",
     "switches/index.ts": "fb0daa9cf136998533ec9abbb03e83717ff780c49c09a4689ba5dc3a2d5f4003",
@@ -85,7 +85,7 @@
     "webhooks/README.md": "ae5824e4511f47de64de61cc4a6e24130ed998f400e49f694912b119434b5c90",
     "webhooks/index.ts": "d12c2f502194a9e670d2a7507c931a70ac6b299e35ac8d2ef021b1a31f3c6aaf",
     "webhooks/jobs.ts": "5ad5a81d34bc83c953bec0dcd5e3a414edb8b97bd9c980fc251607e518eec0e9",
-    "webhooks/sign.ts": "1231f97469d908384d6d93bd58b7fe73674d93591e5485adb81d9d514acc3508",
+    "webhooks/sign.ts": "55ea6b2e73c7ba93ad6f9198fe60842cfa3ac723889029db50aed2aeef2d5090",
     "webhooks/store.ts": "5edadd812b4eb9039e2ed062a9c92872c995469c7606ac9227c07429961b1b38"
   }
 }

@@ -119,6 +119,8 @@ export const commandsHandlers = (repo: CommandsRepo, runner: Runner, machines: M
         wait: running ? `${self}?wait=25` : null,
         input: running && row.interactive ? `${self}/input` : null,
         signal: running ? `${self}/signal` : null,
+        // A POST with {} sends TERM: how an MCP client's tasks/cancel stops it
+        cancel: running ? `${self}/signal` : null,
       }),
     }
   }
