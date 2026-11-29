@@ -22,6 +22,7 @@ import { feature as snapshots } from './snapshots/index.js'
 import { feature as monitor } from './monitor/index.js'
 import { feature as apps } from './apps/index.js'
 import { feature as events } from './events/index.js'
+import { feature as webhooks } from './webhooks/index.js'
 // kit:imports
 
 export type Feature = {
@@ -54,5 +55,6 @@ export const FEATURES: Feature[] = [
   monitor,
   apps,
   events,
+  webhooks,
   // kit:features
 ]

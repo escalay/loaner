@@ -7,15 +7,17 @@ import { CATALOG } from '../catalog.js'
 import type { Feature } from '../index.js'
 
 const [first] = Object.keys(CATALOG)
-const isOwner = (caller: Caller | undefined) =>
-  caller?.kind === 'key' || (caller?.kind === 'person' && caller.role === 'owner')
+/** With auth open (`AUTH` unset or `open`, a local box), anyone may: there is no one else to ask. */
+const isOwner = (caller: Caller | undefined, open: boolean) =>
+  caller?.kind === 'key' || (caller?.kind === 'person' && caller.role === 'owner') || (open && !caller)
 
 export const feature: Feature = {
   name: 'switches',
   tag: SWITCHES_TAG,
   migrations: SWITCH_MIGRATIONS,
   // The deployment's keys (API_KEYS) switch, and so does an owner signed in with the kit's people part (a passkey)
-  register: async (app, { flags }) => flags.register(app, { isOwner: (c) => isOwner(c.get('caller' as never)) }),
+  register: async (app, { flags, env }) =>
+    flags.register(app, { isOwner: (c) => isOwner(c.get('caller' as never), env.AUTH !== 'keys') }),
   tools: switchTools({ example: first }).filter((tool) => first || tool.name !== 'switch_feature'),
   samples: async () => ({
     list_features: {},

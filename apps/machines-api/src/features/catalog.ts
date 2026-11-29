@@ -10,6 +10,7 @@
 import { defineFeatures } from '../kit/index.js'
 
 export const CATALOG = defineFeatures({
+  webhooks: { title: 'Webhooks', description: 'Events posted to URLs outside, signed and retried.' },
   // kit:catalog
 })
 

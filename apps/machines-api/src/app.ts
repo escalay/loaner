@@ -35,6 +35,7 @@ import { unkernelHost, type KernelHost } from './features/machines/kernel.js'
 import { createPool, DEFAULT_LIMITS, type MachinePool } from './features/machines/pool.js'
 import { machinesRepo } from './features/machines/repo.js'
 import { createEvents, type Events } from './events/index.js'
+import { createWebhooks, timerJobs, type DeliveryJob, type Webhooks } from './webhooks/index.js'
 import { snapshotStore, type SnapshotStore } from './features/snapshots/store.js'
 // kit:imports (a part's imports, `kit add <part> --wire`; each marker below is where it writes)
 
@@ -51,10 +52,18 @@ export type Env = {
   MAX_MACHINES?: string
   /** Guest memory a machine gets unless it asks, in MiB (default 1024). */
   MACHINE_MEMORY_MIB?: string
+  /** `keys` asks every caller for an API key; `open` (the default, a local box) lets anyone in. */
+  AUTH?: string
 }
 
 /** The kit parts a feature calls, made here and handed to each (sharing's `forget` when a space goes): `{ sharing?: Sharing }` once added. */
-export type Parts = { events: Events; machines: MachinePool; commands: Runner; snapshots: SnapshotStore }
+export type Parts = {
+  events: Events
+  webhooks: Webhooks
+  machines: MachinePool
+  commands: Runner
+  snapshots: SnapshotStore
+}
 
 // kit:module
 export const VERSION = '0.1.0'
@@ -123,6 +132,13 @@ export const createApp = async ({
   const flags = flagsOf(db, env)
   const stateDir = env.STATE_DIR ?? '.state'
   const events = await createEvents(db)
+  // Deliveries run on a timer here (Node); on Workers this is queueJobs(env.JOBS). Held while the switch is off
+  const webhooks: Webhooks = await createWebhooks({
+    db,
+    events,
+    jobs: timerJobs<DeliveryJob>((job) => webhooks.deliver(job.deliveryId)),
+    enabled: () => flags.isOn('webhooks', {}, { fresh: true }),
+  })
   const machines = createPool({
     host: host ?? unkernelHost(),
     repo: machinesRepo(db),
@@ -136,6 +152,7 @@ export const createApp = async ({
   })
   const parts: Parts = {
     events,
+    webhooks,
     machines,
     commands: createRunner({ repo: commandsRepo(db), pool: machines, logsDir: join(stateDir, 'commands') }),
     snapshots: snapshotStore(db, join(stateDir, 'snapshots')),
