@@ -9,3 +9,4 @@ allowBuilds:
 minimumReleaseAgeExclude:
   - wland
   - md4x@0.0.26
+  - unkernel@0.2.0-261128-df6d726
