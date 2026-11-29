@@ -126,8 +126,11 @@ export const createRunner = ({ repo, pool, logsDir }: { repo: CommandsRepo; pool
 
   const stopWith = (entry: Running, state: 'killed' | 'timed_out', reason: string, signal: SignalName) => {
     entry.forced ??= { state, reason }
-    void signalGroup(entry, signal)
-    if (signal !== 'KILL') entry.timers.push(setTimeout(() => void signalGroup(entry, 'KILL'), KILL_GRACE_MS))
+    // Its grace starts once the signal is delivered: on a busy box the kill itself can take seconds
+    void signalGroup(entry, signal).then(() => {
+      if (signal !== 'KILL' && running.has(entry.row.id))
+        entry.timers.push(setTimeout(() => void signalGroup(entry, 'KILL'), KILL_GRACE_MS))
+    })
   }
 
   const start = async (machineId: string, input: StartInput): Promise<CommandRow> => {
