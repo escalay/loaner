@@ -14,7 +14,7 @@ import {
   utf8Boundary,
   waitSeconds,
   type Log,
-} from '../../streams/index.js'
+} from '../../kit/streams/index.js'
 import type { CommandsRepo } from './repo.js'
 import { PATH, type routes } from './routes.js'
 import type { Runner } from './runner.js'

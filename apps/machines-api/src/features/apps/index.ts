@@ -6,7 +6,7 @@
 import { createRoute, z, type RouteHandler } from '@hono/zod-openapi'
 import { HAL_JSON, LinksSchema, linksOf, originOf, problemResponses, ProblemError } from '../../kit/index.js'
 import { mcpTool, type McpTool } from '../../kit/mcp/index.js'
-import { applyWait, retryAfter, waitSeconds } from '../../streams/index.js'
+import { applyWait, retryAfter, waitSeconds } from '../../kit/streams/index.js'
 import type { Feature } from '../index.js'
 import { CommandSchema, PATH as COMMANDS } from '../commands/routes.js'
 import { commandSummary } from '../commands/tools.js'

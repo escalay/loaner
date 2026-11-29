@@ -1,7 +1,7 @@
 /** The commands routes as OpenAPI contracts: start, check, read output, answer prompts, stop. */
 import { createRoute, z } from '@hono/zod-openapi'
 import { cursorQuery, HAL_JSON, limitQuery, LinksSchema, pageSchema, problemResponses } from '../../kit/index.js'
-import { readQuery, SliceSchema } from '../../streams/index.js'
+import { readQuery, SliceSchema } from '../../kit/streams/index.js'
 import { id as machineParam, PATH as MACHINES } from '../machines/routes.js'
 import { COMMAND_STATES } from './schema.js'
 import { SIGNALS } from './runner.js'

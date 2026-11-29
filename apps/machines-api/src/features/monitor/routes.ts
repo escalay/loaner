@@ -1,7 +1,7 @@
 /** The monitor routes as OpenAPI contracts: a machine's live numbers and its console log. */
 import { createRoute, z } from '@hono/zod-openapi'
 import { HAL_JSON, LinksSchema, problemResponses } from '../../kit/index.js'
-import { readQuery, SliceSchema } from '../../streams/index.js'
+import { readQuery, SliceSchema } from '../../kit/streams/index.js'
 import { id as machineParam, PATH as MACHINES } from '../machines/routes.js'
 
 export const TAG = 'Monitor'

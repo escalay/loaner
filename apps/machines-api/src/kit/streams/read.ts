@@ -7,9 +7,28 @@ import { z } from '@hono/zod-openapi'
 import type { Context } from 'hono'
 import { utf8Boundary, type Log } from './log.js'
 
+/**
+ * Bytes a read gives when it names no `limit`.
+ *
+ * @example
+ * await readSlice(log, { offset }) // at most DEFAULT_READ_BYTES (64 KiB)
+ */
 export const DEFAULT_READ_BYTES = 64 * 1024
+
+/**
+ * The largest `limit` a read takes (more is a 400).
+ *
+ * @example
+ * limit: z.coerce.number().int().max(MAX_READ_BYTES)
+ */
 export const MAX_READ_BYTES = 1024 * 1024
 
+/**
+ * The cursor read's query parameters, `offset` and `limit`, described for OpenAPI.
+ *
+ * @example
+ * request: { params: z.object({ id }), query: z.object({ ...readQuery, wait: waitQuery }) }
+ */
 export const readQuery = {
   offset: z.coerce.number().int().min(0).optional().openapi({
     description: 'The byte to start at: 0, or the `nextOffset` the last read gave. Re-reading one is safe.',
@@ -23,6 +42,12 @@ export const readQuery = {
     .openapi({ description: `At most this many bytes (default ${DEFAULT_READ_BYTES}).` }),
 }
 
+/**
+ * A piece of a log as JSON: `text`, `offset`, `nextOffset`, `size`, `skipped`, `eof` and a `note` when it is empty.
+ *
+ * @example
+ * responses: { 200: { content: { [HAL_JSON]: { schema: SliceSchema.extend({ _links: LinksSchema }) } }, description: 'Its log.' } }
+ */
 export const SliceSchema = z
   .object({
     text: z
@@ -47,6 +72,9 @@ export type Slice = z.infer<typeof SliceSchema>
 /**
  * Reads from `offset`, waiting up to `waitSeconds` for bytes when there are none yet. The text never splits a
  * UTF-8 character: a cut one is left for the next read (`nextOffset` points at its first byte).
+ *
+ * @example
+ * const slice = await readSlice(log, { offset: query.offset, limit: query.limit, waitSeconds: seconds, signal: c.req.raw.signal })
  */
 export const readSlice = async (
   log: Log,
@@ -82,6 +110,9 @@ export const readSlice = async (
 /**
  * The log as plain text, with `Range: bytes=N-` or `bytes=N-M` for a part (206, `Content-Range`). A log still
  * being written reports its total as `*`, so a download can resume from where it stopped.
+ *
+ * @example
+ * if (accept.includes('text/plain') && !accept.includes('json')) return serveText(c, log)
  */
 export const serveText = async (c: Context, log: Log) => {
   const total = log.ended ? String(log.size) : '*'

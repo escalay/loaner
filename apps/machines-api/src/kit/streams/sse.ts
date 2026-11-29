@@ -2,6 +2,9 @@
  * Following a log live with Server-Sent Events (WHATWG HTML): each `output` event's `id` is the offset after it, so
  * a reconnect with `Last-Event-ID` (browsers send it themselves) or `?offset=` picks up exactly where it stopped.
  * A comment every `heartbeatMs` keeps proxies from closing a quiet stream; `end` closes it when the log ends.
+ *
+ * @example
+ * if (accept.includes('text/event-stream')) return followLog(c, log, { offset: resumeOffset(c, query.offset) })
  */
 import type { Context } from 'hono'
 import { streamSSE } from 'hono/streaming'
@@ -18,19 +21,31 @@ export interface FollowOptions {
   end?: () => unknown
 }
 
-/** The offset a follow resumes from: `Last-Event-ID` wins over the query, as a reconnecting browser sends both. */
+/**
+ * The offset a follow resumes from: `Last-Event-ID` wins over the query, as a reconnecting browser sends both.
+ *
+ * @example
+ * followLog(c, log, { offset: resumeOffset(c, c.req.valid('query').offset) })
+ */
 export const resumeOffset = (c: Context, query: number | undefined) => {
   const last = Number(c.req.header('last-event-id'))
   return Number.isInteger(last) && last >= 0 ? last : (query ?? 0)
 }
 
+/**
+ * Streams the log from `offset` as `open`, `output` (`id` = the offset after it) and a final `end` event, with a
+ * heartbeat comment while nothing comes. It stops when the client goes.
+ *
+ * @example
+ * return followLog(c, log, { offset: resumeOffset(c, query.offset), end: () => ({ status: job.status, exitCode: job.exitCode }) })
+ */
 export const followLog = (
   c: Context,
   log: Log,
   { offset = 0, heartbeatMs = 15_000, retryMs = 3_000, end }: FollowOptions = {},
 ) => {
   c.header('cache-control', 'no-store')
-  c.header('x-accel-buffering', 'no') // nginx and Coolify's proxy: pass events through as they come
+  c.header('x-accel-buffering', 'no') // nginx and proxies like it: pass events through as they come
   return streamSSE(c, async (stream) => {
     const quit = new AbortController()
     stream.onAbort(() => quit.abort())

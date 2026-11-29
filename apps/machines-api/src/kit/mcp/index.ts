@@ -283,7 +283,7 @@ export const mcpServerFactory = ({ info, instructions, tools, resources = [], pr
           // An agent may have only the tools: name the one that polls, when there is one
           const poller = location ? pollerOf(tools, location) : undefined
           const poll = poller ? `Call ${poller.tool} with ${JSON.stringify(poller.args)}` : `GET ${location}`
-          // A run that links its result is its own answer: calling the tool again would start the work over
+          // A run that links its result is read there: the same call again would start the work over
           const linked = Boolean((json as { _links?: { result?: unknown } } | null)?._links?.result)
           const then = linked
             ? `; that answer is the result. Do not call ${tool.name} again for it: that would start the work over.`

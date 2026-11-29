@@ -2,6 +2,11 @@
  * An append-only log addressed by byte offset: what a long job writes, read later from any offset, by any number of
  * readers, while it is still being written. The newest bytes stay in memory (a ring); an optional `LogFile` keeps
  * the rest, so an old offset is still readable. Offsets never move: re-reading one gives the same bytes.
+ *
+ * @example
+ * const log = createLog({ ringBytes: 256 * 1024 })
+ * child.stdout.on('data', (chunk) => log.append(chunk))
+ * child.on('close', () => log.end())
  */
 
 /** Where a log keeps the bytes that leave the ring: `nodeLogFile(path)` on Node, or anything with these three. */
@@ -46,6 +51,15 @@ export interface Log {
 
 const MIB = 1024 * 1024
 
+/**
+ * A log that grows as a job writes: the newest `ringBytes` in memory, the rest in `file` (up to `fileCapBytes`) when
+ * one is given. Without a file, bytes older than the ring are gone, and a read says how many (`skipped`).
+ *
+ * @example
+ * const log = createLog({ file: nodeLogFile(`data/logs/${build.id}.log`) })
+ * log.append(new TextEncoder().encode('compiling…\n'))
+ * log.end()
+ */
 export const createLog = ({ ringBytes = MIB, file, fileCapBytes = 50 * MIB }: LogOptions = {}): Log => {
   const ring = new Uint8Array(ringBytes)
   let size = 0
@@ -136,7 +150,10 @@ export const createLog = ({ ringBytes = MIB, file, fileCapBytes = 50 * MIB }: Lo
 }
 
 /**
- * A closed log over bytes kept elsewhere (a file left by a run before a restart): every offset reads from `file`.
+ * A closed log over bytes kept elsewhere (a file left by a job before a restart): every offset reads from `file`.
+ *
+ * @example
+ * const log = live.get(id) ?? storedLog(nodeLogFileReader(`data/logs/${id}.log`))
  */
 export const storedLog = (file: LogFile): Log => {
   const read = async (asked: number, limit: number): Promise<LogSlice> => {
@@ -159,7 +176,12 @@ export const storedLog = (file: LogFile): Log => {
   }
 }
 
-/** Where `bytes` can be cut without splitting a UTF-8 character: the length of its complete characters. */
+/**
+ * Where `bytes` can be cut without splitting a UTF-8 character: the length of its complete characters.
+ *
+ * @example
+ * utf8Boundary(new TextEncoder().encode('ab€').subarray(0, 4)) // 2: the € is cut, so it waits for the next read
+ */
 export const utf8Boundary = (bytes: Uint8Array) => {
   // A character is at most 4 bytes: look back over at most 3 for a lead byte whose sequence runs past the end
   for (let back = 1; back <= Math.min(3, bytes.length); back++) {
