@@ -25,19 +25,20 @@ const SUPERVISE = [
   'exit($status & 127 ? 128 + ($status & 127) : $status >> 8);',
 ].join(' ')
 /**
- * A shell that opens 127.0.0.1:<port>, says R once it is open, then relays both ways; when either side ends it ends
- * both (no half-close), so the server inside sees the connection close.
+ * Opens 127.0.0.1:<port>, says R once it is open, then relays both ways in one process; when either side ends it
+ * exits, so both end (no half-close) and the server inside sees the connection close.
  */
 const TUNNEL = [
-  'exec 3<>/dev/tcp/127.0.0.1/"$0" || exit 7',
-  'exec 4<&0',
-  'printf R',
-  'cat <&3 & reader=$!',
-  'cat <&4 >&3 & writer=$!',
-  'wait -n',
-  'kill $reader $writer 2>/dev/null',
-  'exit 0',
-].join('\n')
+  'use IO::Socket::INET; use IO::Select;',
+  'my $s = IO::Socket::INET->new(PeerAddr => "127.0.0.1", PeerPort => $ARGV[0], Proto => "tcp") or exit 7;',
+  'sub put { my ($to, $bytes) = @_; while (length $bytes) { my $n = syswrite($to, $bytes) // exit 0; substr($bytes, 0, $n) = "" } }',
+  'put(\\*STDOUT, "R");',
+  'my $select = IO::Select->new(\\*STDIN, $s);',
+  'while (my @ready = $select->can_read) { for my $from (@ready) {',
+  '  my $n = sysread($from, my $bytes, 65536); exit 0 unless $n;',
+  '  if (fileno($from) == fileno($s)) { put(\\*STDOUT, $bytes) } else { put($s, $bytes) }',
+  '} }',
+].join(' ')
 
 interface Started {
   stream: Duplex
@@ -165,7 +166,7 @@ export const dockerGuest = (docker: Docker, container: Docker.Container, onStop:
 
   /** A stream to 127.0.0.1:<port> inside, or a rejection (ECONNREFUSED) when nothing listens there. */
   const tunnel = async (port: number) => {
-    const run = await start(['bash', '-c', TUNNEL, String(port)], { stdin: true })
+    const run = await start(['perl', '-e', TUNNEL, String(port)], { stdin: true })
     run.stderr.resume()
     const opened = await new Promise<boolean>((resolve) => {
       run.stdout.once('readable', () => {
