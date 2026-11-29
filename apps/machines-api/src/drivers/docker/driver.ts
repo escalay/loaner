@@ -108,16 +108,25 @@ export const dockerDriver = ({
     }
   }
 
-  /** Images, the gateway, and no containers left from an earlier run of this namespace (their machines are lost). */
-  let setup: Promise<{ images: Record<Distro, string>; gateway: Gateway }> | undefined
+  /** Each distro's image, built on first use; one that fails to build fails only its own machines. */
+  const images = new Map<Distro, Promise<string>>()
+  const imageOf = (distro: Distro) => {
+    if (!images.has(distro))
+      images.set(
+        distro,
+        ensureImage(docker, IMAGES[distro]).catch((error: Error) => {
+          images.delete(distro)
+          throw error
+        }),
+      )
+    return images.get(distro)!
+  }
+
+  /** The gateway, and no containers left from an earlier run of this namespace (their machines are lost). */
+  let setup: Promise<Gateway> | undefined
   const ready = () =>
     (setup ??= (async () => {
-      const [debian, alpine, egress] = await Promise.all([
-        ensureImage(docker, IMAGES.debian),
-        ensureImage(docker, IMAGES.alpine),
-        ensureImage(docker, IMAGES.egress),
-      ])
-      const gateway = await ensureGateway(docker, namespace, egress)
+      const gateway = await ensureGateway(docker, namespace, await ensureImage(docker, IMAGES.egress))
       const leftovers = await docker.listContainers({ all: true, filters: { label: [guestLabel] } })
       await Promise.all(
         leftovers.map((one) =>
@@ -132,7 +141,7 @@ export const dockerDriver = ({
         .then((exec) => exec.start({}))
         .catch(() => undefined)
       void followDenials(gateway)
-      return { images: { debian, alpine }, gateway }
+      return gateway
     })().catch((error) => {
       setup = undefined
       throw error
@@ -161,11 +170,13 @@ export const dockerDriver = ({
       egress: 'proxy',
     },
     distros: DISTROS,
+    prepare: async () => {
+      await Promise.all([ready(), ...DISTROS.map((distro) => imageOf(distro))])
+    },
     boot: async ({ distro, memoryMiB, cpus, snapshot, network, onDenied }) => {
-      const { images, gateway } = await ready()
+      const gateway = await ready()
       const saved = snapshot ? (JSON.parse(new TextDecoder().decode(snapshot)) as { image: string }) : undefined
-      const image = saved?.image ?? images[distro as Distro]
-      if (!image) throw new Error(`no ${distro} image`)
+      const image = saved?.image ?? (await imageOf(distro as Distro))
       const id = random()
       const networked = network.mode !== 'off'
       if (networked) {

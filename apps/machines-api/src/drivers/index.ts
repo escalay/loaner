@@ -107,6 +107,8 @@ export interface Driver {
   boot(spec: BootSpec): Promise<Guest>
   /** The running machine as bytes another `boot` can resume, any number of times (absent: no snapshots or forks). */
   save?(guest: Guest): Promise<Uint8Array>
+  /** Gets ready for the first machine ahead of time (docker: builds its images, starts its gateway). */
+  prepare?(): Promise<void>
   /** Lets go of what `save` kept, once nothing will boot from those bytes again (docker: its committed image). */
   discard?(saved: Uint8Array): Promise<void>
   /** Ends what the driver runs beside its guests (unkernel: its Wisp server). */

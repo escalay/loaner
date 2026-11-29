@@ -8,6 +8,9 @@ const engine = await new Docker()
   .then(() => true)
   .catch(() => false)
 
-describeDriver('docker', () => dockerDriver({ namespace: 'machines-api-test' }), {
-  skip: engine ? undefined : 'no Docker engine here',
+const skip = engine ? undefined : 'no Docker engine here'
+describeDriver('docker', () => dockerDriver({ namespace: 'machines-api-test' }), { skip })
+describeDriver('docker, alpine', () => dockerDriver({ namespace: 'machines-api-test-alpine' }), {
+  distro: 'alpine',
+  skip,
 })

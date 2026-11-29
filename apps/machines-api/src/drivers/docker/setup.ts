@@ -21,13 +21,13 @@ interface ImageSpec {
 export const IMAGES = {
   debian: {
     context: here('./images/'),
-    files: ['debian.Dockerfile', 'machine-init.sh', 'proxy.sh'],
+    files: ['debian.Dockerfile', 'machine-init.sh', 'proxy.sh', 'poweroff.sh'],
     dockerfile: 'debian.Dockerfile',
     repository: 'machines-api/guest-debian',
   },
   alpine: {
     context: here('./images/'),
-    files: ['alpine.Dockerfile', 'machine-init.sh', 'proxy.sh'],
+    files: ['alpine.Dockerfile', 'machine-init.sh', 'proxy.sh', 'poweroff.sh'],
     dockerfile: 'alpine.Dockerfile',
     repository: 'machines-api/guest-alpine',
   },

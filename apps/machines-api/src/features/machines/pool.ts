@@ -168,6 +168,9 @@ export const createPool = ({
   const free = () => Math.max(0, limits.maxMachines - live.size - reserved)
 
   const byRuntime = new Map(drivers.map((driver) => [driver.capabilities.runtime, driver]))
+  // Each driver gets ready now, so the first machine doesn't wait for images to build
+  for (const driver of drivers)
+    void driver.prepare?.().catch((error: Error) => console.error(`${driver.name} is not ready: ${error.message}`))
   const defaultRuntime = drivers[0]!.capabilities.runtime
   const driverOf = (runtime: Runtime) => {
     const driver = byRuntime.get(runtime)
