@@ -4,8 +4,9 @@
 > to `/mcp`.
 
 Each machine is a real Linux kernel (aarch64) with its own files, processes and internet access, made in about half a
-second. You are "user" with passwordless sudo. Debian 13 by default (apt; node is there, python3 and git are one
-`sudo apt-get install -y python3 git` away), or Alpine (apk). Shell work is fast; heavy computation is several times
+second. You are "user" with passwordless sudo. Debian 13 by default (apt; python3 and git are one
+`sudo apt-get install -y python3 git` away; `node` downloads itself from nodejs.org the first time it runs), or
+Alpine (apk). Shell work is fast; heavy computation is several times
 slower than a normal computer, so keep builds and data small.
 
 A machine's card says what runs it (`runtime`: `wasm` here) and what it can do (`capabilities`: `fork`, `snapshots`,
@@ -56,7 +57,8 @@ A machine that ended says why in `stopReason`: `requested`, `idle`, `boot_failed
 - `cwd` takes `~` like file paths (`"cwd": "~/app"`). A command that could not start says why in `endReason` and
   `output.errorLines`.
 - Lost track of what runs? `GET /api/v1/commands?machine={id}&state=running` (list_commands), or
-  `GET /api/v1/machines?labels=task=fix-login` for the machines you labelled.
+  `GET /api/v1/machines?labels=task=fix-login&status=running` for the machines you labelled (without `status`,
+  stopped ones from earlier come back too).
 - Everything that happens, in order: `GET /api/v1/events?after=0&wait=25` (wait_for_events): machines made, about to
   stop idle (`machine.expiring`), stopped, commands started and ended, ports opened, connections refused. Pass back
   `nextAfter`. Scripts and services outside can get the same as signed webhooks: `POST /api/v1/webhooks`.
@@ -93,7 +95,8 @@ A machine reaches the internet, but never the host's own network, loopback or a 
 ["*.github.com", "deb.debian.org:80"]}` reaches only those, `{"mode": "off"}` has no network at all. Inside the machine
 a refused connection only looks like "connection reset": the command's `networkDenials` and
 `GET /api/v1/machines/{id}/network` (get_network) say what was refused and the change that allows it. Debian's apt
-sources (security updates included) are all on `deb.debian.org`, so allowing it is enough to install packages.
+sources (security updates included) are all on `deb.debian.org`, and apt never leaves it, so `["deb.debian.org"]` is
+the whole list for installing packages. `node` also needs `nodejs.org` the first time it runs.
 `*.debian.org` matches `debian.org` and every name under it; a rule without a `:port` allows every port.
 
 ## Installing tools, and watching the machine
