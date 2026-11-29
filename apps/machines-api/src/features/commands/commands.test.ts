@@ -67,6 +67,22 @@ describe('running a command', () => {
     expect(body).toMatchObject({ status: 'done', state: 'exited', exitCode: 0, output: { tail: 'finished\n' } })
   }, 30_000)
 
+  it('points at the error in a failed command’s long output, keeping stdout and stderr in order', async () => {
+    const { run, call } = await freshApp()
+    const { body } = await run({
+      cmd: 'echo start; ls /nope; for i in $(seq 1 3000); do echo "noise line $i"; done; exit 3',
+      wait: 25,
+    })
+    expect(body).toMatchObject({ state: 'exited', exitCode: 3, output: { complete: false } })
+    const lines = (body.output as unknown as { errorLines: { offset: number; text: string }[] }).errorLines
+    expect(lines).toEqual([{ offset: 6, text: expect.stringContaining('No such file') }])
+    const { body: around } = await call<{ text: string }>(`/api/v1/commands/${body.id}/output?offset=0&limit=200`)
+    expect(around.text).toMatch(/^start\nls: .*No such file.*\nnoise line 1\n/)
+    // A command that worked carries none
+    const { body: fine } = await run({ cmd: 'echo error is just a word here' })
+    expect(fine.output).not.toHaveProperty('errorLines')
+  }, 30_000)
+
   it('stops a command at its timeout, children included', async () => {
     const { run, call } = await freshApp()
     const { body } = await run({ cmd: 'sleep 100 & sleep 100 & wait', timeoutSeconds: 1, wait: 10 })

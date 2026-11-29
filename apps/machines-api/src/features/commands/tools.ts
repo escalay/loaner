@@ -14,7 +14,7 @@ type Card = {
   signal: string | null
   endReason: string | null
   durationMs: number
-  output: { tail: string; bytes: number; complete: boolean }
+  output: { tail: string; bytes: number; complete: boolean; errorLines?: { offset: number; text: string }[] }
 }
 type Slice = {
   text: string
@@ -42,13 +42,18 @@ export const commandSummary = (c: Card) => {
   const output = c.output.bytes
     ? `--- output${c.output.complete ? '' : ` (last ${kb(c.output.tail.length)} of ${kb(c.output.bytes)})`} ---\n${c.output.tail.replace(/\n$/, '')}\n---`
     : '(no output yet)'
+  // A long log's tail may not hold the error: name the lines that do, with where to read around them
+  const errors =
+    c.output.errorLines?.length && !c.output.complete
+      ? `--- lines that look like the error ---\n${c.output.errorLines.map((line) => `@${line.offset}: ${line.text}`).join('\n')}\n(read_output with one of those offsets reads around it)`
+      : ''
   const next =
     c.state === 'running'
       ? `Next: get_command {"id":"${c.id}","wait":25} until it ends; read_output {"id":"${c.id}","offset":${c.output.bytes},"wait":25} for new output as it comes; signal_command to stop it.`
       : c.output.complete
         ? ''
         : `Earlier output: read_output {"id":"${c.id}","offset":0}.`
-  return [head, output, next].filter(Boolean).join('\n')
+  return [head, output, errors, next].filter(Boolean).join('\n')
 }
 
 const id = z.string().describe('The command’s id (cmd_…), from run_command or list_commands.')

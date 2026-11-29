@@ -44,6 +44,33 @@ const tailOf = async (log: Log | undefined) => {
   }
 }
 
+/** How far back a failed command's output is searched for the lines that say what went wrong. */
+const ERROR_SCAN_BYTES = 256 * 1024
+const MAX_ERROR_LINES = 10
+const ERROR_LINE =
+  /\b(error|errors|failed|failure|fatal|traceback|exception|panic|denied|not found|no such file|cannot|can't|unable to|segmentation fault|killed)\b|^E: |ERR!/i
+
+/**
+ * The lines of a failed command's output that look like the reason (errors, tracebacks, "not found"), the last ones
+ * first in reading order, each with its byte offset for read_output. stdout and stderr stay merged in the order they
+ * were written, so this is how an error buried in a long log is found.
+ */
+export const errorLinesOf = async (log: Log | undefined) => {
+  if (!log || !log.size) return []
+  const from = Math.max(0, log.size - ERROR_SCAN_BYTES)
+  const slice = await log.read(from, ERROR_SCAN_BYTES)
+  const text = new TextDecoder().decode(slice.bytes)
+  const found: Array<{ offset: number; text: string }> = []
+  let offset = from
+  for (const line of text.split('\n')) {
+    if (ERROR_LINE.test(line)) found.push({ offset, text: line.slice(0, 300) })
+    offset += new TextEncoder().encode(line).length + 1
+  }
+  return found.slice(-MAX_ERROR_LINES)
+}
+
+const failed = (row: CommandRow) => row.state !== 'running' && !(row.state === 'exited' && row.exitCode === 0)
+
 export const commandsHandlers = (repo: CommandsRepo, runner: Runner) => {
   /** The freshest row: the live one while it runs (the database has its start), else the stored one. */
   const rowOf = async (id: string): Promise<CommandRow> => {
@@ -63,7 +90,10 @@ export const commandsHandlers = (repo: CommandsRepo, runner: Runner) => {
       ...row,
       status: statusOf(row.state),
       durationMs: Math.max(0, ended - Date.parse(row.startedAt)),
-      output: await tailOf(runner.logOf(row.id)),
+      output: {
+        ...(await tailOf(runner.logOf(row.id))),
+        ...(failed(row) ? { errorLines: await errorLinesOf(runner.logOf(row.id)) } : {}),
+      },
       _links: linksOf(origin, {
         self,
         result: self,

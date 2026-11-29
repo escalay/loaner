@@ -49,6 +49,13 @@ export const CommandSchema = z
         tail: z.string().openapi({ description: 'The last few KB it printed (stdout and stderr together, in order).' }),
         bytes: z.number().int().openapi({ description: 'Everything it has printed so far, in bytes.' }),
         complete: z.boolean().openapi({ description: 'True when `tail` is all of it.' }),
+        errorLines: z
+          .array(z.object({ offset: z.number().int(), text: z.string() }))
+          .optional()
+          .openapi({
+            description:
+              'When it failed: the lines of its output that look like the reason (error, Traceback, not found…), each with its byte offset for reading around it. Output stays in the order it was written, stdout and stderr together.',
+          }),
       })
       .openapi({ description: 'Its output at a glance; GET …/output reads all of it by offset.' }),
     _links: LinksSchema,
