@@ -60,6 +60,8 @@ describe('files', () => {
       { 'if-match': `"${before.etag}"` },
     )
     expect(done.res.status).toBe(200)
+    // Success says so plainly: every edit applied, how many places changed
+    expect(done.body).toMatchObject({ ok: true, applied: 1, replacements: 1 })
     expect(done.body.snippets?.[0]).toMatchObject({ startLine: 1 })
     expect(done.body.snippets?.[0]?.text).toContain('return True')
     // The etag it read before is out of date now

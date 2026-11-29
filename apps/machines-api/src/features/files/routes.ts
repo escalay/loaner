@@ -83,6 +83,14 @@ const EditSchema = z
   })
 const EditedSchema = z
   .object({
+    ok: z.literal(true).openapi({
+      description: 'Every edit applied and the file is saved (a failed edit is a problem, never ok: false).',
+    }),
+    applied: z.number().int().openapi({ description: 'How many of your edits applied: all of them.' }),
+    replacements: z
+      .number()
+      .int()
+      .openapi({ description: 'How many places changed (more than `applied` when an edit had `replaceAll`).' }),
     path: z.string(),
     bytes: z.number().int(),
     etag: z.string(),

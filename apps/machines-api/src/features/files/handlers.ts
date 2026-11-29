@@ -99,13 +99,17 @@ export const filesHandlers = (machines: MachinePool) => {
       throw new ProblemError('conflict', {
         detail: `${full} changed since you read it (its etag is no longer ${ifMatch}). Read it again, then edit.`,
       })
-    const result = applyEdit(text(r.stdout), c.req.valid('json'))
+    const request = c.req.valid('json')
+    const result = applyEdit(text(r.stdout), request)
     const bytes = new TextEncoder().encode(result.content)
     await replaceBytes(guest, full, bytes)
     const etag = await sha256(bytes)
     c.header('etag', quote(etag))
     return c.json(
       {
+        ok: true as const,
+        applied: 'edits' in request && request.edits ? request.edits.length : 1,
+        replacements: result.changed.length,
         path: full,
         bytes: bytes.length,
         etag,

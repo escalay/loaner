@@ -90,10 +90,17 @@ export const filesTools: McpTool[] = [
               ],
             },
     }),
-    summarize: (r: { path: string; bytes: number; snippets: { startLine: number; text: string }[] }) =>
-      [`Edited ${r.path} (${r.bytes} bytes). Now:`, ...r.snippets.map((s) => numbered(s.text, s.startLine))].join(
-        '\n…\n',
-      ),
+    summarize: (r: {
+      applied: number
+      replacements: number
+      path: string
+      bytes: number
+      snippets: { startLine: number; text: string }[]
+    }) =>
+      [
+        `Done: ${r.applied} edit${r.applied === 1 ? '' : 's'} applied (${r.replacements} place${r.replacements === 1 ? '' : 's'} changed), ${r.path} saved (${r.bytes} bytes). Now:`,
+        ...r.snippets.map((s) => numbered(s.text, s.startLine)),
+      ].join('\n…\n'),
   }),
   mcpTool({
     name: 'search_files',
