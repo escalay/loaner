@@ -42,6 +42,17 @@ slower than a normal computer, so keep builds and data small.
   (each event's `id` is the offset after it; reconnect with `Last-Event-ID`), or `Accept: text/plain` with
   `Range: bytes=N-` for the raw log. `Prefer: wait=N` works wherever `?wait=N` does.
 
+## Installing tools, and watching the machine
+
+- `GET /api/v1/apps` (list_apps): tools, runtimes and servers to install in one call (git, go, rust, node, python,
+  bun, postgres, sqlite, valkey, nginx, docker…). `POST /api/v1/machines/{id}/apps/{app}` (install_app) installs one
+  as a command: follow a slow install like any command. Its files and a `run.sh` with its own steps land in
+  `~/.apps/{app}`.
+- `GET /api/v1/machines/{id}/stats` (machine_stats): CPU, memory, disk, network and the busiest processes. A command
+  that prints nothing for minutes but shows dpkg or a compiler near 100% is busy, not stuck.
+- `GET /api/v1/machines/{id}/console` (read_console): the machine's console log: its boot and kernel messages (an
+  out-of-memory kill shows here). Read it when a machine or command ended as `lost`.
+
 ## Files and snapshots
 
 - Write files with `PUT /api/v1/machines/{id}/files?path=~/app/main.py` (write_file), never with echo or heredocs;

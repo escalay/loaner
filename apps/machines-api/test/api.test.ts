@@ -23,6 +23,8 @@ const app = await createApp({
     API_KEYS: `tester:${hashApiKey(KEY)}`,
     STATE_DIR: mkdtempSync(join(tmpdir(), 'machines-api-')),
     MACHINE_MEMORY_MIB: '256',
+    // Each feature's samples boot machines of their own: more than the default 8 at once
+    MAX_MACHINES: '20',
   },
 })
 // The samples boot real machines (kernels in worker threads): power them off, or the run never ends

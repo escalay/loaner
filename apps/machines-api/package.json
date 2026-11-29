@@ -13,7 +13,8 @@
     "format": "oxfmt",
     "check": "pnpm typecheck && pnpm lint && (oxfmt --check || (echo 'Not formatted: run pnpm format' >&2 && exit 1))",
     "gate": "pnpm check && pnpm test",
-    "prepare": "tsx scripts/hooks.ts"
+    "prepare": "tsx scripts/hooks.ts",
+    "recipes": "tsx scripts/recipes.ts"
   },
   "dependencies": {
     "@hono/node-server": "^2.1.8",

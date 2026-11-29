@@ -16,6 +16,7 @@
     "src/kit/**",
     "web/kit/**",
     "src/guide.gen.ts",
+    "src/features/apps/catalog.gen.ts",
     "src/brand.gen.ts",
     "web/routeTree.gen.ts",
     "migrations/**",
