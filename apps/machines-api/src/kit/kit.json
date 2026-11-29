@@ -1,7 +1,7 @@
 {
   "$comment": "Written by @escalay/kit; hashes are of the files as the kit last wrote them.",
   "source": "@escalay/kit",
-  "version": "1.40.0",
+  "version": "1.40.1",
   "modules": [
     "core",
     "db",
@@ -32,7 +32,7 @@
     "core/ids.ts": "fabd0dc41404fe4bb46c1868eda3d258d176b96fc1214e804a97210bb479679b",
     "core/jobs.ts": "855ac769e1a05b6828913bb1ada29f823b281f23fbd3e167a740598d41d049b1",
     "core/kv.ts": "cc0e8e6004abcbad647b11cb6be66f8fd03e675738b093958cf7a2681745e099",
-    "core/problem.ts": "1a9f61477e2a9172ac72ed499cf08feffc7541b26049bb158024af2673f072fc",
+    "core/problem.ts": "52b5ec0f72e26b56a2a19306cf5d23a3dccb7736aad0e70e44887e7cc893fb55",
     "core/wait.ts": "f0eac89cee687e5d75b669f80b99620ebf8de6d85c3c3874895547fb39f62adc",
     "db/README.md": "7f483c044c724d2fb9d2a913491fea671b99a7456854f6e2af788464d7b91b1a",
     "db/guards.ts": "d612aa70a40212dd00af0cccf4c6feaf148aff193ddc28d51d087b1c6161181f",
