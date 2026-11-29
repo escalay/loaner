@@ -201,7 +201,11 @@ importers:
         specifier: 19.3.1
         version: 19.3.1
 
-  packages/machine: {}
+  packages/machine:
+    devDependencies:
+      unkernel:
+        specifier: 0.2.0-261128-df6d726
+        version: 0.2.0-261128-df6d726
 
   vendor/agentak:
     dependencies:
@@ -287,6 +291,9 @@ importers:
 
   vendor/unkernel/web:
     dependencies:
+      '@unkernel-agent/agent':
+        specifier: workspace:*
+        version: link:../../../packages/agent
       '@unkernel-agent/agent-ui':
         specifier: workspace:*
         version: link:../../../packages/agent-ui
@@ -2329,6 +2336,11 @@ packages:
   undici@8.14.0:
     resolution: {integrity: sha512-MqM6wqORYo0jb1WFUwFKZTFWFz6VeBMPj9op5Hq+RvlrQjISQCyLEfx5+/iqOLWC/LL1HliJ5t0NP1BgYpXeVQ==}
     engines: {node: '>=22.19.0'}
+
+  unkernel@0.2.0-261128-df6d726:
+    resolution: {integrity: sha512-nr1ci+83I3Fyfgkiem+Qyr3Eu8/ruk7Gw1IQJ+w+aU+ZVRiCIGG/1v5D1M4Keee3wmbTz9QqGNLZx1ZSHhlDOg==}
+    engines: {node: '>=24'}
+    hasBin: true
 
   update-browserslist-db@1.4.0:
     resolution: {integrity: sha512-WPJuOnjI9FWDct4fB+ej4Mz8opLaw5CDcZ2t44tFZ0vIQVYWzBhWR3mkixuUj/A7+vY4V9+ApOZ2YYLwdgq46w==}
@@ -4405,6 +4417,8 @@ snapshots:
   undici-types@7.24.6: {}
 
   undici@8.14.0: {}
+
+  unkernel@0.2.0-261128-df6d726: {}
 
   update-browserslist-db@1.4.0(browserslist@4.29.6):
     dependencies:

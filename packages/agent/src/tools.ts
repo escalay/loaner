@@ -6,6 +6,8 @@ export interface MachineTool<Input extends z.ZodType = z.ZodType> {
   name: string
   label: string
   description: string
+  /** Changes nothing on the machine, so callers may run it without asking. */
+  readOnly?: boolean
   input: Input
   execute(args: z.infer<Input>): Promise<string>
 }
@@ -33,6 +35,7 @@ export const machineTools = (machine: Machine): MachineTool[] => [
   tool({
     name: 'read_file',
     label: 'Read a file',
+    readOnly: true,
     description: 'Read a text file from the machine (up to 64 KB). ~ is the home directory.',
     input: z.object({ path: z.string() }),
     execute: ({ path }) => machine.readFile(path),
@@ -50,6 +53,7 @@ export const machineTools = (machine: Machine): MachineTool[] => [
   tool({
     name: 'list_dir',
     label: 'List a folder',
+    readOnly: true,
     description: 'List a folder on the machine with sizes and permissions.',
     input: z.object({ path: z.string().default('~') }),
     execute: ({ path }) => machine.listDir(path),

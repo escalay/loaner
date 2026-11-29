@@ -9,6 +9,7 @@ docked on the left. The agent types its commands into a visible `agent` terminal
 pnpm install
 pnpm dev          # the desktop at http://localhost:8080 (needs vendor/unkernel/web/.env.local, below)
 pnpm test         # vitest: packages/*/src/**/*.test.ts
+pnpm test:integration   # boots real Debian in Node (unkernel npm package) and runs the machine contract
 pnpm -C vendor/unkernel/web typecheck
 ```
 
@@ -20,17 +21,19 @@ never by printing the value. Without it, the chat's own picker asks for a provid
 
 | Path | What |
 |---|---|
-| `packages/machine` | `Machine`: run, readFile, writeFile, listDir, on(event). `desktopMachine` drives `window.KW` |
-| `packages/agent` | `machineTools(machine)` (zod, defined once), `systemPrompt`, `toPiTools` for agentak |
+| `packages/machine` | `Machine`: run, readFile, writeFile, listDir, on(event). `desktopMachine` types into a visible tab via `window.KW`; `sdkMachine` wraps any kernel handle with no UI. `machine-contract.ts` is the suite every adapter passes |
+| `packages/agent` | `machineTools(machine)` (zod, defined once, `readOnly` hints), `systemPrompt`, `toPiTools` for agentak, `publishWebMcp` for `document.modelContext` |
 | `packages/agent-ui` | `AgentWindow`: agentak's `ChatPanel` + Pi session over any `Machine` |
 | `vendor/unkernel` | git subtree of pithings/unkernel. Our additions: `web/src/agent/`, `web/src/apps/agents/agent.ts` |
-| `vendor/agentak` | git subtree of pithings/agentak (the npm package is an empty placeholder) |
+| `vendor/agentak` | git subtree of pithings/agentak (the npm package is an empty placeholder). Rebuild after edits: `pnpm -C vendor/agentak build` |
 
 ## Invariants
 
 - Upstream files in `vendor/` stay untouched except: the agent registration line in `web/src/apps/agents/index.ts`,
   `web/package.json` deps, `web/src/env.d.ts`, and the deleted `vendor/unkernel/pnpm-workspace.yaml`. Its settings
   live in the root `pnpm-workspace.yaml`, and Vite's file guard broke while it existed.
+- In agentak, the `greeting` and `placeholder` props (agent-chat, chat, empty, composer, session, vue) are ours: offer
+  them upstream.
 - Pull upstream with `git subtree pull --prefix vendor/<name> https://github.com/pithings/<name> main --squash`.
 - `run` knows a command ended from the `[#N exit S]` line bash prints before each prompt
   (`packages/machine/src/prompt-marker.ts`). The tab runs bash (Debian), not ash.
@@ -45,3 +48,5 @@ never by printing the value. Without it, the chat's own picker asks for a provid
   capped key answers 402.
 - A reboot or a settings change reloads the page. The chat keeps its history (`browserStorage`), and the agent tab is
   reopened on the next run.
+- The page publishes its tools over WebMCP (`document.modelContext.registerTool`). Chrome needs WebMCP enabled;
+  without it nothing is published and nothing fails. Calls through WebMCP type into the same agent tab.

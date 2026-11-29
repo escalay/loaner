@@ -29,6 +29,7 @@
   },
   "dependencies": {
     "@unkernel-agent/agent-ui": "workspace:*",
-    "@unkernel-agent/machine": "workspace:*"
+    "@unkernel-agent/machine": "workspace:*",
+    "@unkernel-agent/agent": "workspace:*"
   }
 }

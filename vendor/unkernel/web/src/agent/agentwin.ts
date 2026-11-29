@@ -3,6 +3,7 @@
 // machine through its own visible "agent" terminal tab. It reaches the page only
 // through window.KW, wm.ts and termtabs.ts; no upstream file is changed for it
 // beyond its launcher entry (apps/agents/agent.ts) and package.json.
+import { machineTools, publishWebMcp } from "@unkernel-agent/agent";
 import { AgentWindow } from "@unkernel-agent/agent-ui";
 import { desktopMachine, type DesktopHost, type Machine } from "@unkernel-agent/machine";
 import { createElement } from "react";
@@ -48,6 +49,8 @@ function getMachine() {
 				wm.update(AGENT_WIN, { status: undefined });
 			}
 		});
+		// Any agent visiting the page (a browser's own, an extension) gets the same tools.
+		publishWebMcp(machineTools(m));
 		return m;
 	});
 	return machine;
