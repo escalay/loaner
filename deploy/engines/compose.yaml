@@ -1,17 +1,17 @@
 # The Loaner with its engines as services of their own, so they scale apart from it:
-#   docker compose -f compose.engines.yaml up -d      then http://localhost:4400 (/llms.txt, /mcp)
+#   docker compose -f deploy/engines/compose.yaml up -d      then http://localhost:4400 (/llms.txt, /mcp)
 # Machines run as containers inside the `engine` services (Docker in Docker), so they never touch this box's Docker;
-# `wasm` machines (unkernel) run inside the API itself. compose.yaml is the simpler one-container version.
+# `wasm` machines (unkernel) run inside the API itself. deploy/compose is the simpler one-container version.
 #
 # More room: more engines, each its own Docker in Docker, with new machines going to the least busy:
-#   MACHINE_ENGINES=tcp://machines-engines-engine-1:2375,tcp://machines-engines-engine-2:2375,tcp://machines-engines-engine-3:2375 \
-#     docker compose -f compose.engines.yaml up -d --scale engine=3
+#   MACHINE_ENGINES=tcp://loaner-engines-engine-1:2375,tcp://loaner-engines-engine-2:2375,tcp://loaner-engines-engine-3:2375 \
+#     docker compose -f deploy/engines/compose.yaml up -d --scale engine=3
 # The list can be reordered or grown later: each machine knows its engine by the engine's own ID.
 #
 # Other engines instead of the bundled ones (bigger boxes, fleet members): list them in MACHINE_ENGINES, e.g.
-#   MACHINE_ENGINES=tcp://10.0.0.5:2375,tcp://10.0.0.6:2375 docker compose -f compose.engines.yaml up -d api --no-deps
-# This box's own engine: docker compose -f compose.engines.yaml -f compose.host-engine.yaml up -d api --no-deps
-name: machines-engines
+#   MACHINE_ENGINES=tcp://10.0.0.5:2375,tcp://10.0.0.6:2375 docker compose -f deploy/engines/compose.yaml up -d api --no-deps
+# This box's own engine: docker compose -f deploy/engines/compose.yaml -f deploy/engines/host-engine.yaml up -d api --no-deps
+name: loaner-engines
 
 services:
   engine:
@@ -33,9 +33,9 @@ services:
 
   api:
     build:
-      context: .
+      context: ../..
       dockerfile: apps/api/Dockerfile
-    image: loaner:latest
+    image: loaner:local
     environment:
       DRIVERS: ${DRIVERS:-docker,unkernel}
       # Not the shell's own DOCKER_HOST, which points this box's docker CLI somewhere else

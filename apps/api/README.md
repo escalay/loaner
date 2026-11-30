@@ -53,6 +53,6 @@ On Coolify:
 5. Health check: `/api/health`. Then `curl -H "authorization: Bearer $ADMIN_KEY" https://loaner.example.com/api/v1/runtimes`.
 
 More room later: point it at other engines (`DOCKER_ENGINES`, a comma-separated list) or run several engines beside
-it (`compose.engines.yaml` at the repository root); new machines go to the least busy.
+it (`deploy/engines/compose.yaml`); new machines go to the least busy.
 
 `AGENTS.md` has the commands, the layers, the layout and how changes ship.

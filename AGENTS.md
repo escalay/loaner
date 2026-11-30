@@ -13,7 +13,7 @@ pnpm desktop            # the demo desktop at http://localhost:8080 (an OpenRout
 pnpm test               # vitest: packages/*/src/**/*.test.ts
 pnpm test:integration   # boots real Debian in Node (unkernel npm package) and runs the machine contract
 pnpm -C apps/api gate   # the API's typecheck, lint, format and tests (real machines and containers; ~35 s)
-docker compose up -d --build   # the image (its own Docker engine inside) at http://localhost:4400
+pnpm image             # the image built from this checkout, run as a release runs it (deploy/compose)
 ```
 
 The demo's chat reads an OpenRouter key from `vendor/unkernel/web/.env.local` (`VITE_OPENROUTER_KEY=…`), which git

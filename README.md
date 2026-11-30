@@ -149,6 +149,7 @@ pnpm install
 pnpm dev                   # the API at http://localhost:4400, wasm machines in the process
 DRIVERS=docker,unkernel pnpm dev   # container machines too, on this machine's Docker
 pnpm -C apps/api gate      # types, lint, format and tests, as CI runs them
+pnpm image                 # the image from this checkout, run the way a release runs
 pnpm desktop               # the demo below
 ```
 
