@@ -14,6 +14,10 @@ const path = z
   .min(1)
   .max(4096)
   .openapi({ description: 'A path on the machine; ~ is the home folder (/home/user).', example: '~/app/main.py' })
+const folder = path.openapi({
+  description: 'A folder on the machine; ~ is the home folder (/home/user).',
+  example: '~/app',
+})
 
 export const FileSchema = z
   .object({
@@ -203,19 +207,17 @@ export const routes = {
     request: {
       params: z.object({ id: machineParam }),
       query: z.object({
-        path: path.default('~'),
+        path: folder.default('~'),
         pattern: z
           .string()
           .min(1)
           .max(500)
           .optional()
-          .openapi({ description: 'What to find in the files, e.g. `def login`.' }),
-        glob: z
-          .string()
-          .min(1)
-          .max(200)
-          .optional()
-          .openapi({ description: 'Only files named like this, e.g. `*.py` (a `/` in it matches the path).' }),
+          .openapi({ description: 'What to find in the files, e.g. `def login`.', example: 'print' }),
+        glob: z.string().min(1).max(200).optional().openapi({
+          description: 'Only files named like this, e.g. `*.py` (a `/` in it matches the path).',
+          example: '*.py',
+        }),
         ignoreCase: z.coerce.boolean().optional().openapi({ description: 'Match the pattern in any case.' }),
         all: z.coerce.boolean().optional().openapi({ description: 'Also look in .git and node_modules.' }),
         limit: z.coerce
@@ -251,7 +253,7 @@ export const routes = {
     description: `Unpacks a tar or tar.gz body (up to ${MAX_ARCHIVE_BYTES / 1024 / 1024} MB) into the folder \`path\`, making it as needed: a whole project in one request.`,
     request: {
       params: z.object({ id: machineParam }),
-      query: z.object({ path }),
+      query: z.object({ path: folder }),
       body: {
         required: true,
         content: {
@@ -277,7 +279,7 @@ export const routes = {
     tags: [TAG],
     summary: 'Download a folder',
     description: 'A folder (or file) as a tar.gz: build output, results, a whole project.',
-    request: { params: z.object({ id: machineParam }), query: z.object({ path }) },
+    request: { params: z.object({ id: machineParam }), query: z.object({ path: folder }) },
     responses: {
       200: {
         description: 'The tar.gz.',
@@ -315,7 +317,7 @@ export const routes = {
     tags: [TAG],
     summary: 'List a folder',
     description: 'What a folder holds (hidden files too): name, type, size and last change, folders first.',
-    request: { params: z.object({ id: machineParam }), query: z.object({ path: path.default('~') }) },
+    request: { params: z.object({ id: machineParam }), query: z.object({ path: folder.default('~') }) },
     responses: { 200: ok('The folder.', DirSchema), ...problemResponses(400, 401, 404, 410) },
   }),
 }
