@@ -44,6 +44,13 @@ docker compose run --rm loaner keys > .env     # an admin key and an OAuth signi
 docker compose up -d
 ```
 
+Or the same in one line, which checks Docker first, keeps its keys on a second run, and waits until it answers
+(`PUBLIC_HOST=loaner.example.com` before `sh` sets up HTTPS too):
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/escalay/loaner/main/deploy/install.sh | sh
+```
+
 Open http://localhost:4400/docs and try any operation with the `ADMIN_KEY` from `.env`; each example works as it
 is. With a domain pointing at the machine, set `PUBLIC_HOST=loaner.example.com` in `.env` and start it with
 `docker compose --profile https up -d` for automatic certificates. Point `*.loaner.example.com` at it too, and a
