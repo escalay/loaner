@@ -1,0 +1,9 @@
+{
+  "name": "@loaner/examples",
+  "private": true,
+  "type": "module",
+  "description": "Runnable examples of the TypeScript SDK; apps/api/test/runnable-examples.test.ts runs each one",
+  "dependencies": {
+    "loaner-sdk": "workspace:*"
+  }
+}

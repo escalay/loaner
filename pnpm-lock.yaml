@@ -264,6 +264,12 @@ importers:
 
   apps/desktop: {}
 
+  examples:
+    dependencies:
+      loaner-sdk:
+        specifier: workspace:*
+        version: link:../packages/sdk
+
   packages/agent:
     dependencies:
       '@loaner/machine':
