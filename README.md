@@ -123,7 +123,8 @@ flowchart LR
 The API knows machines only through one small interface (a driver), so each kind of machine is a folder of its own:
 `drivers/docker` for containers, on Loaner's engine or several engines at once, and `drivers/unkernel` for wasm.
 A container machine has no network device of its own; it reaches out through a proxy that applies its policy. The
-details are in [apps/api/AGENTS.md](apps/api/AGENTS.md).
+details are in [docs/architecture.md](docs/architecture.md), and the rules a change keeps in
+[apps/api/AGENTS.md](apps/api/AGENTS.md).
 
 ## Security
 
