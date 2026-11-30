@@ -28,6 +28,8 @@ export interface PoolLimits {
   /** What a machine may write to its disk unless it asks (default 10240 MiB), and the most it may ask for. */
   defaultDiskMiB: number
   maxDiskMiB: number
+  /** Default machines kept booted ahead, so a plain create takes one instead of booting (default 0: none). */
+  warmMachines?: number
 }
 
 export const DEFAULT_LIMITS: PoolLimits = {
@@ -173,6 +175,13 @@ export const createPool = ({
   let reaps = 0
   /** Slots promised to boots in flight, so machines booting at once can't pass the limit together. */
   let reserved = 0
+  /**
+   * Default machines booted ahead (WARM_MACHINES): an id and a running guest but no record, until a plain create takes
+   * one. Each holds a slot, and gives it up to a boot that needs it.
+   */
+  const warm: { id: string; guest: Guest }[] = []
+  let warming = false
+  let closed = false
   const now = () => new Date().toISOString()
 
   /** Records how a machine ended, and says so on the feed. */
@@ -193,10 +202,11 @@ export const createPool = ({
     await emit('machine.stopped', id, { status, stopReason, endReason: reason })
     owners.delete(id)
     network.forget(id)
+    void refill()
   }
 
-  /** Free slots: the limit less what runs and what is booting. */
-  const free = () => Math.max(0, limits.maxMachines - live.size - reserved)
+  /** Free slots: the limit less what runs, what is booting and what is kept warm. */
+  const free = () => Math.max(0, limits.maxMachines - live.size - reserved - warm.length)
 
   const byRuntime = new Map(drivers.map((driver) => [driver.capabilities.runtime, driver]))
   // Each driver gets ready now, so the first machine doesn't wait for images to build
@@ -237,6 +247,8 @@ export const createPool = ({
    * (`release`), whether it worked or not.
    */
   const reserve = (count: number) => {
+    // A warm machine gives its slot up to a boot that needs it
+    while (count > free() && warm.length) dropWarm(warm.pop()!)
     const open = free()
     if (count > open)
       throw new ProblemError('too_many_requests', {
@@ -253,16 +265,91 @@ export const createPool = ({
     }
   }
 
-  /** Boots one machine; `release` frees the slot reserved for it (create reserves its own when not given one). */
-  const create = async (spec: MachineSpec, release = reserve(1)): Promise<MachineRow> => {
+  /**
+   * Boots one machine; `release` frees the slot reserved for it (create reserves its own when not given one). A plain
+   * create takes a warm machine instead, whose slot it already holds.
+   */
+  const create = async (spec: MachineSpec, release?: () => void): Promise<MachineRow> => {
+    const taken = !release && takesWarm(spec) ? warm.shift() : undefined
+    if (taken) {
+      const claim = { ...taken, claimed: false }
+      try {
+        return await boot(spec, claim)
+      } catch (error) {
+        // Refused before it became the machine (a name in use): it stays warm for the next one
+        if (!claim.claimed) warm.unshift(taken)
+        throw error
+      } finally {
+        void refill()
+      }
+    }
+    const done = release ?? reserve(1)
     try {
       return await boot(spec)
     } finally {
-      release()
+      done()
     }
   }
 
-  const boot = async (spec: MachineSpec): Promise<MachineRow> => {
+  /** Whether a create can take a warm machine: the default runtime, distro and size, and rules it can apply live. */
+  const takesWarm = (spec: MachineSpec) => {
+    if (!warm.length || spec.snapshot || spec.template || spec.forkedFrom) return false
+    if ((spec.runtime ?? defaultRuntime) !== defaultRuntime || (spec.distro ?? 'debian') !== 'debian') return false
+    if ((spec.memoryMiB ?? limits.defaultMemoryMiB) !== limits.defaultMemoryMiB || (spec.cpus ?? 1) !== 1) return false
+    const policy = spec.network ?? DEFAULT_NETWORK
+    return (
+      samePolicy(policy, DEFAULT_NETWORK) ||
+      (policy.mode !== 'off' && driverOf(defaultRuntime).capabilities.liveNetwork)
+    )
+  }
+
+  const dropWarm = ({ id, guest }: { id: string; guest: Guest }) => {
+    guest.stop()
+    network.forget(id)
+  }
+
+  /**
+   * Boots warm machines up to WARM_MACHINES while slots are free, one at a time; after a failure it tries again in a
+   * minute rather than in a loop. A warm boot holds no slot while it runs, so it never makes a real create wait or
+   * refuse: when it is ready and machines have taken every slot meanwhile, it is stopped instead of kept.
+   */
+  const refill = async () => {
+    if (warming || closed) return
+    warming = true
+    try {
+      while (!closed && warm.length < (limits.warmMachines ?? 0) && free() > 0) {
+        const id = newId('mch')
+        const guest = await driverOf(defaultRuntime).boot({
+          distro: 'debian',
+          memoryMiB: limits.defaultMemoryMiB,
+          cpus: 1,
+          network: DEFAULT_NETWORK,
+          onDenied: network.attach(id, DEFAULT_NETWORK, null),
+        })
+        await ready(guest)
+        if (closed || free() === 0) {
+          dropWarm({ id, guest })
+          break
+        }
+        warm.push({ id, guest })
+        // One that ends while it waits leaves the set (and never reaches ended(): it has no record)
+        void guest.exited.then(() => {
+          const index = warm.findIndex((one) => one.guest === guest)
+          if (index >= 0) warm.splice(index, 1)
+        })
+      }
+    } catch (error) {
+      console.error(`A warm machine did not boot: ${(error as Error).message}. Trying again in a minute.`)
+      setTimeout(() => void refill(), 60_000).unref?.()
+    } finally {
+      warming = false
+    }
+  }
+
+  const boot = async (
+    spec: MachineSpec,
+    taken?: { id: string; guest: Guest; claimed: boolean },
+  ): Promise<MachineRow> => {
     if (spec.snapshot && spec.runtime && spec.runtime !== spec.snapshot.runtime)
       throw new ProblemError('bad_request', {
         detail: `This snapshot was saved on ${spec.snapshot.runtime}, so its copies run there: leave runtime out or set it to ${spec.snapshot.runtime}.`,
@@ -305,7 +392,7 @@ export const createPool = ({
       })
     const at = now()
     const row: MachineRow = {
-      id: newId('mch'),
+      id: taken?.id ?? newId('mch'),
       name: spec.name ?? null,
       labels: JSON.stringify(spec.labels ?? {}),
       status: 'booting',
@@ -334,20 +421,24 @@ export const createPool = ({
       throw error
     })
     owners.set(row.id, row.owner)
+    if (taken) taken.claimed = true
     await emit('machine.created', row.id, { name: row.name, fromSnapshot: row.fromSnapshot })
+    const warmGuest = taken && (await takeWarm(row, taken.guest, policy))
     let guest: Guest
     try {
-      guest = await driver.boot({
-        distro,
-        memoryMiB,
-        cpus: row.cpus,
-        snapshot: spec.snapshot?.bytes,
-        network: policy,
-        onDenied: network.attach(row.id, policy, row.owner),
-        ...(spec.template ? { template: spec.template.source } : {}),
-      })
+      guest =
+        warmGuest ||
+        (await driver.boot({
+          distro,
+          memoryMiB,
+          cpus: row.cpus,
+          snapshot: spec.snapshot?.bytes,
+          network: policy,
+          onDenied: network.attach(row.id, policy, row.owner),
+          ...(spec.template ? { template: spec.template.source } : {}),
+        }))
       // The guest answers exec only once its user space runs: wait for that before calling it running
-      await ready(guest)
+      if (!warmGuest) await ready(guest)
     } catch (error) {
       await ended(row.id, 'lost', 'boot_failed', `it did not boot: ${(error as Error).message}`)
       throw new ProblemError('unavailable', {
@@ -359,6 +450,23 @@ export const createPool = ({
     await repo.update(row.id, { status: 'running', handle: guest.handle ?? null })
     await emit('machine.running', row.id)
     return { ...row, status: 'running', handle: guest.handle ?? null }
+  }
+
+  /**
+   * A warm guest becomes this machine: its owner and rules are registered, and rules other than the default applied
+   * live. When they can't be, the guest is dropped and the machine boots as usual (undefined).
+   */
+  const takeWarm = async (row: MachineRow, guest: Guest, policy: NetworkPolicy) => {
+    network.attach(row.id, policy, row.owner)
+    if (samePolicy(policy, DEFAULT_NETWORK)) return guest
+    try {
+      await guest.setNetwork!(policy)
+      return guest
+    } catch {
+      dropWarm({ id: row.id, guest })
+      network.attach(row.id, policy, row.owner)
+      return undefined
+    }
   }
 
   /** A running guest becomes the machine's: its console is kept, and an end it didn't ask for is told. */
@@ -565,12 +673,15 @@ export const createPool = ({
       await repo.update(row.id, { lastActiveAt: now() })
       await emit('machine.adopted', row.id, { runtime: row.runtime })
     }
-    for (const driver of drivers)
-      void driver
+    const sweeps = drivers.map((driver) =>
+      driver
         .sweep?.(adopted.get(driver)!)
         .catch((error: Error) =>
           console.error(`${driver.name} could not clear what an earlier run left: ${error.message}`),
-        )
+        ),
+    )
+    // Warm machines boot only once the sweeps are done, which would take them for leftovers
+    void Promise.all(sweeps).then(() => refill())
   }
 
   const pool = {
@@ -675,6 +786,8 @@ export const createPool = ({
     stopAll: async (reason: string, { keepAdoptable = false } = {}) => {
       clearInterval(reaper)
       clearInterval(diskChecker)
+      closed = true
+      for (const one of warm.splice(0)) dropWarm(one)
       const stays = async (id: string) => keepAdoptable && Boolean(driverOf((await repo.get(id))!.runtime).adopt)
       await Promise.all([...live.keys()].map(async (id) => (await stays(id)) || stop(id, 'server_shutdown', reason)))
       await Promise.all(drivers.map((driver) => driver.stop()))
@@ -698,3 +811,6 @@ const ready = async (guest: Guest) => {
     }
   }
 }
+
+/** Two network policies are the same rules. */
+const samePolicy = (a: NetworkPolicy, b: NetworkPolicy) => JSON.stringify(a) === JSON.stringify(b)

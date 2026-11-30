@@ -84,6 +84,8 @@ export type Env = {
   STATE_DIR?: string
   /** Machines running at once (default 8). */
   MAX_MACHINES?: string
+  /** Default machines kept booted ahead, so a plain create answers at once (default 0). They count in MAX_MACHINES. */
+  WARM_MACHINES?: string
   /** Guest memory a machine gets unless it asks, in MiB (default 1024). */
   MACHINE_MEMORY_MIB?: string
   /** What a machine may write to its disk unless it asks, in MiB, where its runtime tracks it (default 10240). */
@@ -279,6 +281,7 @@ export const createApp = async ({
       maxMachines: Number(env.MAX_MACHINES ?? DEFAULT_LIMITS.maxMachines),
       defaultMemoryMiB: Number(env.MACHINE_MEMORY_MIB ?? DEFAULT_LIMITS.defaultMemoryMiB),
       defaultDiskMiB: Number(env.MACHINE_DISK_MIB ?? DEFAULT_LIMITS.defaultDiskMiB),
+      warmMachines: Number(env.WARM_MACHINES ?? 0),
     },
     logsDir: join(stateDir, 'machines'),
   })
