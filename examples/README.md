@@ -22,8 +22,8 @@ and 7.5 s on containers). A wasm machine keeps its
 disk in its memory, so those templates ask for 3 and 4 GiB.
 
 `LOANER_KEY` is the admin key, or a key made for an app with `POST /api/keys`, which sees only the machines it made.
-`apps/api/test/runnable-examples.test.ts` runs every file here against a real server, so they keep working as the
-API changes (the template ones with `SLOW_EXAMPLES=1`).
+`apps/api/test/runnable-examples.test.ts` runs them against a real server, so they keep working as the API changes:
+the quick ones on every change, the template ones with `SLOW_EXAMPLES=1`.
 
 ## Claude Code, over MCP
 

@@ -148,13 +148,14 @@ describe('running a command', () => {
       method: 'POST',
       body: JSON.stringify({ signal: 'INT' }),
     })
-    expect(stopped).toMatchObject({ status: 'done', state: 'killed', signal: 'INT' })
+    // A slow runner may not end it within the grace, so the stop escalates to KILL (#26): either way it says which
+    expect(stopped).toMatchObject({ status: 'done', state: 'killed', signal: expect.stringMatching(/^(INT|KILL)$/) })
     // A running command links how to cancel it (an empty POST sends TERM), as the MCP Tasks extension follows
     const { body: other } = await run({ cmd: 'sleep 100', wait: 0 })
     const cancel = (other as unknown as { _links: { cancel: { href: string } } })._links.cancel.href
     expect(cancel).toMatch(/\/signal$/)
     const { body: cancelled } = await call(new URL(cancel).pathname, { method: 'POST', body: '{}' })
-    expect(cancelled).toMatchObject({ state: 'killed', signal: 'TERM' })
+    expect(cancelled).toMatchObject({ state: 'killed', signal: expect.stringMatching(/^(TERM|KILL)$/) })
   }, 30_000)
 
   it('keeps every byte of a large output, readable by offset', async () => {

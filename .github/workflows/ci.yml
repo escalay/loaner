@@ -44,9 +44,16 @@ jobs:
         working-directory: vendor/agentak
       - run: pnpm typecheck
 
-  test:
+  # The API's tests boot real machines (wasm kernels in-process, containers on the runner's Docker), so they run in
+  # three parts on three runners at once
+  tests:
+    name: tests (${{ matrix.shard }}/3)
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -57,9 +64,22 @@ jobs:
           node-version-file: .node-version
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      # The packages, then the API with real machines: wasm kernels in-process, containers on the runner's Docker
-      - run: pnpm test
-      - run: pnpm -C apps/api test
+      - if: matrix.shard == 1
+        run: pnpm test
+      - run: pnpm -C apps/api test --shard="$SHARD/3"
+        env:
+          SHARD: ${{ matrix.shard }}
+
+  # The check the main branch requires: it passes when every part did
+  test:
+    needs: tests
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - run: test "$RESULT" = success
+        env:
+          RESULT: ${{ needs.tests.result }}
 
   # The image as people run it: built, then started from deploy/compose with keys it made itself, a machine made and
   # a command run in it over the API

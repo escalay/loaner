@@ -194,11 +194,12 @@ describe('machines', () => {
     expect([res.status, body.status]).toEqual([201, 'running'])
     const { body: one } = await call<{ memory: { totalMiB: number } }>(`/api/v1/machines/${body.id}`)
     expect(one.memory.totalMiB).toBeGreaterThan(100)
-    expect((await call(`/api/v1/machines/${body.id}`, { method: 'DELETE' })).body).toMatchObject({
-      status: 'stopped',
-      stopReason: 'requested',
-      endReason: 'deleted',
-    })
+    // Two at once (a delete during the disk check's stop, say): each answers once it has stopped, not while it stops
+    const deletes = await Promise.all(
+      [1, 2].map(async () => (await call(`/api/v1/machines/${body.id}`, { method: 'DELETE' })).body),
+    )
+    for (const answer of deletes)
+      expect(answer).toMatchObject({ status: 'stopped', stopReason: 'requested', endReason: 'deleted' })
     const { body: feed } = await call<{ events: { type: string; data: { stopReason?: string } }[] }>(
       `/api/v1/events?machine=${body.id}`,
     )
