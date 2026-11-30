@@ -49,6 +49,8 @@ were running are marked lost. Wasm machines run inside the server, so an update 
 
 - Before a newer version migrates the database, it copies it to `backups/before-<version>.sqlite` in the state folder.
 - An older version refuses to start on data a newer one wrote, and says which backup to restore.
+- When the updater rolls an update back, it leaves that copy as `restore.pending.sqlite`; the version that starts next
+  puts it in place before it opens the database, and drops the failed version's write-ahead log with it.
 - A newer version that never came up leaves its copy behind; the version that starts next puts it back first, and
   keeps what the failed one left as `backups/failed-<version>.sqlite`.
 

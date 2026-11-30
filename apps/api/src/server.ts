@@ -21,6 +21,7 @@ if (upgrade.problem) {
   process.exit(1)
 }
 if (upgrade.undone) console.log(`An update to ${upgrade.undone} never came up, so its data was put back from before it`)
+if (upgrade.restored) console.log('The updater rolled an update back: the data from before it is in place again')
 const db = await openDb(databaseUrl)
 // The connection itself, unless ADDRESS_HEADER names the header a proxy the app is reachable only through sets
 const header = process.env.ADDRESS_HEADER
