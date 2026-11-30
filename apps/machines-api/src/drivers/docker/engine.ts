@@ -133,13 +133,21 @@ export const engineDriver = ({ docker, namespace = 'machines-api', runtime, inst
     })()
   }
 
+  /** One build at a time per engine: parallel builds sharing a layer race in containerd's content store. */
+  let building: Promise<unknown> = Promise.resolve()
+  const oneBuild = <T>(work: () => Promise<T>) => {
+    const run = building.then(work, work)
+    building = run.catch(() => undefined)
+    return run
+  }
+
   /** Each distro's image, built on first use; one that fails to build fails only its own machines. */
   const images = new Map<Distro, Promise<string>>()
   const imageOf = (distro: Distro) => {
     if (!images.has(distro))
       images.set(
         distro,
-        ensureImage(docker, IMAGES[distro]).catch((error: Error) => {
+        oneBuild(() => ensureImage(docker, IMAGES[distro])).catch((error: Error) => {
           images.delete(distro)
           throw error
         }),
@@ -151,7 +159,12 @@ export const engineDriver = ({ docker, namespace = 'machines-api', runtime, inst
   let setup: Promise<Gateway> | undefined
   const ready = () =>
     (setup ??= (async () => {
-      const gateway = await ensureGateway(docker, namespace, await ensureImage(docker, IMAGES.egress), instance)
+      const gateway = await ensureGateway(
+        docker,
+        namespace,
+        await oneBuild(() => ensureImage(docker, IMAGES.egress)),
+        instance,
+      )
       await followDenials(gateway)
       return gateway
     })().catch((error) => {
@@ -212,7 +225,9 @@ export const engineDriver = ({ docker, namespace = 'machines-api', runtime, inst
     prepare: async () => {
       await Promise.all([ready(), ...DISTROS.map((distro) => imageOf(distro))])
     },
-    template: async (source) => ({ distro: await distroOf(docker, await ensureTemplate(docker, source)) }),
+    template: async (source) => ({
+      distro: await distroOf(docker, await oneBuild(() => ensureTemplate(docker, source))),
+    }),
     boot: async ({ distro, memoryMiB, cpus, snapshot, network, onDenied, template }) => {
       const gateway = await ready()
       const saved = snapshot ? (JSON.parse(new TextDecoder().decode(snapshot)) as { image: string }) : undefined
