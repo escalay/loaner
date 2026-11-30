@@ -256,7 +256,7 @@ export const createAgentApi = (config: AgentApiConfig) => {
       tags: ['Meta'],
       security: [],
       responses: {
-        200: { description: 'The service is up.', content: { 'application/json': { schema: z.object({ status: z.literal('ok'), version: z.string() }).catchall(z.unknown()).openapi('Health', { description: 'Up, with the version it runs and what it serves.' }) } } },
+        200: { description: 'The service is up.', content: { 'application/json': { schema: z.object({ status: z.literal('ok'), version: z.string() }).catchall(z.unknown()).openapi('Health', { description: 'Up, with the version it runs and what it serves.', example: { status: 'ok', version: config.version } }) } } },
         ...problemResponses(503),
       },
     }),

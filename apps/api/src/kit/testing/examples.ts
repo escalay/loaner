@@ -21,7 +21,24 @@ type RequestableApp = { request: (path: string, init?: RequestInit) => Response 
 const METHODS = ['get', 'post', 'put', 'patch', 'delete'] as const
 const isJson = (type: string) => /json/.test(type) && !/event-stream/.test(type)
 
-const exampleOf = (media: Media) => (media.example !== undefined ? { found: true, value: media.example } : media.examples && Object.values(media.examples)[0]?.value !== undefined ? { found: true, value: Object.values(media.examples)[0]!.value } : { found: false, value: undefined })
+/** The example a docs client shows for a body or an answer: the media's own, else its schema's (through `$ref`s). */
+const exampleOf = (media: Media, doc: Document) => {
+  if (media.example !== undefined) return { found: true, value: media.example }
+  const first = media.examples && Object.values(media.examples)[0]
+  if (first?.value !== undefined) return { found: true, value: first.value }
+  let schema = media.schema
+  for (let hops = 0; schema && typeof schema.$ref === 'string' && hops < 10; hops++) {
+    if (schema.example !== undefined) break
+    schema = doc.components?.schemas?.[(schema.$ref as string).split('/').pop()!]
+  }
+  return schema?.example !== undefined ? { found: true, value: schema.example } : { found: false, value: undefined }
+}
+
+/** A schema's pattern as a RegExp; zod-openapi writes a flagged regex's flags after it (`^[^\\p{Cc}]*$/u`). */
+const patternOf = (pattern: string) => {
+  const flagged = /^(.*[$)\]])\/([dimsuvy]+)$/s.exec(pattern)
+  return flagged ? new RegExp(flagged[1]!, flagged[2]!.includes('u') || flagged[2]!.includes('v') ? flagged[2] : `${flagged[2]}u`) : new RegExp(pattern, 'u')
+}
 
 const typeOf = (value: unknown) => (value === null ? 'null' : Array.isArray(value) ? 'array' : Number.isInteger(value) ? 'integer' : typeof value)
 
@@ -37,7 +54,11 @@ export const schemaGaps = (doc: Document, schema: Schema | undefined, value: unk
   if (!schema) return []
   const where = at || '(root)'
   if (typeof schema.$ref === 'string') return schemaGaps(doc, doc.components?.schemas?.[schema.$ref.split('/').pop()!], value, at)
-  if (Array.isArray(schema.allOf)) return (schema.allOf as Schema[]).flatMap((part) => schemaGaps(doc, part, value, at))
+  if (Array.isArray(schema.allOf)) {
+    // zod-openapi writes a nullable named schema as allOf: [$ref, { type: [object, null] }]
+    if (value === null && (schema.allOf as Schema[]).some((part) => ([] as unknown[]).concat(part.type ?? []).includes('null'))) return []
+    return (schema.allOf as Schema[]).flatMap((part) => schemaGaps(doc, part, value, at))
+  }
   for (const key of ['anyOf', 'oneOf'] as const)
     if (Array.isArray(schema[key])) {
       const tries = (schema[key] as Schema[]).map((part) => schemaGaps(doc, part, value, at))
@@ -53,7 +74,7 @@ export const schemaGaps = (doc: Document, schema: Schema | undefined, value: unk
   if (typeof value === 'string') {
     if (typeof schema.minLength === 'number' && value.length < schema.minLength) gaps.push(`${where}: shorter than ${schema.minLength}`)
     if (typeof schema.maxLength === 'number' && value.length > schema.maxLength) gaps.push(`${where}: longer than ${schema.maxLength}`)
-    if (typeof schema.pattern === 'string' && !new RegExp(schema.pattern, 'u').test(value)) gaps.push(`${where}: ${JSON.stringify(value)} doesn't match ${schema.pattern}`)
+    if (typeof schema.pattern === 'string' && !patternOf(schema.pattern).test(value)) gaps.push(`${where}: ${JSON.stringify(value)} doesn't match ${schema.pattern}`)
   }
   if (typeof value === 'number') {
     if (typeof schema.minimum === 'number' && value < schema.minimum) gaps.push(`${where}: under ${schema.minimum}`)
@@ -82,7 +103,7 @@ export const schemaGaps = (doc: Document, schema: Schema | undefined, value: unk
 
 /**
  * Operations a docs client can't show a working call or a real answer for: a request body (JSON) or a 2xx JSON answer
- * with no `example`, or an example its own schema rejects. `[]` when every one is there and fits. A body that isn't JSON
+ * with no `example` (on the media, or on its schema: one on a named schema serves every operation that answers with it), or an example its own schema rejects. `[]` when every one is there and fits. A body that isn't JSON
  * (a file upload, a tar) and a stream (`text/event-stream`) are left out.
  *
  * @example
@@ -96,7 +117,7 @@ export const examplesCheck = (doc: Document) => {
       if (!operation) continue
       const at = `${method.toUpperCase()} ${path}`
       const check = (media: Media, what: string) => {
-        const { found, value } = exampleOf(media)
+        const { found, value } = exampleOf(media, doc)
         if (!found) return issues.push(`${at}: ${what} has no example`)
         for (const gap of schemaGaps(doc, media.schema, value).slice(0, 3)) issues.push(`${at}: ${what} example: ${gap}`)
       }
@@ -111,8 +132,8 @@ export const examplesCheck = (doc: Document) => {
  * Runs every operation in the document the way a person tries it in the docs client: its request example as it is,
  * path and query parameters from their examples (a query parameter without one is left out) (`paramsFor[path]` then `params` by name first, for ids a test
  * made: `{id}` names a different thing on different paths), the key in
- * `headers`. Each must answer 2xx, and its answer must fit the schema documented for that status. Deletes run last, so
- * the ids they take stay usable before. Returns what failed, `[]` when every operation works as documented. An
+ * `headers`. Each must answer 2xx, and its answer must fit the schema documented for that status. Deletes run last, the
+ * deepest path first, so the ids they take stay usable before. Returns what failed, `[]` when every operation works as documented. An
  * operation that can't succeed in a test (a stream, a payment) is named in `expect` with the status it may answer
  * instead, so the exception is written down. Statuses without a JSON body (204, a file) are checked for status only.
  * A body that isn't JSON (a file) comes from `bodies`, by operation. `onAnswer` gets each JSON answer that fits, to keep as the operation's example (`createAgentApi({ examples })`).
@@ -124,12 +145,14 @@ export const examplesCheck = (doc: Document) => {
 export const examplesRun = async (app: RequestableApp, doc: Document, { headers = {}, params = {}, paramsFor = {}, bodies = {}, expect = {}, onAnswer }: { headers?: Record<string, string>; params?: Record<string, string>; paramsFor?: Record<string, Record<string, string>>; bodies?: Record<string, { type: string; body: BodyInit }>; expect?: Record<string, number>; onAnswer?: (operation: string, status: number, body: unknown) => void } = {}) => {
   const failures: string[] = []
   const operations = Object.entries(doc.paths ?? {}).flatMap(([path, item]) => METHODS.filter((method) => item[method]).map((method) => ({ path, method, operation: item[method]! })))
-  operations.sort((a, b) => Number(a.method === 'delete') - Number(b.method === 'delete'))
+  // Deletes last, the deepest path first: an item goes before the board it is on
+  const depth = (path: string) => path.split('/').length
+  operations.sort((a, b) => Number(a.method === 'delete') - Number(b.method === 'delete') || (a.method === 'delete' ? depth(b.path) - depth(a.path) : 0))
   for (const { path, method, operation } of operations) {
     const at = `${method.toUpperCase()} ${path}`
     const raw = bodies[at]
     const entry = raw ? undefined : Object.entries(operation.requestBody?.content ?? {}).find(([type]) => isJson(type))
-    const body = entry ? exampleOf(entry[1]) : undefined
+    const body = entry ? exampleOf(entry[1], doc) : undefined
     if (!raw && operation.requestBody && !entry) {
       failures.push(`${at}: its body isn't JSON: pass one in bodies`)
       continue
@@ -173,4 +196,37 @@ export const examplesRun = async (app: RequestableApp, doc: Document, { headers 
     if (!gaps.length) onAnswer?.(at, response.status, answer)
   }
   return failures
+}
+
+type CallingTool = { name: string; input: { parse: (args: unknown) => unknown }; call: (args: never) => { method?: string; path: string } }
+
+/**
+ * Real ids for `examplesRun`, from what the MCP tools' sample arguments call: each tool's call is matched to its
+ * operation's path, and the ids in it become that path's `paramsFor`. A delete's ids are used only where nothing else
+ * named the path (deletes run last). The same samples `toolsRun` takes, so an app writes them once.
+ *
+ * @example
+ * const samples = Object.assign({}, ...(await Promise.all(FEATURES.map((feature) => feature.samples(request)))))
+ * expect(await examplesRun(app, doc, { headers, paramsFor: paramsOfTools(TOOLS, samples, doc) })).toEqual([])
+ */
+export const paramsOfTools = (tools: CallingTool[], args: Record<string, Record<string, unknown>>, doc: Document) => {
+  const templates = Object.keys(doc.paths ?? {}).map((template) => ({ template, names: [...template.matchAll(/\{([^}]+)\}/g)].map((match) => match[1]!), pattern: new RegExp(`^${template.replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace(/\\?\{[^}]+\\?\}/g, '([^/]+)')}$`) }))
+  const found: Record<string, Record<string, string>> = {}
+  const calls = tools.flatMap((tool) => {
+    if (!args[tool.name]) return []
+    try {
+      const { method = 'GET', path } = tool.call(tool.input.parse(args[tool.name]) as never)
+      return [{ method: method.toUpperCase(), path: path.split('?')[0]! }]
+    } catch {
+      return []
+    }
+  })
+  calls.sort((a, b) => Number(a.method === 'DELETE') - Number(b.method === 'DELETE'))
+  for (const { path } of calls)
+    for (const { template, names, pattern } of templates) {
+      const match = pattern.exec(path)
+      if (!match || !names.length || found[template]) continue
+      found[template] = Object.fromEntries(names.map((name, at) => [name, decodeURIComponent(match[at + 1]!)]))
+    }
+  return found
 }

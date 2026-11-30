@@ -7,8 +7,9 @@
  * `{{dotted.path}}` from `vars()` are filled per request; a placeholder with no value is left visible and reported by
  * `fillTemplate`, which the tests check; `{{origin}}` is the app's `publicOrigin` when it has one. The parts that must
  * match the code are generated, never written by hand:
- * `{{api.endpoints}}`, `{{api.tag.<slug>}}`, `{{api.unblock}}`, `{{mcp.tools}}`, `{{cli.commands}}`, `{{skills.<name>.playbooks}}`
- * (see `reference.ts`). Each skill folder is also published for discovery: `/.well-known/agent-skills/index.json`
+ * `{{api.endpoints}}`, `{{api.tag.<slug>}}`, `{{api.unblock}}`, `{{mcp.tools}}`, `{{mcp.toolsets}}`, `{{cli.commands}}`, `{{skills.<name>.playbooks}}`
+ * (see `reference.ts`). A skill file whose frontmatter names `toolsets: [core, flows]` gets a line after it with the
+ * MCP URL that lists them (`withToolsetsLine`). Each skill folder is also published for discovery: `/.well-known/agent-skills/index.json`
  * and a deterministic archive per skill with references, or its SKILL.md alone.
  *
  * On Node the templates are read from `dir`; on Workers, which can't read a folder, from `files`: the module
@@ -23,7 +24,7 @@ import { readdirSync, readFileSync, existsSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import type { Context, Hono } from 'hono'
 import { CACHE, keptForIsolate, recentlyUsed } from '../core/cache.js'
-import { frontmatterOf, recordMounted, mountedOf, publicOriginOf, sendPublic, sha256, skillsIndex, tarGz, WELL_KNOWN, type SkillArtifact } from '../core/discovery.js'
+import { frontmatterOf, recordMounted, mountedOf, publicOriginOf, sendPublic, sha256, skillsIndex, tarGz, withToolsetsLine, WELL_KNOWN, type SkillArtifact } from '../core/discovery.js'
 import { problemResponse } from '../core/problem.js'
 import { brandVars, generatedVars, type CliCommandLike, type OpenApiDoc } from './reference.js'
 
@@ -122,15 +123,18 @@ export const serveGuide = (app: Hono<any, any, any> & Requester, { vars, full, c
       const response = await app.request(WELL_KNOWN.openapi, { headers: { 'x-forwarded-proto': url.protocol.slice(0, -1), 'x-forwarded-host': url.host, ...credentials } })
       if (!response.ok) throw new Error(`the spec answered ${response.status}`)
       const doc = (await response.json()) as OpenApiDoc
-      return generatedVars({ origin, doc, tools: mountedOf(app).mcp?.tools, resources: mountedOf(app).mcp?.resources, commands: commands?.commands, files })
+      const mcp = mountedOf(app).mcp
+      return generatedVars({ origin, doc, tools: mcp?.tools, resources: mcp?.resources, toolsets: mcp?.toolsets?.(), mcpPath: mcp?.path, commands: commands?.commands, files })
     })
   // The origin every page names: the app's `publicOrigin` when set, so a forwarded host can't change it
   const originFor = (c: Context) => publicOriginOf(app, c)
   const credentialsOf = (c: Context) => Object.fromEntries((['authorization', 'cookie', 'cf-access-jwt-assertion'] as const).flatMap((name) => (c.req.header(name) ? [[name, c.req.header(name)!]] : [])))
   const render = async (origin: string, name: string, credentials: Record<string, string> = {}) => {
     const made = await generatedOf(origin, credentials)
-    const brand = mountedOf(app).brand
-    return fillTemplate(files.get(name)!, { origin, ...made, ...(brand ? { brand: brandVars(brand) } : {}), ...vars() }).text
+    const { brand, mcp } = mountedOf(app)
+    const text = fillTemplate(files.get(name)!, { origin, ...made, ...(brand ? { brand: brandVars(brand) } : {}), ...vars() }).text
+    // A playbook's `toolsets:` becomes its connect line; an MCP path with a parameter (`/s/:space/mcp`) names the query alone
+    return name.startsWith('skills/') ? withToolsetsLine(text, mcp?.path && !mcp.path.includes(':') ? `${origin}${mcp.path}` : undefined) : text
   }
   const send = (c: Context, body: string) => c.body(body, 200, { 'content-type': MARKDOWN, 'cache-control': CACHE.docs })
 

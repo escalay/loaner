@@ -70,6 +70,10 @@ The generated placeholders:
 | `{{mcp.tools}}`, `{{mcp.count}}`, `{{mcp.resources}}` | the MCP tools with their routes, how many, the resource templates (`None.` without any) |
 | `{{cli.commands}}` | every command of the app's CLI with what it does, from the mounted tools and resources, or the snapshot's `commands` |
 | `{{skills.<name>.playbooks}}` | a skill folder's playbooks |
+
+A skill file whose frontmatter names its MCP toolsets (`toolsets: [core, flows]`) is served with a line after it:
+``Connect to `<origin>/mcp?tools=core,flows` for this playbook's tools``, or the query alone when MCP is mounted
+per space. No playbook spells the URL by hand, and `toolsetGaps` (mcp) checks the sets against its tools.
 | `{{brand.name}}`, `{{brand.title}}`, `{{brand.description}}` | the app's brand, when it has one (`createAgentApi({ brand })`) |
 
 ## Exports
@@ -77,7 +81,7 @@ The generated placeholders:
 | File | What |
 |---|---|
 | `guide.ts` | `serveGuide` (from `dir`, or `files` on Workers), `guideFiles(dir)`, `guideModuleSource(files)` (the text `kit guide` writes; an app's test compares its `guide.gen.ts` to it), `fillTemplate`, `fullOrder`, `MARKDOWN` |
-| `reference.ts` | the generated parts above (`generatedVars`, `endpointsMarkdown`, `endpointsByTag`, `toolsMarkdown`, `cliMarkdown`, `resourcesMarkdown`, `playbooksMarkdown`, `unblockMarkdown`), `brandVars`, `GENERATED_ROOTS`; the pieces they are made of: `operationLine` (one operation's line), `returnsOf` (its success body's top fields), `toolRoute` (the operation a tool calls), `playbookSummary` (a playbook's title and first paragraph), `firstSentence` |
+| `reference.ts` | the generated parts above (`generatedVars`, `endpointsMarkdown`, `endpointsByTag`, `toolsMarkdown`, `toolsetsMarkdown`, `cliMarkdown`, `resourcesMarkdown`, `playbooksMarkdown`, `unblockMarkdown`), `brandVars`, `GENERATED_ROOTS`; the pieces they are made of: `operationLine` (one operation's line), `returnsOf` (its success body's top fields), `toolRoute` (the operation a tool calls), `playbookSummary` (a playbook's title and first paragraph), `firstSentence` |
 
 ## Flows
 
