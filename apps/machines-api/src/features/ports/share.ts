@@ -178,8 +178,9 @@ export const sharedPortServer =
     }
     const headers = new Headers(request.headers)
     for (const name of HOP) headers.delete(name)
+    // What the visitor asked for: a proxy in front (Coolify's) has said its scheme already
     headers.set('x-forwarded-host', host)
-    headers.set('x-forwarded-proto', url.protocol.replace(':', ''))
+    if (!headers.has('x-forwarded-proto')) headers.set('x-forwarded-proto', url.protocol.replace(':', ''))
     const hasBody = request.method !== 'GET' && request.method !== 'HEAD'
     try {
       const answer = await guest.fetch(`http://localhost:${row.port}${url.pathname}${url.search}`, {
