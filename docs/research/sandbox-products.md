@@ -1,4 +1,7 @@
-# Sandbox products: what to copy for the Loaner
+# Sandbox products: what to copy for Loaner
+
+Written on 2026-11-29; Loaner's column was brought up to date on 2026-11-30. The other products' columns are as they
+were checked then.
 
 Researched 2026-11-29 from official docs, OpenAPI specs and SDK source. Our side was checked against
 `apps/api/src/features/*` and `guide/llms.txt`. Claims marked "verified" were re-fetched by hand. The rest
@@ -110,16 +113,16 @@ same reason.
 | Long command | wait ≤25 s, then 202 and a long-poll | `background`, `connect(pid)` | `waitMs` ≤600 s, then poll | iterate stdout, no reattach (unverified) | `detached`, `getCommand` | build your own (pid files) | sync exec ≤600 s | exec survives disconnect, reattach by session | sync, or tmux on devboxes |
 | Streaming output | cursor, SSE with Last-Event-ID, Range | callbacks, starter client only | SSE with cursor and Last-Event-ID | async iterator, kept 10 min | `logs()` generator | ReadableStream | none | WebSocket | SSE |
 | PTY and stdin | `interactive` and `send_input` | `pty.*`, reattach | `pty`, replay | `pty` flag | `openInteractive` WebSocket | `exec({pty})` | none | TTY, detach | tmux send-keys |
-| Bulk files, search, watch | none, none, none | multi-write, no search, `watchDir` | `writeMany`, glob and grep, watch | copy, no search, watch | tarball, no search, no watch | none (patterns) | none | `/fs/*`, watch | SFTP only |
-| Labels and filters | `name`, `status` | metadata | labels | tags | tags (5) | labels (10) | metadata filter | labels, prefix | metadata filter |
-| Pause, snapshot, fork | snapshot, clone | pause, snapshot, fork×20 | pause, snapshot, fork | FS and memory snapshots (exp.) | auto-persist, fork | FS snapshot (beta) | suspend | checkpoints | pause, branch×N |
-| Keep-alive | TTL at create | `setTimeout` | `resetIdleTimer` | `idle_timeout` | `extendTimeout`, expiring hook | inactivity timer | `auto_destroy` | in-VM task TTL | TTL plus `ttl_action` |
-| Ports | `POST …/ports/{p}/fetch` | `3000-<id>.e2b.app` | signed per-port URL | connect tokens | `domain(port)` | your Worker | `*.fly.dev` | `<name>.sprites.app` | `/http` expose |
-| Egress | host network | allow and deny, live | policy, live | CIDR and SNI | rules plus header injection | off by default, intercept | network policies | DNS allowlist | none found |
+| Bulk files, search, watch | batch write, grep and glob search, tar in and out; no watch | multi-write, no search, `watchDir` | `writeMany`, glob and grep, watch | copy, no search, watch | tarball, no search, no watch | none (patterns) | none | `/fs/*`, watch | SFTP only |
+| Labels and filters | `name`, labels, `status`, `forkedFrom` | metadata | labels | tags | tags (5) | labels (10) | metadata filter | labels, prefix | metadata filter |
+| Pause, snapshot, fork | snapshot, fork×10 with a command each, templates from any image | pause, snapshot, fork×20 | pause, snapshot, fork | FS and memory snapshots (exp.) | auto-persist, fork | FS snapshot (beta) | suspend | checkpoints | pause, branch×N |
+| Keep-alive | TTL at create, extend, `disk_low` event | `setTimeout` | `resetIdleTimer` | `idle_timeout` | `extendTimeout`, expiring hook | inactivity timer | `auto_destroy` | in-VM task TTL | TTL plus `ttl_action` |
+| Ports | `POST …/ports/{p}/fetch`, public share URL | `3000-<id>.e2b.app` | signed per-port URL | connect tokens | `domain(port)` | your Worker | `*.fly.dev` | `<name>.sprites.app` | `/http` expose |
+| Egress | allow and deny, live, refusals recorded | allow and deny, live | policy, live | CIDR and SNI | rules plus header injection | off by default, intercept | network policies | DNS allowlist | none found |
 | MCP | full mirror, poller hint | archived; docs MCP | v0 only | none found | generated sandbox tools | 7 tools | flyctl wrapper | hosted, scoped | none found |
 | Agent docs | llms.txt, skill, `.well-known` | llms.txt, docs MCP | llms.txt, AGENTS.md, SKILL.md, `.well-known` | llms.txt, skills | `.md` pages, skills | `.md`, search endpoint | llms.txt | llms.txt via fly.io | llms.txt index |
 | Errors | problem+json with `/problems/{code}` | typed, says the next step | `{code, retry_after_seconds, limit}` | exception classes | `APIError` | `{code, operation, path}` | `{error, status}` | `{type:error, code}` | `{detail, error_code}` |
-| Events | none | events API, webhooks | Svix webhooks | dashboard only | webhooks, MCP events | none | events list, `/wait` | none found | none found |
+| Events | feed with long-poll, signed webhooks | events API, webhooks | Svix webhooks | dashboard only | webhooks, MCP events | none | events list, `/wait` | none found | none found |
 | Metrics | stats with top processes, console | `getMetrics` every 5 s | metrics, OTel | none found | charts | Workers logs | Prometheus | usage | `/metrics` |
 
 Sources are in the product sections below.
