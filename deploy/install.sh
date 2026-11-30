@@ -21,7 +21,8 @@ if [ -f .env ] && grep -q '^ADMIN_KEY=.' .env; then
   say "keeping the keys in $(pwd)/.env"
 else
   say "making an admin key and an OAuth signing key in $(pwd)/.env"
-  docker compose run --rm --no-deps loaner keys > .env
+  # No stdin for it: piped into sh, the rest of this script is stdin, and it would be read away
+  docker compose run --rm --no-deps -T loaner keys > .env < /dev/null
   chmod 600 .env
 fi
 if [ -n "${PUBLIC_HOST:-}" ]; then
