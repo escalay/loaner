@@ -101,6 +101,10 @@ How the docker driver works, so a change keeps it working:
   runner's group signal reaches its children, and an exact exit code or signal). A port inside is reached through a
   perl relay over an exec, so it works on a remote engine where container addresses don't route.
 - One API per namespace: a start sweeps the namespace's containers that no live machine row adopts.
+- The docker tests use their own namespaces (`machines-api-test`, `-e2e`, `-adopt`…) and leave each one's gateway
+  running, so the next run starts fast. To clear them: `docker rm -f $(docker ps -aq --filter name=machines-api-)`
+  and `docker volume rm` the matching `-sockets` and `-policies` volumes. A rebuilt image removes its older tags
+  (one a container still runs from stays).
 
 A new driver (a VM, say):
 1. Make a folder `src/drivers/<name>/` with a `driver.ts` exporting a `Driver`. It enforces `BootSpec.network` its

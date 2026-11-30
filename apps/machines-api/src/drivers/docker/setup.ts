@@ -79,6 +79,15 @@ export const ensureImage = async (docker: Docker, spec: ImageSpec) => {
           .slice(-2_000)
       }`,
     )
+  // Older builds of it go (an engine refuses one a container still runs from, which then stays)
+  const older = await docker.listImages({ filters: { reference: [spec.repository] } }).catch(() => [])
+  for (const image of older)
+    for (const name of image.RepoTags ?? [])
+      if (name !== tag)
+        await docker
+          .getImage(name)
+          .remove()
+          .catch(() => undefined)
   return tag
 }
 
