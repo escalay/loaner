@@ -45,15 +45,15 @@ jobs:
       - run: pnpm typecheck
 
   # The API's tests boot real machines (wasm kernels in-process, containers on the runner's Docker), so they run in
-  # halves on two runners at once
+  # three parts on three runners at once
   tests:
-    name: tests (${{ matrix.shard }}/2)
+    name: tests (${{ matrix.shard }}/3)
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2]
+        shard: [1, 2, 3]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -66,11 +66,11 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - if: matrix.shard == 1
         run: pnpm test
-      - run: pnpm -C apps/api test --shard="$SHARD/2"
+      - run: pnpm -C apps/api test --shard="$SHARD/3"
         env:
           SHARD: ${{ matrix.shard }}
 
-  # The check the main branch requires: it passes when both halves did
+  # The check the main branch requires: it passes when every part did
   test:
     needs: tests
     if: always()
