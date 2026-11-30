@@ -131,7 +131,10 @@ export const createUpdates = ({
     }
   }
 
-  /** Asks for the newest version and keeps the answer; throws saying what came back when it isn't a version. */
+  /**
+   * Asks for the newest version and keeps the answer (null while nothing is released); throws saying what came back
+   * when it isn't a version.
+   */
   const check = async (now = new Date()) => {
     const response = await fetchImpl(url, {
       headers: { accept: 'application/json' },
@@ -140,6 +143,8 @@ export const createUpdates = ({
     if (!response.ok) throw new Error(`${url} answered ${response.status}`)
     const answer = (await response.json().catch(() => null)) as { latest?: unknown } | null
     const version = answer?.latest
+    // Nothing released yet: not a failure, and nothing to keep
+    if (version === null) return null
     if (typeof version !== 'string' || !VERSION_SHAPE.test(version))
       throw new Error(`${url} didn’t name a version (it must answer {"latest":"1.2.3"})`)
     const found: Latest = { version, checkedAt: now.toISOString() }
@@ -177,7 +182,9 @@ export const createUpdates = ({
     daily: async (now = new Date()) => {
       const { check: checks, auto } = switches()
       if (!checks) return 'off: the daily check is switched off'
-      const { version } = await check(now)
+      const newest = await check(now)
+      if (!newest) return 'nothing released yet'
+      const { version } = newest
       if (!newerThanCurrent(version)) return `up to date: ${current} is the newest`
       const found = `${version} is out (this is ${current})`
       if (!auto) return found

@@ -42,6 +42,13 @@ describe('updates', () => {
     expect(checked).toMatchObject({ latest: { version: '99.0.0' }, newer: true })
   })
 
+  it('takes "nothing released yet" as an answer, not a failure', async () => {
+    const { call } = await appWith({ LOANER_UPDATE_URL: 'data:application/json,{"latest":null}' })
+    const checked = await call('POST', '/api/v1/updates/check')
+    expect(checked.status).toBe(200)
+    expect(await checked.json()).toMatchObject({ latest: null, newer: false })
+  })
+
   it('is only for a key that reaches everything', async () => {
     const { app, call } = await appWith()
     const made = (await (await call('POST', '/api/keys', { name: 'an-app' })).json()) as { key: string }
