@@ -59,11 +59,14 @@ const exists = (docker: Docker, tag: string) =>
       () => false,
     )
 
-/** Docker 29's containerd store sometimes loses a layer while it commits it, most often pulling a base image. */
-const LOST_LAYER = /ingest\/[0-9a-f]+\/data[^\n]*no such file or directory/
+/**
+ * Docker 29's containerd store sometimes loses a layer while it commits it: pulling a base image ("ingest/… no such
+ * file"), or exporting a built one ("lease does not exist").
+ */
+const LOST_LAYER = /ingest\/[0-9a-f]+\/data[^\n]*no such file or directory|failed to commit: lease does not exist/
 
 /**
- * Runs a build and returns its steps. A layer the store lost while committing it ("ingest/… no such file") fails the
+ * Runs a build and returns its steps. A layer the store lost while committing it fails the
  * build, but what was fetched stays: the same build runs again, up to three times in all.
  */
 export const buildSteps = async (
