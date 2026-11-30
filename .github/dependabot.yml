@@ -5,6 +5,9 @@ version: 2
 updates:
   - package-ecosystem: npm
     directory: /
+    # The vendored subtrees keep upstream's versions; they move with a subtree pull
+    exclude-paths:
+      - vendor/**
     schedule:
       interval: monthly
     cooldown:
@@ -27,3 +30,15 @@ updates:
     groups:
       actions:
         patterns: ['*']
+  # The images the API and its egress gateway are built from
+  - package-ecosystem: docker
+    directories:
+      - /apps/api
+      - /apps/api/src/drivers/docker/egress
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: build
+      include: scope
