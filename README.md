@@ -95,7 +95,8 @@ await Promise.all([machine, ...copies.map((copy) => copy.machine)].map((one) => 
 ```
 
 `run` follows a command however long it takes and returns everything it printed with its exit code. The
-[SDK's README](packages/sdk/README.md) covers the rest.
+[SDK's README](packages/sdk/README.md) covers the rest, and [examples/](examples/) has whole programs to copy: sharing
+a server, a machine held to one host, and the fixes above.
 
 ## What a machine can do
 
