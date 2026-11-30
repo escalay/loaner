@@ -59,16 +59,36 @@ const exists = (docker: Docker, tag: string) =>
       () => false,
     )
 
+/** Docker 29's containerd store sometimes loses a layer while it commits it, most often pulling a base image. */
+const LOST_LAYER = /ingest\/[0-9a-f]+\/data[^\n]*no such file or directory/
+
+/**
+ * Runs a build and returns its steps. A layer the store lost while committing it ("ingest/… no such file") fails the
+ * build, but what was fetched stays: the same build runs again, up to three times in all.
+ */
+export const buildSteps = async (
+  docker: Pick<Docker, 'buildImage' | 'modem'>,
+  context: { context: string; src: string[] },
+  options: { t: string; dockerfile?: string },
+) => {
+  for (let attempt = 1; ; attempt++) {
+    const stream = await docker.buildImage(context, options)
+    const steps = await new Promise<{ error?: string; stream?: string }[]>((resolve, reject) =>
+      docker.modem.followProgress(stream, (error, output) => (error ? reject(error) : resolve(output ?? []))),
+    )
+    const failed = steps.find((step) => step.error)
+    if (!failed || !LOST_LAYER.test(failed.error!) || attempt === 3) return steps
+  }
+}
+
 /** The image, built now unless the engine has it already. */
 export const ensureImage = async (docker: Docker, spec: ImageSpec) => {
   const tag = tagOf(spec)
   if (await exists(docker, tag)) return tag
-  const stream = await docker.buildImage(
+  const steps = await buildSteps(
+    docker,
     { context: spec.context, src: spec.files },
-    { t: tag, dockerfile: spec.dockerfile },
-  )
-  const steps = await new Promise<{ error?: string; stream?: string }[]>((resolve, reject) =>
-    docker.modem.followProgress(stream, (error, output) => (error ? reject(error) : resolve(output ?? []))),
+    { t: tag, ...(spec.dockerfile ? { dockerfile: spec.dockerfile } : {}) },
   )
   const failed = steps.find((step) => step.error)
   // Another API or process on this engine may build the same tag at the same moment, and Docker answers the loser
@@ -171,10 +191,7 @@ const buildFrom = async (docker: Docker, files: Record<string, string>, tag: str
   const dir = mkdtempSync(join(tmpdir(), 'machines-build-'))
   try {
     for (const [name, content] of Object.entries(files)) writeFileSync(join(dir, name), content)
-    const stream = await docker.buildImage({ context: dir, src: Object.keys(files) }, { t: tag })
-    const steps = await new Promise<{ error?: string; stream?: string }[]>((resolve, reject) =>
-      docker.modem.followProgress(stream, (error, output) => (error ? reject(error) : resolve(output ?? []))),
-    )
+    const steps = await buildSteps(docker, { context: dir, src: Object.keys(files) }, { t: tag })
     const failed = steps.find((step) => step.error)
     // A concurrent build of the same template won: its image is the one asked for
     if (failed && (await exists(docker, tag))) return tag
