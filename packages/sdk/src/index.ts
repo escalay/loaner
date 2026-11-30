@@ -260,7 +260,12 @@ const machineOf = (http: Http, card: MachineCard): Machine => {
 export interface TemplateCard {
   name: string
   status: 'building' | 'ready' | 'failed'
+  image: string | null
+  dockerfile: string | null
   distro: string | null
+  /** The machines it starts: a template is built for one runtime. */
+  runtime: 'container' | 'wasm'
+  memoryMiB: number | null
   error: string | null
 }
 
@@ -289,7 +294,15 @@ export const loanerClient = (options: ClientOptions) => {
     },
     templates: {
       /** Builds a template from an image or a Dockerfile, and waits until it is ready (or throws why it failed). */
-      create: async (template: { name: string; image?: string; dockerfile?: string }) => {
+      create: async (template: {
+        name: string
+        image?: string
+        dockerfile?: string
+        /** `wasm` builds a Dockerfile FROM debian or alpine (RUN and ENV only) for wasm machines. */
+        runtime?: 'container' | 'wasm'
+        /** A wasm machine's disk lives in its memory: give a big install room. */
+        memoryMiB?: number
+      }) => {
         let card = await http<TemplateCard>('POST', '/api/v1/templates', { body: template })
         while (card.status === 'building')
           card = await http<TemplateCard>('GET', `/api/v1/templates/${quote(template.name)}`, { query: { wait: 25 } })
