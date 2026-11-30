@@ -1,0 +1,57 @@
+name: Bug
+description: Something doesn't work as it should
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you or your agent did, what you expected, and what happened instead. A problem's `type` and `detail` help most.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to show it
+      description: The calls (curl, MCP tool calls or SDK code), with keys removed.
+      placeholder: |
+        1. POST /api/v1/machines {"runtime":"container"}
+        2. …
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: "`version` from `GET /api/health`."
+      placeholder: 0.2.0
+    validations:
+      required: true
+  - type: dropdown
+    id: how
+    attributes:
+      label: How it runs
+      options:
+        - Docker Compose from a release
+        - Coolify or another container platform
+        - docker run
+        - From source (pnpm dev)
+    validations:
+      required: true
+  - type: dropdown
+    id: runtime
+    attributes:
+      label: Kind of machine
+      options:
+        - container
+        - container under gVisor (DOCKER_RUNTIME=runsc)
+        - wasm
+        - Not about a machine
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: "`docker compose logs loaner`, with keys and addresses you want private removed."
+      render: text
