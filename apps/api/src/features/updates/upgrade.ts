@@ -52,26 +52,41 @@ const undoFailedUpgrade = (stateDir: string, databaseFile: string, running: stri
 }
 
 /**
- * Before the database opens: backs it up when this version is newer than the one that last ran, and says why not
- * to start when it is older. An update that never came up is undone first (`undone` names its version). `stamp`
- * records this version once the server is up.
+ * Takes the copy the updater put back after a rollback (`restore.pending.sqlite` in the state folder, its contract):
+ * it replaces the database, and the write-ahead log of the version that failed goes with the database it belonged to.
+ */
+const takeRestored = (stateDir: string, databaseFile: string) => {
+  const pending = join(stateDir, 'restore.pending.sqlite')
+  if (!existsSync(pending)) return false
+  for (const suffix of ['-wal', '-shm']) rmSync(`${databaseFile}${suffix}`, { force: true })
+  renameSync(pending, databaseFile)
+  return true
+}
+
+/**
+ * Before the database opens: takes a copy the updater put back, backs the database up when this version is newer
+ * than the one that last ran, and says why not to start when it is older. An update that never came up is undone
+ * first (`undone` names its version; `restored` says the updater put a copy back). `stamp` records this version once
+ * the server is up.
  */
 export const prepareUpgrade = (stateDir: string, databaseFile: string, running: string) => {
+  const restored = takeRestored(stateDir, databaseFile)
   const path = join(stateDir, FILE)
   const last = existsSync(path) ? readFileSync(path, 'utf8').trim() : null
   const stamp = () => writeFileSync(path, `${running}\n`)
   // Without a version on record nothing is known about this data, so nothing is undone
-  if (!last || !existsSync(databaseFile)) return { problem: null, backup: null, undone: null, stamp }
+  if (!last || !existsSync(databaseFile)) return { problem: null, backup: null, undone: null, restored, stamp }
   const order = compareVersions(running, last)
   if (order < 0)
     return {
       problem: `This data was last run by Loaner ${last}, newer than this ${running}. Run ${last} or later, or restore a backup from before the upgrade (backups/before-${last}.sqlite in the state folder).`,
       backup: null,
       undone: null,
+      restored,
       stamp,
     }
   const undone = undoFailedUpgrade(stateDir, databaseFile, running)
-  if (order === 0) return { problem: null, backup: null, undone, stamp }
+  if (order === 0) return { problem: null, backup: null, undone, restored, stamp }
   const dir = join(stateDir, 'backups')
   mkdirSync(dir, { recursive: true })
   const backup = join(dir, `before-${running}.sqlite`)
@@ -83,5 +98,5 @@ export const prepareUpgrade = (stateDir: string, databaseFile: string, running: 
       db.close()
     }
   }
-  return { problem: null, backup, undone, stamp }
+  return { problem: null, backup, undone, restored, stamp }
 }

@@ -49,6 +49,24 @@ describe('upgrades', () => {
     })
   })
 
+  it('takes the copy the updater put back after a rollback, without the failed version’s write-ahead log', () => {
+    const { stateDir, databaseFile } = instance('0.2.0')
+    // The updater has put the old version on record and its copy at restore.pending.sqlite
+    const pending = join(stateDir, 'restore.pending.sqlite')
+    new DatabaseSync(pending).exec("create table notes (id text); insert into notes values ('before')")
+    writeFileSync(`${databaseFile}-wal`, 'what the failed version left')
+    writeFileSync(`${databaseFile}-shm`, 'its index')
+    const result = prepareUpgrade(stateDir, databaseFile, '0.2.0')
+    expect(result).toMatchObject({ problem: null, restored: true })
+    expect([existsSync(pending), existsSync(`${databaseFile}-wal`), existsSync(`${databaseFile}-shm`)]).toEqual([
+      false,
+      false,
+      false,
+    ])
+    expect(new DatabaseSync(databaseFile).prepare('select id from notes').all()).toEqual([{ id: 'before' }])
+    expect(prepareUpgrade(stateDir, databaseFile, '0.2.0').restored).toBe(false)
+  })
+
   describe('an update that never came up', () => {
     /** A newer version starts on the data, copies it, writes something, and dies before it is up. */
     const failedUpdate = (stateDir: string, databaseFile: string, version: string) => {
