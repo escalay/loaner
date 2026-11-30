@@ -24,8 +24,8 @@ the hash). Keep both from one run: each run makes a new pair, and a key with ano
 - Node: `API_KEYS=dev:<hash> pnpm dev`, at http://localhost:4400
 - Containers too: `DRIVERS=docker,unkernel pnpm dev` runs new machines on this box's Docker engine (OrbStack or
   Docker Desktop) and keeps `runtime: "wasm"` on offer. The first start builds the machine images (about a minute).
-- The one image from the repository root: `docker compose up -d --build` (at http://localhost:4400; `PORT=` moves it,
-  `AUTH=open` drops the key). The image (`Dockerfile`, `container/start.sh`) starts its own Docker engine when it runs
+- The one image, built from this checkout: `pnpm image` at the repository root (deploy/compose's file with
+  `compose.build.yml`, at http://localhost:4400; its settings in `deploy/compose/.env`). The image (`Dockerfile`, `container/start.sh`) starts its own Docker engine when it runs
   privileged (data in `/state/docker`, cgroup v2 set up as Docker's own dind does), else serves wasm machines only;
   on the way out it stops the API, then the engine. `README.md` has the deploy steps and every setting (Coolify).
 - Auth: the image says `AUTH=keys`. `ADMIN_KEY` is the box's key (hashed at start into the fixed keys, named
@@ -132,7 +132,7 @@ A new driver (a VM, say):
 | `src/guide.gen.ts` | `guide/` as a module (`pnpm guide`), served the same on both runtimes; a test fails when it is older than `guide/` |
 | `src/app.ts` | the wiring only: auth and OAuth, every feature, the guide, MCP |
 | `src/drivers/` | the compute seam: `index.ts` (types), `policy.ts`, `contract.ts` (the suite every driver passes), one folder per driver (`unkernel/`: the wasm kernel and its Wisp server; `docker/`: containers, their images and the egress gateway) |
-| `Dockerfile` | the API's image, built from the repository root (`docker compose up` there builds it) |
+| `Dockerfile` | the API's image, built from the repository root (`pnpm image` there builds and runs it) |
 | `test/containers.test.ts`, `test/adopt.test.ts` | the API end to end on the container runtime, and a restart that adopts containers; both need a Docker engine and skip without one |
 | `src/features/index.ts` | `FEATURES`, the one list of features, and the `Feature` shape |
 | `src/features/<name>/` | one feature: `schema.ts` (tables + migration steps) · `repo.ts` (the only queries) · `routes.ts` (OpenAPI contracts) · `handlers.ts` (request → repo → HAL) · `tools.ts` (MCP tools) · `index.ts` (register, tools, sample tool arguments) · `<name>.test.ts` |

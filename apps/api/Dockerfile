@@ -3,7 +3,7 @@
 #   docker build -f apps/api/Dockerfile -t loaner .
 #   docker run -d --privileged -p 4400:80 -v loaner:/state -e ADMIN_KEY=… loaner
 # Without --privileged it serves wasm machines only. With DOCKER_ENGINES set it uses those engines instead of its own
-# (compose.engines.yaml at the root does). `docker run --rm loaner keys` prints new keys as .env lines.
+# (deploy/engines/compose.yaml does). `docker run --rm loaner keys` prints new keys as .env lines.
 FROM node:26-alpine AS deps
 WORKDIR /repo
 # Node 25+ no longer ships corepack: it comes from npm, then installs the pnpm package.json names

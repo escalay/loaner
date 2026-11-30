@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "pnpm -C apps/api dev",
     "desktop": "pnpm -C apps/desktop dev",
+    "image": "docker compose -f deploy/compose/docker-compose.yml -f deploy/compose/compose.build.yml up -d --build",
     "typecheck": "pnpm -r --filter './packages/*' typecheck && pnpm -C apps/api typecheck && pnpm -C apps/desktop typecheck",
     "test": "vitest run",
     "test:integration": "INTEGRATION=1 vitest run",
