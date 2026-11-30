@@ -62,6 +62,9 @@ A machine that ended says why in `stopReason`: `requested`, `idle`, `boot_failed
   from outside with `POST /api/v1/machines/{id}/ports/{port}/fetch` (fetch_port) and a body like
   `{"path": "/calc.py", "method": "GET"}` (it answers the server's `status`, `headers` and `body`). `GET /api/v1/machines/{id}/ports`
   (list_ports) shows what listens, and warns when a server is bound where fetch_port can't reach (use 0.0.0.0).
+- A URL for people or services outside: `POST /api/v1/machines/{id}/ports/{port}/share` (share_port) answers a
+  public `url` that anyone can open in a browser or with curl (a preview, a demo, a webhook to receive), with no key.
+  Treat it like a password; `DELETE` the same path (unshare_port) ends it, and so does the machine ending.
 - A program that asks questions: start it with `interactive: true` and answer with
   `POST /api/v1/commands/{id}/input` (send_input, `"y\n"`). Better: pass flags like `-y` so it never asks.
 - `cwd` takes `~` like file paths (`"cwd": "~/app"`). A command that could not start says why in `endReason` and

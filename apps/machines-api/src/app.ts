@@ -37,6 +37,7 @@ import { randomBytes } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { APPROVE_PATH, askForAdminKey, registerSignIn } from './features/access/sign-in.js'
+import { sharedPortServer } from './features/ports/share.js'
 import { createRunner, type Runner } from './features/commands/runner.js'
 import { commandsRepo } from './features/commands/repo.js'
 import type { Driver } from './drivers/index.js'
@@ -85,6 +86,11 @@ export type Env = {
   DOCKER_NAMESPACE?: string
   /** A container runtime for docker machines, such as `runsc` (gVisor). */
   DOCKER_RUNTIME?: string
+  /**
+   * Where shared ports live: `<slug>.<PORTS_DOMAIN>` (its DNS and certificate need `*.<PORTS_DOMAIN>`). Unset: the
+   * API's own host, which on localhost needs nothing.
+   */
+  PORTS_DOMAIN?: string
 }
 
 /** This API's own ID, kept in its state folder from its first start: what it claims a docker namespace with. */
@@ -271,5 +277,9 @@ export const createApp = async ({
   })
   mountMcp(app, { factory, allowedHostnames: [env.PUBLIC_HOST ?? 'localhost', 'localhost', '127.0.0.1'] })
   // kit:mounts
+  // A shared port's host (`<slug>.<host>`) is answered before the API: its URL is the secret, its visitors hold no key
+  const servePort = sharedPortServer({ db, pool: machines, domain: env.PORTS_DOMAIN })
+  const api = app.fetch.bind(app)
+  app.fetch = async (request, ...rest) => (await servePort(request)) ?? api(request, ...rest)
   return app
 }

@@ -7,6 +7,7 @@ import { createRoute, z, type RouteHandler } from '@hono/zod-openapi'
 import { HAL_JSON, LinksSchema, linksOf, originOf, problemResponses, ProblemError } from '../../kit/index.js'
 import { applyWait, waitQuery, waitSeconds } from '../../kit/streams/index.js'
 import { LISTENING_SH, parseListening, type Listener } from './listening.js'
+import { registerSharing, SHARED_PORTS_MIGRATIONS, shareTools } from './share.js'
 import { mcpTool, type McpTool } from '../../kit/mcp/index.js'
 import type { Feature } from '../index.js'
 import { id as machineParam, PATH as MACHINES } from '../machines/routes.js'
@@ -214,8 +215,9 @@ const tools: McpTool[] = [
 export const feature: Feature = {
   name: 'ports',
   tag: { name: TAG, description: 'Reach servers running inside a machine.' },
-  migrations: [],
-  register: async (app, { parts }) => {
+  migrations: SHARED_PORTS_MIGRATIONS,
+  register: async (app, { db, env, parts }) => {
+    await registerSharing(app, { db, pool: parts.machines, domain: env.PORTS_DOMAIN })
     const handle: RouteHandler<typeof route> = async (c) => {
       const { id, port } = c.req.valid('param')
       const input = c.req.valid('json') ?? {}
@@ -321,7 +323,7 @@ export const feature: Feature = {
     app.openapi(listRoute, list)
     app.openapi(waitRoute, wait)
   },
-  tools,
+  tools: [...tools, ...shareTools],
   samples: async (request) => {
     const { id: machine } = (await (
       await request('/api/v1/machines', {
@@ -339,6 +341,8 @@ export const feature: Feature = {
       fetch_port: { machine, port: 8000, path: '/' },
       wait_for_port: { machine, port: 8000, wait: 5 },
       list_ports: { machine },
+      share_port: { machine, port: 8000 },
+      unshare_port: { machine, port: 8000 },
     }
   },
 }
