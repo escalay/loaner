@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security issue
+    url: https://github.com/escalay/loaner/security/advisories/new
+    about: Privately, never in a public issue.
+  - name: Ask a question or show what you built
+    url: https://github.com/escalay/loaner/discussions
+    about: Setup help, how-tos and ideas still taking shape.
