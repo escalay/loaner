@@ -91,7 +91,7 @@ export type Env = {
   /** `keys` asks every caller for an API key; `open` (the default here, a local box; the image says keys) lets anyone in. */
   AUTH?: string
   /**
-   * The box's own key, kept as a secret (a deployment's Infisical): it sees everything, makes keys for apps
+   * The box's own key, kept as a secret (in a secrets manager): it sees everything, makes keys for apps
    * (`POST /api/keys`), and approves agents' OAuth sign-ins. Hashed at start, like API_KEYS' entries.
    */
   ADMIN_KEY?: string
