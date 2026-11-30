@@ -1,0 +1,7 @@
+# The default rules, minus what looks like a key and is not: the kit's file checksums, the brand's base64 images, and
+# the vendored projects' test fixtures.
+[extend]
+useDefault = true
+
+[allowlist]
+paths = ['''apps/api/src/kit/kit\.json''', '''apps/api/src/brand\.gen\.ts''', '''vendor/agentak/test/''', '''vendor/unkernel/test/''']

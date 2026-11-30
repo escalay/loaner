@@ -8,7 +8,9 @@
   "GET /api/keys": {
     "200": {
       "count": 2,
-      "fixedKeys": ["tester"],
+      "fixedKeys": [
+        "tester"
+      ],
       "_links": {
         "self": {
           "href": "https://machines.example.com/api/keys"
@@ -23,7 +25,10 @@
             "createdAt": "2026-11-30T07:40:51.860Z",
             "createdBy": "tester",
             "lastUsedAt": null,
-            "scopes": ["read", "write"],
+            "scopes": [
+              "read",
+              "write"
+            ],
             "_links": {
               "self": {
                 "href": "https://machines.example.com/api/keys/key_0mx2yl4b8m5ngp8ssg9"
@@ -40,7 +45,10 @@
             "createdAt": "2026-11-30T07:40:51.861Z",
             "createdBy": "tester",
             "lastUsedAt": null,
-            "scopes": ["read", "write"],
+            "scopes": [
+              "read",
+              "write"
+            ],
             "_links": {
               "self": {
                 "href": "https://machines.example.com/api/keys/key_0mx2yl4b9zb5xj6qrrv"
@@ -62,7 +70,10 @@
       "createdAt": "2026-11-30T07:40:51.979Z",
       "createdBy": "tester",
       "lastUsedAt": null,
-      "scopes": ["read", "write"],
+      "scopes": [
+        "read",
+        "write"
+      ],
       "_links": {
         "self": {
           "href": "https://machines.example.com/api/keys/key_0mx2yl4ejyfpn6w2vzd"
@@ -71,7 +82,7 @@
           "href": "https://machines.example.com/api/keys"
         }
       },
-      "key": "mk_EpKjHH_CBRZ2zr5corVyWCZ-mQAhe-qx"
+      "key": "mk_example0000000000000000000000000"
     }
   },
   "GET /api/me": {
@@ -81,7 +92,11 @@
       "keyId": null,
       "canManageKeys": true,
       "role": null,
-      "scopes": ["read", "write", "admin"],
+      "scopes": [
+        "read",
+        "write",
+        "admin"
+      ],
       "_links": {
         "self": {
           "href": "https://machines.example.com/api/me"
@@ -97,7 +112,10 @@
       "createdAt": "2026-11-30T07:40:51.861Z",
       "createdBy": "tester",
       "lastUsedAt": null,
-      "scopes": ["read", "write"],
+      "scopes": [
+        "read",
+        "write"
+      ],
       "_links": {
         "self": {
           "href": "https://machines.example.com/api/keys/key_0mx2yl4b9zb5xj6qrrv"
@@ -112,7 +130,9 @@
     "200": {
       "count": 1,
       "license": null,
-      "providers": ["database"],
+      "providers": [
+        "database"
+      ],
       "writable": "database",
       "locked": [],
       "unknownOff": [],
@@ -233,7 +253,10 @@
       "namePrefix": "billing",
       "maxMachines": 5,
       "maxTtlMinutes": 120,
-      "networkModes": ["off", "allowlist"],
+      "networkModes": [
+        "off",
+        "allowlist"
+      ],
       "_links": {
         "self": {
           "href": "https://machines.example.com/api/v1/key-policies/examples-key"
@@ -314,7 +337,10 @@
       "endReason": null,
       "network": {
         "mode": "allowlist",
-        "allow": ["deb.debian.org", "*.github.com"],
+        "allow": [
+          "deb.debian.org",
+          "*.github.com"
+        ],
         "deny": []
       },
       "runtime": "wasm",
@@ -369,7 +395,10 @@
       "owner": "tester",
       "network": {
         "mode": "allowlist",
-        "allow": ["deb.debian.org", "*.github.com"],
+        "allow": [
+          "deb.debian.org",
+          "*.github.com"
+        ],
         "deny": []
       },
       "runtime": "wasm",
@@ -810,7 +839,10 @@
       ],
       "created": 2,
       "failed": 0,
-      "passed": ["mch_0mx2yl4jg3v7k8mb8jq", "mch_0mx2yl4jhtku9dwrbrb"],
+      "passed": [
+        "mch_0mx2yl4jg3v7k8mb8jq",
+        "mch_0mx2yl4jhtku9dwrbrb"
+      ],
       "_links": {
         "source": {
           "href": "https://machines.example.com/api/v1/machines/mch_0mx2yl3rispzxpdagzu"
@@ -2020,13 +2052,30 @@
             "description": "linenoise's repository, cloned with git, toured, then browsed in tig",
             "dir": "~/.apps/git",
             "packages": {
-              "debian": ["git", "tig"],
-              "alpine": ["git", "tig"]
+              "debian": [
+                "git",
+                "tig"
+              ],
+              "alpine": [
+                "git",
+                "tig"
+              ]
             },
-            "files": ["clone.sh", "tour.sh"],
-            "run": ["./clone.sh", "./tour.sh", "cd linenoise", "tig"],
+            "files": [
+              "clone.sh",
+              "tour.sh"
+            ],
+            "run": [
+              "./clone.sh",
+              "./tour.sh",
+              "cd linenoise",
+              "tig"
+            ],
             "ports": [],
-            "runtimes": ["wasm", "container"],
+            "runtimes": [
+              "wasm",
+              "container"
+            ],
             "notOn": [],
             "_links": {
               "self": {
@@ -2044,17 +2093,27 @@
             "description": "The Go toolchain, building and running a small program in the guest",
             "dir": "~/.apps/go",
             "packages": {
-              "debian": ["golang-go"],
-              "alpine": ["go"]
+              "debian": [
+                "golang-go"
+              ],
+              "alpine": [
+                "go"
+              ]
             },
-            "files": ["go.mod", "main.go"],
+            "files": [
+              "go.mod",
+              "main.go"
+            ],
             "run": [
               "echo 'The first run compiles parts of the standard library, so it may take a while; later runs reuse ~/.cache/go-build'",
               "go version",
               "go run ."
             ],
             "ports": [],
-            "runtimes": ["wasm", "container"],
+            "runtimes": [
+              "wasm",
+              "container"
+            ],
             "notOn": [],
             "_links": {
               "self": {
@@ -2072,13 +2131,26 @@
             "description": "The Rust compiler, building and running a small program in the guest",
             "dir": "~/.apps/rust",
             "packages": {
-              "debian": ["rustc"],
-              "alpine": ["rust"]
+              "debian": [
+                "rustc"
+              ],
+              "alpine": [
+                "rust"
+              ]
             },
-            "files": ["hello.rs"],
-            "run": ["rustc --version", "rustc hello.rs", "./hello"],
+            "files": [
+              "hello.rs"
+            ],
+            "run": [
+              "rustc --version",
+              "rustc hello.rs",
+              "./hello"
+            ],
             "ports": [],
-            "runtimes": ["wasm", "container"],
+            "runtimes": [
+              "wasm",
+              "container"
+            ],
             "notOn": [],
             "_links": {
               "self": {
@@ -2096,13 +2168,26 @@
             "description": "Neovim with a start screen, fuzzy finder, terminal and tree-sitter, from one plugin-free config",
             "dir": "~/.apps/nvim",
             "packages": {
-              "debian": ["neovim"],
-              "alpine": ["neovim"]
+              "debian": [
+                "neovim"
+              ],
+              "alpine": [
+                "neovim"
+              ]
             },
-            "files": ["config/nvim/init.lua", "README.md", "hello.c"],
-            "run": ["XDG_CONFIG_HOME=\"$PWD/config\" nvim"],
+            "files": [
+              "config/nvim/init.lua",
+              "README.md",
+              "hello.c"
+            ],
+            "run": [
+              "XDG_CONFIG_HOME=\"$PWD/config\" nvim"
+            ],
             "ports": [],
-            "runtimes": ["wasm", "container"],
+            "runtimes": [
+              "wasm",
+              "container"
+            ],
             "notOn": [],
             "_links": {
               "self": {
@@ -2120,13 +2205,30 @@
             "description": "A terminal multiplexer with panes for a shell, htop and live system stats",
             "dir": "~/.apps/tmux",
             "packages": {
-              "debian": ["tmux", "htop"],
-              "alpine": ["tmux", "htop"]
+              "debian": [
+                "tmux",
+                "htop"
+              ],
+              "alpine": [
+                "tmux",
+                "htop"
+              ]
             },
-            "files": ["tmux.conf", "layout.sh", "stats.sh", "README"],
-            "run": ["tmux has-session -t demo 2>/dev/null || ./layout.sh", "tmux attach -t demo"],
+            "files": [
+              "tmux.conf",
+              "layout.sh",
+              "stats.sh",
+              "README"
+            ],
+            "run": [
+              "tmux has-session -t demo 2>/dev/null || ./layout.sh",
+              "tmux attach -t demo"
+            ],
             "ports": [],
-            "runtimes": ["wasm", "container"],
+            "runtimes": [
+              "wasm",
+              "container"
+            ],
             "notOn": [],
             "_links": {
               "self": {
@@ -2154,7 +2256,10 @@
               "node"
             ],
             "ports": [],
-            "runtimes": ["wasm", "container"],
+            "runtimes": [
+              "wasm",
+              "container"
+            ],
             "notOn": [],
             "_links": {
               "self": {
@@ -2172,8 +2277,12 @@
             "description": "The Python REPL, the distro's aarch64 python3",
             "dir": "~/.apps/python",
             "packages": {
-              "debian": ["python3"],
-              "alpine": ["python3"]
+              "debian": [
+                "python3"
+              ],
+              "alpine": [
+                "python3"
+              ]
             },
             "files": [],
             "run": [
@@ -2181,7 +2290,10 @@
               "python3"
             ],
             "ports": [],
-            "runtimes": ["wasm", "container"],
+            "runtimes": [
+              "wasm",
+              "container"
+            ],
             "notOn": [],
             "_links": {
               "self": {
@@ -2209,7 +2321,10 @@
               "bun repl"
             ],
             "ports": [],
-            "runtimes": ["wasm", "container"],
+            "runtimes": [
+              "wasm",
+              "container"
+            ],
             "notOn": [],
             "_links": {
               "self": {
@@ -2227,8 +2342,13 @@
             "description": "A PostgreSQL server with a seeded database, showcase queries and a psql session",
             "dir": "~/.apps/postgres",
             "packages": {
-              "debian": ["postgresql"],
-              "alpine": ["postgresql18", "su-exec"]
+              "debian": [
+                "postgresql"
+              ],
+              "alpine": [
+                "postgresql18",
+                "su-exec"
+              ]
             },
             "files": [
               "start.sh",
@@ -2246,7 +2366,10 @@
               "PSQLRC=psqlrc psql -U postgres demo"
             ],
             "ports": [],
-            "runtimes": ["wasm", "container"],
+            "runtimes": [
+              "wasm",
+              "container"
+            ],
             "notOn": [],
             "_links": {
               "self": {
@@ -2264,13 +2387,30 @@
             "description": "SQL over this live Linux: its packages, processes and mounts loaded into SQLite, queried, then sqlite3",
             "dir": "~/.apps/sqlite",
             "packages": {
-              "debian": ["sqlite3"],
-              "alpine": ["sqlite"]
+              "debian": [
+                "sqlite3"
+              ],
+              "alpine": [
+                "sqlite"
+              ]
             },
-            "files": ["snapshot.sh", "showcase.sql", "tree.sql", "remove.sql", "sqliterc"],
-            "run": ["./snapshot.sh", "sqlite3 system.db '.read showcase.sql'", "sqlite3 -init sqliterc system.db"],
+            "files": [
+              "snapshot.sh",
+              "showcase.sql",
+              "tree.sql",
+              "remove.sql",
+              "sqliterc"
+            ],
+            "run": [
+              "./snapshot.sh",
+              "sqlite3 system.db '.read showcase.sql'",
+              "sqlite3 -init sqliterc system.db"
+            ],
             "ports": [],
-            "runtimes": ["wasm", "container"],
+            "runtimes": [
+              "wasm",
+              "container"
+            ],
             "notOn": [],
             "_links": {
               "self": {
@@ -2288,13 +2428,33 @@
             "description": "A Valkey (Redis-compatible) server with a seeded leaderboard, geo set and stream, then valkey-cli",
             "dir": "~/.apps/valkey",
             "packages": {
-              "debian": ["valkey-server", "valkey-tools"],
-              "alpine": ["valkey", "valkey-cli"]
+              "debian": [
+                "valkey-server",
+                "valkey-tools"
+              ],
+              "alpine": [
+                "valkey",
+                "valkey-cli"
+              ]
             },
-            "files": ["valkey.conf", "start.sh", "seed.sh", "seed.txt", "showcase.sh"],
-            "run": ["./start.sh", "./seed.sh", "./showcase.sh", "valkey-cli"],
+            "files": [
+              "valkey.conf",
+              "start.sh",
+              "seed.sh",
+              "seed.txt",
+              "showcase.sh"
+            ],
+            "run": [
+              "./start.sh",
+              "./seed.sh",
+              "./showcase.sh",
+              "valkey-cli"
+            ],
             "ports": [],
-            "runtimes": ["wasm", "container"],
+            "runtimes": [
+              "wasm",
+              "container"
+            ],
             "notOn": [],
             "_links": {
               "self": {
@@ -2312,10 +2472,18 @@
             "description": "A web server in the guest, its page shown in the preview",
             "dir": "/srv/nginx",
             "packages": {
-              "debian": ["nginx"],
-              "alpine": ["nginx"]
+              "debian": [
+                "nginx"
+              ],
+              "alpine": [
+                "nginx"
+              ]
             },
-            "files": ["site.conf", "site.sh", "www/index.html"],
+            "files": [
+              "site.conf",
+              "site.sh",
+              "www/index.html"
+            ],
             "run": [
               "sudo ./site.sh",
               "sudo mkdir -p /run/nginx",
@@ -2323,8 +2491,13 @@
               "sudo nginx -s reload 2>/dev/null || sudo nginx",
               "sudo tail -n 0 -f /var/log/nginx/access.log"
             ],
-            "ports": [80],
-            "runtimes": ["wasm", "container"],
+            "ports": [
+              80
+            ],
+            "runtimes": [
+              "wasm",
+              "container"
+            ],
             "notOn": [],
             "_links": {
               "self": {
@@ -2351,8 +2524,12 @@
               "docker run --rm hello-world"
             ],
             "ports": [],
-            "runtimes": ["wasm"],
-            "notOn": ["container"],
+            "runtimes": [
+              "wasm"
+            ],
+            "notOn": [
+              "container"
+            ],
             "_links": {
               "self": {
                 "href": "https://machines.example.com/api/v1/apps/docker"
@@ -2369,13 +2546,23 @@
             "description": "The interactive process viewer, showing the Linux running in your browser",
             "dir": "~/.apps/htop",
             "packages": {
-              "debian": ["htop"],
-              "alpine": ["htop"]
+              "debian": [
+                "htop"
+              ],
+              "alpine": [
+                "htop"
+              ]
             },
             "files": [],
-            "run": ["echo 'F6 sorts, F5 shows a tree, F9 kills, q quits (no F-keys: Esc then the digit)'", "htop"],
+            "run": [
+              "echo 'F6 sorts, F5 shows a tree, F9 kills, q quits (no F-keys: Esc then the digit)'",
+              "htop"
+            ],
             "ports": [],
-            "runtimes": ["wasm", "container"],
+            "runtimes": [
+              "wasm",
+              "container"
+            ],
             "notOn": [],
             "_links": {
               "self": {
@@ -2393,13 +2580,29 @@
             "description": "The two-panel file manager, on a demo tree and the guest's /proc",
             "dir": "~/.apps/mc",
             "packages": {
-              "debian": ["mc"],
-              "alpine": ["mc"]
+              "debian": [
+                "mc"
+              ],
+              "alpine": [
+                "mc"
+              ]
             },
-            "files": ["README", "colors.sh", "samples/hello.c", "samples/unkernel.txt", "samples/planets.csv"],
-            "run": ["tar czf samples.tar.gz samples", "mc -S modarin256-defbg \"$PWD\" /proc"],
+            "files": [
+              "README",
+              "colors.sh",
+              "samples/hello.c",
+              "samples/unkernel.txt",
+              "samples/planets.csv"
+            ],
+            "run": [
+              "tar czf samples.tar.gz samples",
+              "mc -S modarin256-defbg \"$PWD\" /proc"
+            ],
             "ports": [],
-            "runtimes": ["wasm", "container"],
+            "runtimes": [
+              "wasm",
+              "container"
+            ],
             "notOn": [],
             "_links": {
               "self": {
@@ -2417,14 +2620,34 @@
             "description": "Mount a public SFTP server as a file system with FUSE and browse it",
             "dir": "~/.apps/sshfs",
             "packages": {
-              "debian": ["sshfs", "tree", "mc"],
-              "alpine": ["sshfs", "tree", "mc"]
+              "debian": [
+                "sshfs",
+                "tree",
+                "mc"
+              ],
+              "alpine": [
+                "sshfs",
+                "tree",
+                "mc"
+              ]
             },
-            "files": ["ABOUT", "mount.sh", "tour.sh"],
-            "run": ["cat ABOUT", "sudo ./mount.sh", "./tour.sh"],
+            "files": [
+              "ABOUT",
+              "mount.sh",
+              "tour.sh"
+            ],
+            "run": [
+              "cat ABOUT",
+              "sudo ./mount.sh",
+              "./tour.sh"
+            ],
             "ports": [],
-            "runtimes": ["wasm"],
-            "notOn": ["container"],
+            "runtimes": [
+              "wasm"
+            ],
+            "notOn": [
+              "container"
+            ],
             "_links": {
               "self": {
                 "href": "https://machines.example.com/api/v1/apps/sshfs"
@@ -2450,7 +2673,10 @@
               "claude"
             ],
             "ports": [],
-            "runtimes": ["wasm", "container"],
+            "runtimes": [
+              "wasm",
+              "container"
+            ],
             "notOn": [],
             "_links": {
               "self": {
@@ -2472,9 +2698,14 @@
               "alpine": []
             },
             "files": [],
-            "run": ["fx"],
+            "run": [
+              "fx"
+            ],
             "ports": [],
-            "runtimes": ["wasm", "container"],
+            "runtimes": [
+              "wasm",
+              "container"
+            ],
             "notOn": [],
             "_links": {
               "self": {
@@ -2492,13 +2723,28 @@
             "description": "FreeDOS 1.2 booting on a PC emulated by qemu-system-i386, inside the aarch64 Linux in your browser",
             "dir": "~/.apps/dos",
             "packages": {
-              "debian": ["qemu-system-x86", "mtools", "wget"],
-              "alpine": ["qemu-system-i386", "qemu-ui-curses", "mtools"]
+              "debian": [
+                "qemu-system-x86",
+                "mtools",
+                "wget"
+              ],
+              "alpine": [
+                "qemu-system-i386",
+                "qemu-ui-curses",
+                "mtools"
+              ]
             },
-            "files": ["dos.sh"],
-            "run": ["./dos.sh"],
+            "files": [
+              "dos.sh"
+            ],
+            "run": [
+              "./dos.sh"
+            ],
             "ports": [],
-            "runtimes": ["wasm", "container"],
+            "runtimes": [
+              "wasm",
+              "container"
+            ],
             "notOn": [],
             "_links": {
               "self": {
@@ -2526,8 +2772,12 @@
       "description": "The Python REPL, the distro's aarch64 python3",
       "dir": "~/.apps/python",
       "packages": {
-        "debian": ["python3"],
-        "alpine": ["python3"]
+        "debian": [
+          "python3"
+        ],
+        "alpine": [
+          "python3"
+        ]
       },
       "files": [],
       "run": [
@@ -2535,7 +2785,10 @@
         "python3"
       ],
       "ports": [],
-      "runtimes": ["wasm", "container"],
+      "runtimes": [
+        "wasm",
+        "container"
+      ],
       "notOn": [],
       "_links": {
         "self": {
@@ -2852,7 +3105,10 @@
           "scope": "mch_0mx2yl3rispzxpdagzu",
           "owner": "tester",
           "data": {
-            "forks": ["mch_0mx2yl4jg3v7k8mb8jq", "mch_0mx2yl4jhtku9dwrbrb"],
+            "forks": [
+              "mch_0mx2yl4jg3v7k8mb8jq",
+              "mch_0mx2yl4jhtku9dwrbrb"
+            ],
             "failed": 0
           },
           "at": "2026-11-30T07:40:52.227Z"
@@ -3098,7 +3354,10 @@
     "201": {
       "id": "whk_0mx2ylozkxnqcffdyex",
       "url": "https://example.com/hooks/machines",
-      "types": ["machine.created", "command.ended"],
+      "types": [
+        "machine.created",
+        "command.ended"
+      ],
       "active": true,
       "failures": 0,
       "createdAt": "2026-11-30T07:41:18.656Z",

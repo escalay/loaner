@@ -3,8 +3,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "pnpm -C vendor/unkernel/web dev",
-    "typecheck": "pnpm -r --filter './packages/*' typecheck && pnpm -C vendor/unkernel/web typecheck",
+    "dev": "pnpm -C apps/api dev",
+    "desktop": "pnpm -C apps/desktop dev",
+    "typecheck": "pnpm -r --filter './packages/*' typecheck && pnpm -C apps/api typecheck && pnpm -C apps/desktop typecheck",
     "test": "vitest run",
     "test:integration": "INTEGRATION=1 vitest run"
   },
@@ -12,5 +13,6 @@
   "devDependencies": {
     "typescript": "^5.9.3",
     "vitest": "^4.0.8"
-  }
+  },
+  "license": "MIT"
 }

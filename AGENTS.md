@@ -1,24 +1,23 @@
-# loaner
+# Loaner
 
-An AI agent with its own Linux machine: unkernel's browser desktop (Linux compiled to wasm) with a chat window
-docked on the left. The agent types its commands into a visible `agent` terminal tab.
+Disposable Linux machines for AI agents, self-hosted: the API (`apps/api`, one Docker image with its own engine), its
+TypeScript SDK (`packages/sdk`, npm `loaner`), and a demo (`apps/desktop`): unkernel's browser desktop with an agent
+chat docked on the left, whose agent types its commands into a visible `agent` terminal tab.
 
 ## Commands
 
 ```sh
 pnpm install
-pnpm dev          # the desktop at http://localhost:8080 (needs vendor/unkernel/web/.env.local, below)
-pnpm test         # vitest: packages/*/src/**/*.test.ts
+pnpm dev                # the API at http://localhost:4400 (/docs, /llms.txt, /mcp)
+pnpm desktop            # the demo desktop at http://localhost:8080 (an OpenRouter key: below)
+pnpm test               # vitest: packages/*/src/**/*.test.ts
 pnpm test:integration   # boots real Debian in Node (unkernel npm package) and runs the machine contract
-pnpm -C apps/api dev    # the Loaner at http://localhost:4400 (/docs, /llms.txt, /mcp)
-pnpm -C apps/api gate   # its typecheck, lint, format and tests (real machines and containers; ~35 s)
-docker compose up -d --build     # the Loaner image (its own Docker engine inside) at http://localhost:4400
-pnpm -C vendor/unkernel/web typecheck
+pnpm -C apps/api gate   # the API's typecheck, lint, format and tests (real machines and containers; ~35 s)
+docker compose up -d --build   # the image (its own Docker engine inside) at http://localhost:4400
 ```
 
-`vendor/unkernel/web/.env.local` holds `VITE_OPENROUTER_KEY`. The key lives in Infisical
-(`aaho-infra / prod / /loaner-desktop / OPENROUTER_API_KEY`). Write the file with aaho-infra's `infisical.sh run`,
-never by printing the value. Without it, the chat's own picker asks for a provider.
+The demo's chat reads an OpenRouter key from `vendor/unkernel/web/.env.local` (`VITE_OPENROUTER_KEY=…`), which git
+ignores; without it, the chat's own picker asks for a provider. Never commit a key or print one.
 
 ## Layout
 
@@ -27,6 +26,7 @@ never by printing the value. Without it, the chat's own picker asks for a provid
 | `packages/machine` | `Machine`: run, readFile, writeFile, listDir, on(event). `desktopMachine` types into a visible tab via `window.KW`; `sdkMachine` wraps any kernel handle with no UI. `machine-contract.ts` is the suite every adapter passes |
 | `packages/agent` | `machineTools(machine)` (zod, defined once, `readOnly` hints), `systemPrompt`, `toPiTools` for agentak, `publishWebMcp` for `document.modelContext` |
 | `packages/sdk` | `loanerClient`: the TypeScript client for the Loaner (create, run followed to the end, files, ports, fork, templates); tested in `apps/api/test/sdk.test.ts` |
+| `apps/desktop` | the demo: starts `vendor/unkernel/web` (our additions there: `web/src/agent/`, `web/src/apps/agents/agent.ts`) with `packages/agent-ui` |
 | `packages/agent-ui` | `AgentWindow`: agentak's `ChatPanel` + Pi session over any `Machine` |
 | `apps/api` | api-kit app (Node): machines (labels, names, fork, keep-alive, network rules), commands and scripts (201/202, `?wait=25`, output by offset / SSE / Range, `errorLines`), files (edit, search, batch, tar), ports (wait, list), snapshots, `monitor`, install recipes (`apps`, `pnpm recipes` regenerates `catalog.gen.ts`), an event feed and webhooks, made keys with a policy (`access`), over REST and `/mcp`. Its own `AGENTS.md` covers the kit and its layers: `src/kit/`, `src/features/`, and `src/drivers/` (what runs a machine: `unkernel`, wasm in this process, or `docker`, containers on any engine). The event feed and webhooks are the kit's `events` and `webhooks` parts (`src/kit/`), offered from here |
 | `vendor/unkernel` | git subtree of pithings/unkernel. Our additions: `web/src/agent/`, `web/src/apps/agents/agent.ts` |

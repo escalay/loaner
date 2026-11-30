@@ -1,0 +1,11 @@
+{
+  "name": "@loaner/desktop",
+  "private": true,
+  "type": "module",
+  "description": "The demo: unkernel's browser desktop (Linux compiled to wasm) with an agent chat docked on the left",
+  "scripts": {
+    "dev": "pnpm -C ../../vendor/unkernel/web dev",
+    "build": "pnpm -C ../../vendor/unkernel/web build",
+    "typecheck": "pnpm -C ../../vendor/unkernel/web typecheck"
+  }
+}

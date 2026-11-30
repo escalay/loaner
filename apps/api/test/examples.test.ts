@@ -159,6 +159,9 @@ describe('the OpenAPI examples', () => {
       while (installed.status === 'running') installed = await call('GET', `/api/v1/commands/${installing.id}?wait=25`)
       ;(answers['POST /api/v1/machines/{id}/apps/{app}'] ??= {})[201] = installed
     }
+    // A key is shown once: the example shows the shape, never a value anyone made
+    const shownOnce = answers['POST /api/keys']?.[201] as { key?: string } | undefined
+    if (shownOnce?.key) shownOnce.key = 'mk_example'.padEnd(shownOnce.key.length, '0')
     writeFileSync(
       fileURLToPath(new URL('../src/examples.gen.json', import.meta.url)),
       `${JSON.stringify(answers, null, 2)
