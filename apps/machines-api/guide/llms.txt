@@ -1,7 +1,7 @@
 # {{brand.title}}
 
-> {{brand.description}} Locally no key is needed (a deployment with `AUTH=keys` asks for one); MCP clients connect
-> to `/mcp`.
+> {{brand.description}} A server that answers `401` wants a key: send `Authorization: Bearer <key>` on every call
+> (a local one may need none). MCP clients connect to `/mcp`, and can sign in by OAuth from the 401.
 
 Each machine is a Linux box with its own files, processes and internet access, made in about a second. You are
 "user" with passwordless sudo. Debian 13 by default (apt; python3 and git are one
@@ -57,7 +57,8 @@ A machine that ended says why in `stopReason`: `requested`, `idle`, `boot_failed
 
 ## Long work, servers and prompts
 
-- A server or watcher: `timeoutSeconds: 0`, `wait: 0`; it runs until you `POST /api/v1/commands/{id}/signal`.
+- A server or watcher: `timeoutSeconds: 0`, `wait: 0`; it runs until you `POST /api/v1/commands/{id}/signal` with
+  `{"signal": "TERM"}` (TERM if the body is empty; KILL follows if it hangs on).
   `GET /api/v1/machines/{id}/ports/{port}?wait=25` (wait_for_port) answers the moment it listens; then reach it
   from outside with `POST /api/v1/machines/{id}/ports/{port}/fetch` (fetch_port) and a body like
   `{"path": "/calc.py", "method": "GET"}` (it answers the server's `status`, `headers` and `body`). `GET /api/v1/machines/{id}/ports`
@@ -102,7 +103,7 @@ since the copies keep them.
   `{"edits": [{"oldText": "return a - b", "newText": "return a + b"}]}`: each `oldText` must appear exactly once
   (whitespace and all), or the answer says it is missing or how many times it appears. Read it first
   (read_file shows line numbers; `lines=40-80` reads part of a long file).
-- New files: `PUT /api/v1/machines/{id}/files?path=~/app/main.py` (write_file) with a JSON body
+- New files: `PUT /api/v1/machines/{id}/files?path=~/app/main.py` (write_file; missing folders are made) with a JSON body
   `{"content": "…"}` (`"encoding": "base64"` for binary), never echo or heredocs; many at once:
   `POST /api/v1/machines/{id}/files/batch` (write_files) with `{"files": [{"path": "~/app/a.py", "content": "…"}]}`.
 - Find things: `GET /api/v1/machines/{id}/search?pattern=…&glob=*.py` (search_files), lines with file and number.
@@ -142,6 +143,9 @@ and apt never leaves it: `["deb.debian.org"]` is the whole list for installing p
   (`capabilities.console: false`).
 
 ## Templates: tools installed once
+
+For the same tools on every new machine, use a template; to keep one machine's work in progress (its files, what
+it installed along the way), save a snapshot.
 
 On a container runtime, `POST /api/v1/templates` (create_template) with `{"name": "py", "image": "python:3.13-slim"}`
 or `{"name": "py", "dockerfile": "FROM python:3.13-slim\nRUN pip install numpy\n"}` builds a template in the

@@ -17,9 +17,9 @@ export const PATH = '/api/v1/templates'
 const NAME = /^[a-z0-9][a-z0-9-]{0,62}$/
 const MAX_DOCKERFILE = 64 * 1024
 
+// No example here: the endpoint list would show it as a real path (`/api/v1/templates/python-ml`)
 const name = z.string().regex(NAME, 'a name is lower-case letters, digits and dashes, e.g. "python-ml"').openapi({
-  description: 'Its name: lower-case letters, digits and dashes.',
-  example: 'python-ml',
+  description: 'Its name: lower-case letters, digits and dashes, e.g. "python-ml".',
 })
 
 const TemplateSchema = z

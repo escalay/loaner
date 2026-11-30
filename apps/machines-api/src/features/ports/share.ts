@@ -37,6 +37,7 @@ const portParam = z.coerce
 const SharedSchema = z
   .object({
     url: z.string().openapi({ description: 'Anyone with it reaches the port: share it as you would a password.' }),
+    lasts: z.string().openapi({ description: 'How long the URL works.' }),
     port: z.number().int(),
     machineId: z.string(),
     createdAt: z.string(),
@@ -122,11 +123,13 @@ export const registerSharing = async (
   await migrate(db, 'shared_ports', SHARED_PORTS_MIGRATIONS)
   const cardOf = (origin: string, row: typeof sharedPorts.$inferSelect) => ({
     url: urlOf(origin, row.slug, domain),
+    lasts: 'until DELETE on _links.unshare (unshare_port) or the machine ending; it never expires on its own',
     port: row.port,
     machineId: row.machineId,
     createdAt: row.createdAt,
     _links: linksOf(origin, {
       self: `${MACHINES}/${row.machineId}/ports/${row.port}/share`,
+      unshare: `${MACHINES}/${row.machineId}/ports/${row.port}/share`,
       machine: `${MACHINES}/${row.machineId}`,
     }),
   })
