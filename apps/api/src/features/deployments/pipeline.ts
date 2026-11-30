@@ -137,8 +137,9 @@ export const runPipeline = async (context: PipelineContext, input: PipelineInput
         'source',
         source.path
           ? `${clone} ~/.loaner/repo && cp -a ~/.loaner/repo/${quote(source.path)}/. . && rm -rf ~/.loaner/repo`
-          : `${clone} .`,
-        { LOANER_GIT_URL: url, GIT_TERMINAL_PROMPT: '0' },
+          : `${clone} . && git remote set-url origin "$LOANER_GIT_SOURCE"`,
+        // The clone's own remote keeps the URL without the token
+        { LOANER_GIT_URL: url, LOANER_GIT_SOURCE: source.url, GIT_TERMINAL_PROMPT: '0' },
       )
     }
 
