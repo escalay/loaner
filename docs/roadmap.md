@@ -25,6 +25,13 @@ What comes next, in order. Each item becomes issues and pull requests when it st
 - **E2B compatible.** Code written for E2B's SDK runs against your Loaner by changing its domain.
 - **Python SDK.** `pip install loaner-sdk`, generated from the same OpenAPI document as the docs.
 
+## Next: deploy an app in one step
+
+- **`loaner deploy`**, like `wrangler deploy` or `netlify deploy`: a Next.js, Astro, Hono, Vite or Node app from a
+  folder, a git repository or a machine, built, started as a supervised service and kept at a stable name, from the
+  CLI, the SDK or an MCP tool. Previews with a time limit beside long-lived apps. The plan:
+  [deployments.md](deployments.md).
+
 ## Later
 
 - **Firecracker machines**: memory snapshots and fast forks at native speed, on hosts with KVM.
