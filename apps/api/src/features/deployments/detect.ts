@@ -137,7 +137,9 @@ const fileOf = (path) => {
 createServer((req, res) => {
   const path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname))
   const asked = join(root, path)
-  if (!asked.startsWith(root)) return res.writeHead(403).end()
+  // Dot files (.git, .env) are never served; .well-known is
+  const hidden = path.split('/').some((part) => part.startsWith('.') && part !== '.well-known')
+  if (!asked.startsWith(root) || hidden) return res.writeHead(404, { 'content-type': 'text/plain' }).end('Not found')
   // A single-page app's routes: anything not a file gets its index.html
   const file = fileOf(asked) ?? fileOf(asked + '.html') ?? (extname(path) ? null : fileOf(join(root, 'index.html')))
   if (!file) return res.writeHead(404, { 'content-type': 'text/plain' }).end('Not found')
