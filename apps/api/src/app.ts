@@ -45,10 +45,11 @@ import { APPROVE_PATH, askForAdminKey, registerSignIn } from './features/access/
 import { portHosts, sharedPortServer, tlsAsk } from './features/ports/share.js'
 import { createRunner, type Runner } from './features/commands/runner.js'
 import { commandsRepo } from './features/commands/repo.js'
-import type { Driver } from './drivers/index.js'
+import type { Driver, Runtime } from './drivers/index.js'
 import { dockerDriver, enginesFrom } from './drivers/docker/driver.js'
 import { unkernelDriver } from './drivers/unkernel/driver.js'
 import { createPool, DEFAULT_LIMITS, type MachinePool } from './features/machines/pool.js'
+import { templatesRepo } from './features/templates/repo.js'
 import { machinesRepo } from './features/machines/repo.js'
 import { createEvents, type Events } from './kit/events/index.js'
 import { createAccess, type Access } from './features/access/access.js'
@@ -88,6 +89,8 @@ export type Env = {
   WARM_MACHINES?: string
   /** Loaner's own templates to build and keep, comma-separated (`node`; none by default, `node` in the release's compose file). */
   TEMPLATES_BUILTIN?: string
+  /** Machines kept booted ahead from container templates, `name:count` comma-separated (`node:3`). They count in MAX_MACHINES. */
+  WARM_TEMPLATES?: string
   /** Guest memory a machine gets unless it asks, in MiB (default 1024). */
   MACHINE_MEMORY_MIB?: string
   /** What a machine may write to its disk unless it asks, in MiB, where its runtime tracks it (default 10240). */
@@ -176,6 +179,19 @@ export const TOOLS = [
   ...keyTools(),
   ...telemetryTools(),
 ]
+
+/** WARM_TEMPLATES (`node:3,python:1`) as counts by template name; an entry without a count is one. */
+const warmTemplatesOf = (setting = '') =>
+  Object.fromEntries(
+    setting
+      .split(',')
+      .map((entry) => entry.trim())
+      .filter(Boolean)
+      .map((entry) => {
+        const [name, count] = entry.split(':')
+        return [name!.trim(), Math.max(0, Number(count ?? 1) || 0)]
+      }),
+  )
 
 /** `address`: where an anonymous caller's address comes from, which only the runtime knows (server.ts, worker.ts). */
 export const createApp = async ({
@@ -284,8 +300,24 @@ export const createApp = async ({
       defaultMemoryMiB: Number(env.MACHINE_MEMORY_MIB ?? DEFAULT_LIMITS.defaultMemoryMiB),
       defaultDiskMiB: Number(env.MACHINE_DISK_MIB ?? DEFAULT_LIMITS.defaultDiskMiB),
       warmMachines: Number(env.WARM_MACHINES ?? 0),
+      warmTemplates: warmTemplatesOf(env.WARM_TEMPLATES),
     },
     logsDir: join(stateDir, 'machines'),
+    warmTemplate: async (name) => {
+      const row = await templatesRepo(db).get(name)
+      if (row?.status !== 'ready' || !row.readyAt) return undefined
+      return {
+        name,
+        source: {
+          ...(row.image ? { image: row.image } : {}),
+          ...(row.dockerfile ? { dockerfile: row.dockerfile } : {}),
+          ...(row.memoryMiB ? { memoryMiB: row.memoryMiB } : {}),
+        },
+        distro: row.distro ?? 'debian',
+        runtime: (row.runtime ?? 'container') as Runtime,
+        version: row.readyAt,
+      }
+    },
   })
   const parts: Parts = {
     access: createAccess({ db, open, fixedKeys }),

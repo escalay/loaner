@@ -132,6 +132,7 @@ export const machinesHandlers = (
       },
       distro: row.distro ?? 'debian',
       runtime: (row.runtime ?? 'container') as Runtime,
+      version: row.readyAt ?? undefined,
     }
   }
   /** A live machine with this name: one the caller may see is answered as it is; another's name is just taken. */

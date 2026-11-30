@@ -263,6 +263,7 @@ export const feature: Feature = {
       } catch (error) {
         await repo.update(row.name, { status: 'failed', error: (error as Error).message.slice(-4_000) })
       }
+      parts.machines.templateChanged(row.name)
     }
 
     const create: RouteHandler<typeof routes.create> = async (c) => {
@@ -341,6 +342,7 @@ export const feature: Feature = {
           detail: `"${templateName}" is one of Loaner’s own templates: it stays while TEMPLATES_BUILTIN names it.`,
         })
       await repo.remove(templateName)
+      parts.machines.templateChanged(templateName)
       return c.body(null, 204)
     }
 
