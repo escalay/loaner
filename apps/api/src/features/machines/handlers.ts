@@ -125,8 +125,13 @@ export const machinesHandlers = (
       })
     return {
       name,
-      source: { ...(row.image ? { image: row.image } : {}), ...(row.dockerfile ? { dockerfile: row.dockerfile } : {}) },
+      source: {
+        ...(row.image ? { image: row.image } : {}),
+        ...(row.dockerfile ? { dockerfile: row.dockerfile } : {}),
+        ...(row.memoryMiB ? { memoryMiB: row.memoryMiB } : {}),
+      },
       distro: row.distro ?? 'debian',
+      runtime: (row.runtime ?? 'container') as Runtime,
     }
   }
   /** A live machine with this name: one the caller may see is answered as it is; another's name is just taken. */

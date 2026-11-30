@@ -141,7 +141,7 @@ export const driversFrom = (env: Env, instance?: string): Driver[] =>
     .map((name) => name.trim())
     .filter(Boolean)
     .map((name) => {
-      if (name === 'unkernel') return unkernelDriver()
+      if (name === 'unkernel') return unkernelDriver({ templatesDir: join(env.STATE_DIR ?? '.state', 'templates') })
       if (name === 'docker')
         return dockerDriver({
           engines: enginesFrom(env.DOCKER_ENGINES),

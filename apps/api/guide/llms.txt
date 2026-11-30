@@ -147,12 +147,17 @@ and apt never leaves it: `["deb.debian.org"]` is the whole list for installing p
 For the same tools on every new machine, use a template; to keep one machine's work in progress (its files, what
 it installed along the way), save a snapshot.
 
-On a container runtime, `POST /api/v1/templates` (create_template) with `{"name": "py", "image": "python:3.13-slim"}`
+`POST /api/v1/templates` (create_template) with `{"name": "py", "image": "python:3.13-slim"}`
 or `{"name": "py", "dockerfile": "FROM python:3.13-slim\nRUN pip install numpy\n"}` builds a template in the
 background (a minute or so): `GET /api/v1/templates/py?wait=25` (get_template) until `status` is `ready`, then
 `POST /api/v1/machines {"template": "py"}` starts machines with everything installed, in about a second. The image
 must be Debian, Ubuntu or Alpine based; a Dockerfile has FROM, RUN and ENV but no COPY. A failed build's `error`
 holds its last lines.
+
+On wasm (`"runtime": "wasm"`), a template is a snapshot: the Dockerfile starts FROM debian or FROM alpine (that
+runtime's own Linux) and installs the rest with RUN, e.g. `{"name": "py-wasm", "runtime": "wasm", "memoryMiB": 2048,
+"dockerfile": "FROM debian\nRUN apt-get install -y python3-pandas\n"}`. A wasm machine's disk lives in its memory, so a
+big install wants more `memoryMiB` (a browser 4096); its machines run at that size and keep the template's ENV.
 
 ## Snapshots and keys
 

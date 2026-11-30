@@ -111,6 +111,8 @@ export interface Capabilities {
 export interface TemplateSource {
   image?: string
   dockerfile?: string
+  /** The memory its machines run with, where a runtime keeps it in the template (wasm: a template is a snapshot). */
+  memoryMiB?: number
 }
 
 export interface Driver {

@@ -149,7 +149,7 @@ describe.skipIf(!engine)('the container runtime, end to end', () => {
     expect([status, box.template, box.distro]).toEqual([201, 'e2e-jq', 'alpine'])
     expect(await run(box.id, 'echo \'{"a": 1}\' | $TOOL .a; whoami')).toMatchObject({ output: { tail: '1\nuser\n' } })
     const wasm = await call('/api/v1/machines', { method: 'POST', body: { template: 'e2e-jq', runtime: 'wasm' } })
-    expect([wasm.status, wasm.body.detail]).toEqual([409, expect.stringContaining('can’t start from a template')])
+    expect([wasm.status, wasm.body.detail]).toEqual([409, expect.stringContaining('built for container machines')])
     await call(`/api/v1/machines/${box.id}`, { method: 'DELETE' })
     expect((await call('/api/v1/templates/e2e-jq', { method: 'DELETE' })).status).toBe(204)
   }, 600_000)
