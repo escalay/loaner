@@ -7,6 +7,7 @@
  * @example
  * const app = await createApp({ db: await openDb('file:.state/state.sqlite'), env: process.env, address: 'socket' })
  */
+import { createUpdates, type Updates } from './features/updates/updates.js'
 import { EXAMPLES } from './examples.js'
 import BRAND from '../brand/brand.js'
 import { BRAND_ASSETS } from './brand.gen.js'
@@ -61,6 +62,15 @@ export type Env = {
   PUBLIC_HOST?: string
   /** The header a trusted proxy puts the caller's address in (`cf-connecting-ip`); unset, the connection's own. */
   ADDRESS_HEADER?: string
+  /** The daily check for a newer version (`off` stops it). */
+  LOANER_UPDATE_CHECK?: string
+  /** `on`: install a newer version by itself, through the updater. */
+  LOANER_AUTO_UPDATE?: string
+  /** Where the newest version is asked (default Pulse's `/v1/loaner/latest`). */
+  LOANER_UPDATE_URL?: string
+  /** A platform's deploy hook, called for an update where no updater runs (Coolify's restart URL). */
+  LOANER_UPDATE_HOOK?: string
+  LOANER_UPDATE_HOOK_TOKEN?: string
   FEATURES_OFF?: string
   /** Where command logs and snapshots are kept (default .state, beside the database). */
   STATE_DIR?: string
@@ -135,10 +145,11 @@ export type Parts = {
   machines: MachinePool
   commands: Runner
   snapshots: SnapshotStore
+  updates: Updates
 }
 
 // kit:module
-export const VERSION = '0.1.0'
+export const VERSION = '0.1.0' // x-release-please-version
 // A switchable feature's tools name their switch, so a 403 from one names a switch an agent can find
 export const TOOLS = [
   ...FEATURES.flatMap((feature) =>
@@ -260,6 +271,7 @@ export const createApp = async ({
     machines,
     commands: createRunner({ repo: commandsRepo(db), pool: machines, logsDir: join(stateDir, 'commands') }),
     snapshots: snapshotStore(db, join(stateDir, 'snapshots')),
+    updates: createUpdates({ env, stateDir, current: VERSION }),
   }
   // Keys made through the API (mk_…), beside the deployment's own; a made key reaches only its own machines (access)
   await registerKeys(app, { db, fixedKeys, keyPrefix: 'mk' })

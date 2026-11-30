@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import type { Driver } from '../src/drivers/index.js'
 import { unkernelDriver } from '../src/drivers/unkernel/driver.js'
 import { tmpdir } from 'node:os'
@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterAll, describe, expect, it } from 'vitest'
 import BRAND from '../brand/brand.js'
-import { createApp, TOOLS } from '../src/app.js'
+import { createApp, TOOLS, VERSION } from '../src/app.js'
 import { BRAND_ASSETS } from '../src/brand.gen.js'
 import { FEATURES } from '../src/features/index.js'
 import { stopAllMachines } from '../src/features/machines/pool.js'
@@ -42,12 +42,23 @@ const templatesOnly: Driver = {
   },
   stop: async () => undefined,
 }
+const STATE_DIR = mkdtempSync(join(tmpdir(), 'loaner-'))
+/** The updater beside the server, as its heartbeat says: an update request then has someone to carry it out. */
+const updaterRuns = () => {
+  mkdirSync(join(STATE_DIR, 'updates'), { recursive: true })
+  writeFileSync(
+    join(STATE_DIR, 'updates', 'updater.json'),
+    JSON.stringify({ at: new Date().toISOString(), version: '1.2.1' }),
+  )
+}
 const app = await createApp({
   drivers: [unkernelDriver(), templatesOnly],
   db: await testDb(),
   env: {
     API_KEYS: `tester:${hashApiKey(KEY)}`,
-    STATE_DIR: mkdtempSync(join(tmpdir(), 'loaner-')),
+    STATE_DIR,
+    // The newest release, without the network: the next major, so an update has somewhere to go
+    LOANER_UPDATE_URL: `data:application/json,${encodeURIComponent(JSON.stringify({ latest: `${Number(VERSION.split('.')[0]) + 1}.0.0` }))}`,
     MACHINE_MEMORY_MIB: '256',
     // Each feature's samples boot machines of their own: more than the default 8 at once
     MAX_MACHINES: '20',
@@ -88,6 +99,7 @@ describe('the API', () => {
       keySamples,
       ...(await Promise.all(FEATURES.map((feature) => feature.samples(request)))),
     )
+    updaterRuns()
     expect(await toolsRun(TOOLS, app, samples, { headers })).toEqual([])
   }, 180_000)
 

@@ -2,14 +2,14 @@
  * Every operation in /openapi.json works sent as the docs show it: its request example as it is, a 2xx answer that
  * fits its schema, and an example for every body and answer, so the docs client never makes one up.
  */
-import { mkdtempSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
 import type { Driver } from '../src/drivers/index.js'
 import { unkernelDriver } from '../src/drivers/unkernel/driver.js'
-import { createApp } from '../src/app.js'
+import { createApp, VERSION } from '../src/app.js'
 import { stopAllMachines } from '../src/features/machines/pool.js'
 import { SAMPLE_SERVER } from '../src/features/ports/index.js'
 import { hashApiKey, testDb } from '../src/kit/index.js'
@@ -37,12 +37,23 @@ const templatesOnly: Driver = {
   },
   stop: async () => undefined,
 }
+const STATE_DIR = mkdtempSync(join(tmpdir(), 'machines-examples-'))
+/** The updater beside the server, as its heartbeat says: an update request then has someone to carry it out. */
+const updaterRuns = () => {
+  mkdirSync(join(STATE_DIR, 'updates'), { recursive: true })
+  writeFileSync(
+    join(STATE_DIR, 'updates', 'updater.json'),
+    JSON.stringify({ at: new Date().toISOString(), version: '1.2.1' }),
+  )
+}
 const app = await createApp({
   drivers: [unkernelDriver(), templatesOnly],
   db: await testDb(),
   env: {
     API_KEYS: `tester:${hashApiKey(KEY)}`,
-    STATE_DIR: mkdtempSync(join(tmpdir(), 'machines-examples-')),
+    STATE_DIR,
+    // The newest release, without the network: the next major, so an update has somewhere to go
+    LOANER_UPDATE_URL: `data:application/json,${encodeURIComponent(JSON.stringify({ latest: `${Number(VERSION.split('.')[0]) + 1}.0.0` }))}`,
     MACHINE_MEMORY_MIB: '256',
     MAX_MACHINES: '20',
     AUTH: 'keys',
@@ -100,6 +111,7 @@ describe('the OpenAPI examples', () => {
       name: 'examples-doomed-snapshot',
     })
 
+    updaterRuns()
     const answers: Record<string, Record<string, unknown>> = {}
     const failures = await examplesRun(app, await doc(), {
       headers,
