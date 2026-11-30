@@ -63,6 +63,44 @@ making a machine on this box took:
 A burst of creates larger than the warm set boots the rest as usual: the benchmark above, which deletes its six
 machines and makes the next at once, sees no difference.
 
+## How far one box goes
+
+On 2026-11-30 a throwaway Loaner (main as of that day) ran on the same VPS beside the live one, held to **3 vCPU and
+3 GB with no swap**, while a watchdog on the host sampled memory pressure and the health of the box's other services
+every 5 s and stopped each run at the first sign of strain. Nothing failed in the container runs, and the other
+services answered in 1 to 17 ms throughout. `scripts/stress.ts`, `scripts/stress-agents.ts` and
+`scripts/stress-watchdog.sh` are the whole setup.
+
+**Waiting machines are cheap.** 250 container machines, made five at a time and kept, used 71% of the 3 GB (about
+8.5 MB each); a batch of five took 1.6 to 2.7 s from the first to the last, with no slowdown as the count grew. 250
+was the run's limit, not the box's. Wasm machines made fresh hold about 75 MB each: 40 filled the 3 GB.
+
+**Agents doing data work share the CPU.** Each simulated agent ran the way a coding agent uses a sandbox for data, with
+1 to 4 s of thinking between steps: a machine from a template with pandas, DuckDB and matplotlib, a 50,000-row orders
+file uploaded, an analysis written and run (SQL, a pivot, a chart, an HTML report), the report read, the script edited
+to ask one more question and run again, the report served and fetched with its chart, and one session in four forked
+into three copies that each sliced the data another way.
+
+| Step, p50 / p95 | 5 agents at once | 10 | 20 |
+|---|---|---|---|
+| Make a machine from the template | 1.7 / 2.2 s | 1.6 / 3.1 s | 5.6 / 6.6 s |
+| Upload the dataset | 0.4 / 0.6 s | 0.4 / 1.1 s | 1.3 / 1.9 s |
+| Run the analysis | 6.7 / 8.8 s | 12.5 / 21.4 s | 27.1 / 33.0 s |
+| Edit the script, read the report | under 1 s | 1 to 2 s | 1.5 to 2.5 s |
+| Serve the report, fetch it and its chart | under 2 s | about 2 s | under 3.5 s |
+| Steps failed | 0 of 169 | 0 of 233 | 0 of 246 |
+
+The analysis slows in step with the number of agents running one at the same moment: three cores shared. The steps
+around it stay quick. At 20 agents the 3 GB came under memory pressure (each busy pandas process holds about 150 MB),
+which ended the run. (The three-way fork took 72 to 149 s, almost all of it one copy drawing a chart of 4,000
+customers; that slice is the test's, not Loaner's.)
+
+**Wasm machines from a template hold their whole size.** A machine made from a wasm template restores the template's
+saved memory, so each takes its `memoryMiB` from the start (512 MiB in this run) instead of growing as it works: two
+agents and one fork filled the 3 GB. Installing pandas, matplotlib and DuckDB into a wasm template had not finished
+after 95 minutes on this box, where a wasm machine runs on one emulated core; plain Python built in 4 minutes, and
+its analysis took 9.3 s where a container takes well under one. Data work belongs on container machines.
+
 ## Choosing a server
 
 - **The disk's sync time matters more than its speed or the core count.** Container machines are made, forked and
@@ -71,7 +109,11 @@ machines and makes the next at once, sees no difference.
   oflag=dsync` shows it: under a second is good, the VPS above took 3.2 s.
 - **Keep machines warm** (`WARM_MACHINES`) when agents make machines one at a time: they get one in tens of
   milliseconds. Each costs its memory while it waits.
-- **Use wasm machines on a small box** when agents mostly run commands, edit files and fork, and compute little.
+- **Set `MAX_MACHINES` from the box, not from caution.** On 3 vCPU and 3 GB: hundreds of waiting container machines,
+  and 10 to 15 agents doing data work at once (about 3 per vCPU and 150 MB each while they compute) before the work
+  itself slows past 20 s.
+- **Use wasm machines on a small box** when agents mostly run commands, edit files and fork, and compute little. Give
+  wasm templates as little `memoryMiB` as their install needs: every machine made from one holds all of it.
 - **Keep machines rather than make them** where you can: a machine is reused across commands, and a snapshot or
   template (`fromSnapshot`, `template`) starts with everything installed.
 - Loaner's own database writes no longer wait for the disk (WAL mode, from the release after 0.3.0); on a slow disk that saved 12 ms
@@ -86,4 +128,8 @@ LOANER_URL=https://loaner.example.com LOANER_KEY=… RUNS=20 FORKS=5 node bench.
 ```
 
 It needs room for `FORKS + 1` machines at once (`MAX_MACHINES`), and it prints the same table for your server.
-Measured on 2026-11-30.
+
+To find your box's limits, run `scripts/stress.ts` (machines held, the same job on more of them at once, bursts) and
+`scripts/stress-agents.ts` (agents doing data work, rising until something strains) against a Loaner given its own
+memory and CPU caps, with `scripts/stress-watchdog.sh` on the host to stop them when memory pressure shows or a
+neighbour slows down. Each header says what it reads. Measured on 2026-11-30.
