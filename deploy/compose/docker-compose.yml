@@ -1,9 +1,10 @@
 # Loaner on any Docker host: disposable Linux machines for AI agents (REST, MCP at /mcp, docs at /docs) and, with
-# `--profile https`, Caddy in front for automatic certificates. In short:
+# `--profile https`, Caddy in front for automatic certificates, shared ports included. In short:
 #
 #   docker compose run --rm loaner keys > .env      # an ADMIN_KEY and OAUTH_SIGNING_KEY, once
 #   docker compose up -d                            # http://localhost:4400/docs
 #   docker compose --profile https up -d            # with PUBLIC_HOST set: https://<host>/docs
+#   docker compose --profile https-wildcard up -d   # the same, one wildcard certificate (CLOUDFLARE_API_TOKEN)
 #
 # Settings live in .env (see .env.example). Nothing here needs editing.
 name: loaner
@@ -14,6 +15,23 @@ x-logging: &logging
     options:
       max-size: 10m
       max-file: "3"
+
+# What both Caddy services share: they answer on 80 and 443 and pass everything to Loaner, which tells a shared port's
+# host (`<slug>.<PUBLIC_HOST>`, or PORTS_DOMAIN's) from its own. Run one of them, never both
+x-caddy: &caddy
+  ports:
+    - "80:80"
+    - "443:443"
+    - "443:443/udp"
+  volumes:
+    - caddy-data:/data
+    - caddy-config:/config
+  depends_on:
+    loaner:
+      condition: service_healthy
+  restart: unless-stopped
+  security_opt:
+    - no-new-privileges:true
 
 services:
   loaner:
@@ -66,27 +84,66 @@ services:
       - no-new-privileges:true
     <<: *logging
 
-  # HTTPS with automatic certificates for PUBLIC_HOST (its DNS must point here, ports 80 and 443 open)
+  # HTTPS with automatic certificates for PUBLIC_HOST and, the first time each is visited, for every shared port's
+  # host, after Loaner confirms the port is shared. DNS: PUBLIC_HOST and *.PUBLIC_HOST (or *.PORTS_DOMAIN) point here;
+  # ports 80 and 443 open. Let's Encrypt allows 50 new certificates a week per domain: past that, use https-wildcard
   caddy:
-    image: caddy:2.10-alpine
+    image: caddy:2.11-alpine
     profiles: [https]
-    command: caddy reverse-proxy --from ${PUBLIC_HOST:-localhost} --to loaner:80
-    ports:
-      - "80:80"
-      - "443:443"
-      - "443:443/udp"
-    volumes:
-      - caddy-data:/data
-      - caddy-config:/config
-    depends_on:
-      loaner:
-        condition: service_healthy
-    restart: unless-stopped
-    security_opt:
-      - no-new-privileges:true
-    <<: *logging
+    configs:
+      - source: caddy-on-demand
+        target: /etc/caddy/Caddyfile
+    <<: [*caddy, *logging]
+
+  # The same with one wildcard certificate for every shared port, got through Cloudflare's DNS: no wait on a first
+  # visit and no weekly limit. Needs CLOUDFLARE_API_TOKEN (Zone DNS Edit) in .env; the image is Caddy with its
+  # Cloudflare module, built here once from Caddy's own images
+  caddy-wildcard:
+    image: loaner-caddy-cloudflare:2.11
+    build:
+      dockerfile_inline: |
+        FROM caddy:2.11-builder AS build
+        RUN xcaddy build --with github.com/caddy-dns/cloudflare@v0.2.4
+        FROM caddy:2.11-alpine
+        COPY --from=build /usr/bin/caddy /usr/bin/caddy
+    profiles: [https-wildcard]
+    environment:
+      CLOUDFLARE_API_TOKEN: ${CLOUDFLARE_API_TOKEN:-}
+    configs:
+      - source: caddy-wildcard
+        target: /etc/caddy/Caddyfile
+    <<: [*caddy, *logging]
 
 volumes:
   loaner-state:
   caddy-data:
   caddy-config:
+
+configs:
+  caddy-on-demand:
+    content: |
+      {
+        on_demand_tls {
+          ask http://loaner/api/ports/tls-ask
+        }
+      }
+      ${PUBLIC_HOST:-localhost} {
+        reverse_proxy loaner:80
+      }
+      https:// {
+        tls {
+          on_demand
+        }
+        reverse_proxy loaner:80
+      }
+  caddy-wildcard:
+    content: |
+      ${PUBLIC_HOST:-localhost} {
+        reverse_proxy loaner:80
+      }
+      *.${PORTS_DOMAIN:-${PUBLIC_HOST:-localhost}} {
+        tls {
+          dns cloudflare {env.CLOUDFLARE_API_TOKEN}
+        }
+        reverse_proxy loaner:80
+      }

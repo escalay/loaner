@@ -46,7 +46,8 @@ docker compose up -d
 
 Open http://localhost:4400/docs and try any operation with the `ADMIN_KEY` from `.env`; each example works as it
 is. With a domain pointing at the machine, set `PUBLIC_HOST=loaner.example.com` in `.env` and start it with
-`docker compose --profile https up -d` for automatic certificates.
+`docker compose --profile https up -d` for automatic certificates. Point `*.loaner.example.com` at it too, and a
+machine's server can be shared at its own `https://<slug>.loaner.example.com`.
 
 On Coolify or anything else that runs one container: the image is `ghcr.io/escalay/loaner`, it needs `--privileged`
 and a volume at `/state`, and listens on port 80. [apps/api/README.md](apps/api/README.md) has every setting.
