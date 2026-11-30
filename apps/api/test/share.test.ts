@@ -9,6 +9,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { createApp } from '../src/app.js'
 import { stopAllMachines } from '../src/features/machines/pool.js'
 import { SAMPLE_SERVER } from '../src/features/ports/index.js'
+import { portHosts, TLS_ASK } from '../src/features/ports/share.js'
 import { testDb } from '../src/kit/index.js'
 
 const ADMIN = 'admin-key-for-the-share-test-0123'
@@ -70,5 +71,87 @@ describe('a shared port', () => {
     expect([idle.status, await idle.text()]).toEqual([502, expect.stringContaining('Nothing listens on port 9000')])
     await api(`/api/v1/machines/${machine.id}`, { method: 'DELETE' })
     expect((await visit(shared.url)).status).toBe(404)
+  }, 120_000)
+})
+
+const SLUG = 'k3j9a0b1c2d3e4f5g6h7i8j9'
+
+describe('where shared ports live', () => {
+  it('reads a host template both ways', () => {
+    const flat = portHosts({ template: '{slug}-c2.example.com' })
+    expect(flat.hostOf(SLUG, 'api.example.com')).toBe(`${SLUG}-c2.example.com`)
+    expect(flat.slugOf(`${SLUG}-c2.example.com`)).toBe(SLUG)
+    expect(flat.slugOf(`${SLUG}-c2.example.com:443`)).toBe(SLUG)
+    expect(flat.slugOf(`${SLUG}.c2.example.com`)).toBeUndefined()
+    expect(flat.slugOf('steno-c2.example.com')).toBeUndefined()
+    expect(flat.slugOf(`x${SLUG}-c2.example.com`)).toBeUndefined()
+  })
+
+  it("puts shares under PORTS_DOMAIN, or under the API's own host", () => {
+    const domain = portHosts({ domain: 'ports.example.com' })
+    expect(domain.hostOf(SLUG, 'api.example.com')).toBe(`${SLUG}.ports.example.com`)
+    expect(domain.slugOf(`${SLUG}.ports.example.com`)).toBe(SLUG)
+    expect(domain.slugOf(`${SLUG}.api.example.com`)).toBeUndefined()
+    const own = portHosts({})
+    expect(own.hostOf(SLUG, 'localhost:4400')).toBe(`${SLUG}.localhost:4400`)
+    expect(own.slugOf(`${SLUG}.localhost:4400`)).toBe(SLUG)
+    expect(own.slugOf(`${SLUG}.api.example.com`, 'api.example.com')).toBe(SLUG)
+    expect(own.slugOf(`${SLUG}.evil.example`, 'api.example.com')).toBeUndefined()
+  })
+
+  it('refuses a template without exactly one {slug}', () => {
+    expect(() => portHosts({ template: 'ports.example.com' })).toThrow(/\{slug\} once/)
+  })
+})
+
+describe('a shared port on a host template', () => {
+  let flat: Awaited<ReturnType<typeof createApp>>
+  beforeAll(async () => {
+    flat = await createApp({
+      db: await testDb(),
+      env: {
+        ADMIN_KEY: ADMIN,
+        STATE_DIR: mkdtempSync(join(tmpdir(), 'share-flat-')),
+        MACHINE_MEMORY_MIB: '256',
+        PORTS_HOST: '{slug}-c2.example.com',
+        PUBLIC_HOST: 'loaner-c2.example.com',
+      },
+    })
+  })
+
+  it('gets a flat URL that answers, and a TLS check that passes only for it', async () => {
+    const call = (path: string, init: RequestInit = {}) =>
+      flat.request(path, { ...init, headers: { authorization: `Bearer ${ADMIN}`, ...init.headers } })
+    const machine = (await (await call('/api/v1/machines', { method: 'POST' })).json()) as { id: string }
+    const shared = (await (
+      await call(`/api/v1/machines/${machine.id}/ports/9000/share`, { method: 'POST' })
+    ).json()) as {
+      url: string
+    }
+    // https under the public host, though this call reached the API at http://localhost
+    expect(shared.url).toMatch(/^https:\/\/[a-z0-9]{24}-c2\.example\.com$/)
+    const host = new URL(shared.url).host
+    const idle = await flat.request(`${shared.url}/`, { headers: { host } })
+    expect([idle.status, await idle.text()]).toEqual([502, expect.stringContaining('Nothing listens on port 9000')])
+
+    // The check takes no key: the proxy in front makes it, about a name anyone could visit anyway
+    const ask = (domain: string) => flat.request(`http://loaner${TLS_ASK}?domain=${encodeURIComponent(domain)}`)
+    expect((await ask(host)).status).toBe(200)
+    expect((await ask(`${SLUG}-c2.example.com`)).status).toBe(404)
+    expect((await ask('steno-c2.example.com')).status).toBe(404)
+    expect((await ask('')).status).toBe(404)
+    await call(`/api/v1/machines/${machine.id}`, { method: 'DELETE' })
+  }, 120_000)
+})
+
+describe('the TLS check with no domain set', () => {
+  it('passes only names under PUBLIC_HOST, and none without it', async () => {
+    const ask = (domain: string) => app.request(`http://loaner${TLS_ASK}?domain=${encodeURIComponent(domain)}`)
+    const { body: machine } = await api('/api/v1/machines', { method: 'POST', body: {} })
+    const { body: shared } = await api(`/api/v1/machines/${machine.id}/ports/9000/share`, { method: 'POST' })
+    const slug = new URL(shared.url).hostname.split('.')[0]
+    // This app has no PUBLIC_HOST, so it vouches for nothing
+    expect((await ask(`${slug}.localhost`)).status).toBe(404)
+    await api(`/api/v1/machines/${machine.id}`, { method: 'DELETE' })
   }, 120_000)
 })
