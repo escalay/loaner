@@ -5,7 +5,7 @@ a git repository, a folder already on a machine, or an upload. Loaner builds it 
 and shares its port at a URL. Next.js, Astro, Vite, Hono, any Node app with a `start` script and plain static sites
 need no settings; anything else says what to run in a `loaner.json`.
 
-Decided on 2026-11-30. Previews are built; services, stable names and the CLI are next (Status, below).
+Decided on 2026-11-30. Deployments and their supervision are built; stable names and the CLI are next (Status, below).
 
 ## Status
 
@@ -15,8 +15,8 @@ Decided on 2026-11-30. Previews are built; services, stable names and the CLI ar
 | 2 | Warm machines per template (`WARM_TEMPLATES=node:3`) | merged, #54 |
 | 3 | The kit's CLI engine closes three gaps: following long calls, browser sign-in, raw REST in jobs | in progress, escalay/api-kit |
 | 4 | Deployments as previews: the routes, MCP tools, pipeline and logs | merged, #55, #56 |
-| 5 | Services: an app that keeps running, and deployments of kind `app` | next |
-| 6 | Stable names that survive a redeploy | after 5 |
+| 5 | Supervision: an app kept running, and deployments of kind `app` | this pull request |
+| 6 | Stable names that survive a redeploy | next |
 | 7 | The `loaner` CLI, the SDK methods and the examples | after 3 and 6 |
 
 Each step is its own pull request and leaves Loaner working.
@@ -39,9 +39,9 @@ With a deployment the same app is `deploy_app` and one `get_deployment` call.
 
 ## Decisions
 
-- **Two kinds.** `preview` stops after `ttlMinutes` idle (120 by default), like any machine; visits to its URL count
-  as use. `app` (step 5) keeps running: its start command restarts when it exits and after a Loaner restart, and its
-  machine stays while the deployment exists.
+- **Two kinds.** `preview` (the default) stops after `ttlMinutes` idle (120 by default), like any machine; visits to
+  its URL count as use. `app` keeps running until it is deleted: its machine never idles out. Both are supervised:
+  their app starts again when it exits and after a Loaner restart.
 - **Stable names** (step 6). A deployment named `focus` answers at `focus` in the shared-port host template
   (`focus-loaner.escalay.space` on the maintainers' server) and keeps that URL across redeploys. Until then each
   deploy gets a new random URL.
@@ -116,11 +116,12 @@ POST /api/v1/deployments
   "name": "focus",
   "git": { "url": "https://github.com/acme/web", "ref": "main", "path": "apps/web", "token": "…" },
   "env": { "SITE_TITLE": "Focus" },
-  "ttlMinutes": 120
+  "kind": "app"
 }
 ```
 
 - **name:** 3 to 40 lowercase letters, digits and dashes, starting and ending with a letter or digit.
+- **kind:** `preview` (the default, with `ttlMinutes`, 5 to 1,440, 120 by default) or `app`.
 - **Source:** exactly one of `git`, `machine` (`{ "id": "mch_…", "path": "~/app" }`, a running machine of the
   caller's) or `upload: true`.
 - **status:** `waiting` (for its upload), `building` (`step` says which), `ready` (`url`), or `failed` (`step` and
@@ -147,7 +148,9 @@ Both point at ordinary commands, so `read_output` and `GET /api/v1/commands/{id}
 - **A newer deploy of a name** supersedes one still building: the older stops at its next step and its machine
   stops.
 - **A failure** before **start** stops the new machine. One at **start** or **share** keeps its machine for its logs
-  until it idles out.
+  until it idles out. Either way the version that served before goes on serving, supervised.
+- **At a swap** the machine to retire is read from the stored deployment, so two deploys ending together can't leave
+  one running unseen.
 - **Delete** stops the serving machine, and a build in progress stops at its next step.
 
 ## Secrets
@@ -160,32 +163,25 @@ Both point at ordinary commands, so `read_output` and `GET /api/v1/commands/{id}
 - **Dot files** (`.env`, `.git`) are never served by the static server. An app with its own server decides for
   itself what it serves.
 
+## Supervision
+
+`superviseDeployments` (`supervisor.ts`) looks at every deployment each 5 s:
+
+- **Its app ended** (it exited, crashed, was killed, or a Loaner restart lost it): it starts again on the same
+  machine, as a new command that the deployment's `start` entry, and so `of=app` logs, then point at.
+- **A stale process can't block it.** Each start writes its process group to `~/.loaner/app.pid`, and the next start
+  stops that group first: on an engine that outlived a Loaner restart, the old process would still hold the port.
+- **Quick exits back off.** An app that ends within 30 s of starting waits 1, 2, 4, 8, then 16 s before the next try;
+  after five quick exits in a row the deployment is `failed` at `start` and isn't started again until it is
+  deployed again. One that ran longer starts again at once.
+- **The serving version stays supervised** while a new one builds, and after a new one failed.
+- **An `app` keeps its machine in use**, so the idle reaper never stops it; a `preview` gets no such help.
+- **Nothing starts it again** once it is deleted (the record goes before the machine stops), while its machine is
+  stopping, or while a new version is at its start or share step.
+
+Supervision is internal: public service routes and tools for any machine are a follow-up.
+
 ## Still to build
-
-### 5. Services
-
-A machine gains services: a name, a command, a folder, an environment and a port, kept running by a supervisor.
-Deployments of kind `app` run their start command as one; `preview` stays as it is. Services are internal at first:
-public service routes and tools are a follow-up.
-
-What the design has to hold:
-
-1. **Everything a relaunch needs is stored:** command, folder, environment and port. Commands keep no environment
-   today, and the plan lives only in memory during a deploy.
-2. **After a Loaner restart, look before relaunching.** With the bundled engine the old process died with it (today
-   such an app answers 502). On an outside engine (`DOCKER_ENGINES`) it may still hold the port, and a blind relaunch
-   would loop on "address in use": check the port, clear a stale process, then start.
-3. **The logs follow the live process.** Each relaunch is a new command, and the deployment's `start` entry moves to
-   it, so `of=app` never shows a dead one.
-4. **Relaunches are bounded:** a growing pause, and after repeated quick exits the deployment is `failed` with the
-   last lines. No relaunch after a stop by the user, a delete, a machine stopping, or a replaced version's retirement.
-5. **The idle reaper skips** a machine with a live service.
-6. **No machine leaks.** At a swap the machine to retire is read from the stored deployment, not from the one read
-   at deploy start, so two deploys ending together can't orphan one. A machine that failed at start or share keeps
-   its idle timeout and gets no service.
-
-Tests: a container-runtime deploy in the gate (the pipeline has none yet), and a relaunch after restart in
-`test/adopt.test.ts`.
 
 ### 6. Stable names
 
@@ -214,7 +210,7 @@ Tests: a container-runtime deploy in the gate (the pipeline has none yet), and a
 
 - `loaner deploy examples/deploy-hono --name hono-check` answers 200 at its URL.
 - A redeploy keeps the URL.
-- After a Loaner restart, the app answers again within a minute.
+- After a Loaner restart, the app answers again within a minute (checked: within 10 s on a local image).
 - `--preview` stops after its TTL.
 - A broken build leaves the previous version serving.
 - A fresh agent over Yardhand deploys the Focus app from the 2026-11-30 transcript with `deploy_app` and doesn't
@@ -227,4 +223,4 @@ Tests: a container-runtime deploy in the gate (the pipeline has none yet), and a
 - `yarn.lock` isn't read: such an app installs with `npm install`.
 - An upload is a gzip `.tar.gz` of up to 50 MB.
 - A machine source leaves out `node_modules` and must be a running machine of the caller's.
-- Until step 5, an app stops when the Loaner restarts or updates, and answers 502 until it is deployed again.
+- An app is down for the few seconds between its end and its next start, and for a Loaner restart.
