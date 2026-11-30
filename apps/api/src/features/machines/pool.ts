@@ -165,7 +165,8 @@ export const createPool = ({
   const diskUse = new Map<string, number>()
   const diskWarned = new Set<string>()
   const live = new Map<string, Guest>()
-  const stopping = new Set<string>()
+  /** Each machine being stopped now, so a second stop waits for the first instead of returning while it runs. */
+  const stopping = new Map<string, Promise<void>>()
   /** Each live machine's owner, so every event about it carries one. */
   const owners = new Map<string, string | null>()
   const emit = (type: string, id: string, data?: Record<string, unknown>) =>
@@ -577,19 +578,23 @@ export const createPool = ({
 
   /** Powers a machine off: a clean poweroff, then a hard stop if it doesn't go within a few seconds. */
   const stop = async (id: string, stopReason: StopReason, reason: string) => {
+    const inFlight = stopping.get(id)
+    if (inFlight) return inFlight
     const guest = live.get(id)
-    if (!guest || stopping.has(id)) return
-    stopping.add(id)
-    // Its commands end with this reason before the poweroff kills them, rather than as killed by a signal
-    await emit('machine.stopping', id, { stopReason, endReason: reason })
-    await Promise.race([
-      guest.exec('poweroff', [], { user: 'root' }).catch(() => undefined),
-      new Promise((resolve) => setTimeout(resolve, POWEROFF_GRACE_MS)),
-    ])
-    await Promise.race([guest.exited, new Promise((resolve) => setTimeout(resolve, POWEROFF_GRACE_MS))])
-    guest.stop()
-    await ended(id, 'stopped', stopReason, reason)
-    stopping.delete(id)
+    if (!guest) return
+    const done = (async () => {
+      // Its commands end with this reason before the poweroff kills them, rather than as killed by a signal
+      await emit('machine.stopping', id, { stopReason, endReason: reason })
+      await Promise.race([
+        guest.exec('poweroff', [], { user: 'root' }).catch(() => undefined),
+        new Promise((resolve) => setTimeout(resolve, POWEROFF_GRACE_MS)),
+      ])
+      await Promise.race([guest.exited, new Promise((resolve) => setTimeout(resolve, POWEROFF_GRACE_MS))])
+      guest.stop()
+      await ended(id, 'stopped', stopReason, reason)
+    })().finally(() => stopping.delete(id))
+    stopping.set(id, done)
+    return done
   }
 
   /**
