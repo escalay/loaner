@@ -38,6 +38,8 @@ jobs:
       # The API's types, lint and format, exactly as `pnpm check` runs them locally (`pnpm format` fixes formatting),
       # then the packages' and the desktop demo's types
       - run: pnpm -C apps/api check
+      # The demo's chat comes from vendor/agentak, which is built before anything can type-check against it
+      - run: pnpm -C vendor/agentak build
       - run: pnpm typecheck
 
   test:
