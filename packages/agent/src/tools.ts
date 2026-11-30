@@ -1,4 +1,4 @@
-import { statsLine, type Machine } from '@unkernel-agent/machine'
+import { statsLine, type Machine } from '@loaner/machine'
 import { z } from 'zod'
 
 /** A tool defined once; adapters hand it to the chat, WebMCP or an MCP server. */

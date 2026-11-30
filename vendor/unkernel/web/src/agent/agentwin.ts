@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: MIT
-// The Agent window (unkernel-agent): a chat docked on the left that drives the
+// The Agent window (loaner): a chat docked on the left that drives the
 // machine through its own visible "agent" terminal tab. It reaches the page only
 // through window.KW, wm.ts and termtabs.ts; no upstream file is changed for it
 // beyond its launcher entry (apps/agents/agent.ts) and package.json.
-import { machineTools, publishWebMcp } from "@unkernel-agent/agent";
-import { AgentWindow } from "@unkernel-agent/agent-ui";
-import { desktopMachine, type DesktopHost, type Machine } from "@unkernel-agent/machine";
+import { machineTools, publishWebMcp } from "@loaner/agent";
+import { AgentWindow } from "@loaner/agent-ui";
+import { desktopMachine, type DesktopHost, type Machine } from "@loaner/machine";
 import { createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import type { AppIcon, AppMeta } from "../apps/types.ts";

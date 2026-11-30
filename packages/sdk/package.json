@@ -1,5 +1,5 @@
 {
-  "name": "@unkernel-agent/machines-sdk",
+  "name": "@loaner/sdk",
   "private": true,
   "type": "module",
   "exports": {

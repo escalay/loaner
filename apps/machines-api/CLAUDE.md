@@ -1,3 +1,0 @@
-# Machines API
-
-@AGENTS.md

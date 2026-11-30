@@ -1,5 +1,5 @@
-import { machineTools, systemPrompt, toPiTools } from '@unkernel-agent/agent'
-import type { Machine } from '@unkernel-agent/machine'
+import { machineTools, systemPrompt, toPiTools } from '@loaner/agent'
+import type { Machine } from '@loaner/machine'
 import { browserStorage, createPiSession, streamFor } from 'agentak/pi'
 import { ChatPanel } from 'agentak/react'
 import { useEffect, useMemo } from 'react'

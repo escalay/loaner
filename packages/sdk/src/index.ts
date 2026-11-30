@@ -1,8 +1,8 @@
 /**
- * A client for the Machines API: disposable Linux machines, from code.
+ * A client for the Loaner: disposable Linux machines, from code.
  *
  * @example
- * const machines = machinesClient({ url: 'https://machines.example.com', key: process.env.MACHINES_KEY })
+ * const machines = loanerClient({ url: 'https://machines.example.com', key: process.env.MACHINES_KEY })
  * const machine = await machines.create({ template: 'py' })
  * const { exitCode, output } = await machine.run('python3 -c "print(6 * 7)"')
  * await machine.files.write('~/app/main.py', 'print("hi")')
@@ -11,7 +11,7 @@
  */
 import { httpOf, type ClientOptions, type Http } from './http.js'
 
-export { MachinesError, type ClientOptions } from './http.js'
+export { LoanerError, type ClientOptions } from './http.js'
 
 export interface NetworkPolicy {
   mode: 'open' | 'allowlist' | 'off'
@@ -264,7 +264,7 @@ export interface TemplateCard {
   error: string | null
 }
 
-export const machinesClient = (options: ClientOptions) => {
+export const loanerClient = (options: ClientOptions) => {
   const http = httpOf(options)
   return {
     /** A new machine, running and ready for commands. */
@@ -303,4 +303,4 @@ export const machinesClient = (options: ClientOptions) => {
   }
 }
 
-export type MachinesClient = ReturnType<typeof machinesClient>
+export type MachinesClient = ReturnType<typeof loanerClient>

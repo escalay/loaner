@@ -1,4 +1,4 @@
-import { statsLine, type Machine } from '@unkernel-agent/machine'
+import { statsLine, type Machine } from '@loaner/machine'
 import { useEffect, useState } from 'react'
 
 const POLL_MS = 2_000

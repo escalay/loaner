@@ -1,5 +1,5 @@
 {
-  "name": "unkernel-agent",
+  "name": "loaner",
   "private": true,
   "type": "module",
   "scripts": {

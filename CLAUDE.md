@@ -1,3 +1,3 @@
-# unkernel-agent
+# loaner
 
 @AGENTS.md

@@ -1,11 +1,11 @@
 {
-  "name": "@unkernel-agent/agent",
+  "name": "@loaner/agent",
   "private": true,
   "type": "module",
   "exports": { ".": "./src/index.ts" },
   "scripts": { "typecheck": "tsc -p ." },
   "dependencies": {
-    "@unkernel-agent/machine": "workspace:*",
+    "@loaner/machine": "workspace:*",
     "zod": "^4.1.12"
   }
 }

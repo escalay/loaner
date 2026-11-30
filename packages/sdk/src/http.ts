@@ -1,4 +1,4 @@
-/** The SDK's one way to call the API: JSON in, JSON out, a problem answer thrown as a `MachinesError`. */
+/** The SDK's one way to call the API: JSON in, JSON out, a problem answer thrown as a `LoanerError`. */
 
 export interface ClientOptions {
   /** The API's address, e.g. `http://localhost:4400` or `https://machines.example.com`. */
@@ -10,14 +10,14 @@ export interface ClientOptions {
 }
 
 /** An answer the API refused: its status, its problem `code`, and the `detail` that says what to change. */
-export class MachinesError extends Error {
+export class LoanerError extends Error {
   constructor(
     readonly status: number,
     readonly code: string,
     readonly detail: string,
   ) {
     super(`${status} ${code}: ${detail}`)
-    this.name = 'MachinesError'
+    this.name = 'LoanerError'
   }
 }
 
@@ -44,7 +44,7 @@ export const httpOf = ({ url, key, fetch: send = (request) => fetch(request) }: 
     const text = await response.text()
     const json = text ? (JSON.parse(text) as Record<string, unknown>) : {}
     if (!response.ok)
-      throw new MachinesError(response.status, String(json.code ?? 'error'), String(json.detail ?? json.title ?? text))
+      throw new LoanerError(response.status, String(json.code ?? 'error'), String(json.detail ?? json.title ?? text))
     return json as T
   }
 }

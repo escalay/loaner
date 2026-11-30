@@ -1,11 +1,11 @@
-# @unkernel-agent/machines-sdk
+# @loaner/sdk
 
-A TypeScript client for the Machines API: disposable Linux machines from code.
+A TypeScript client for the Loaner: disposable Linux machines from code.
 
 ```ts
-import { machinesClient } from '@unkernel-agent/machines-sdk'
+import { loanerClient } from '@loaner/sdk'
 
-const machines = machinesClient({ url: 'https://machines.example.com', key: process.env.MACHINES_KEY })
+const machines = loanerClient({ url: 'https://machines.example.com', key: process.env.MACHINES_KEY })
 
 await machines.templates.create({ name: 'py', image: 'python:3.13-slim' })   // once: waits until it is built
 const machine = await machines.create({ template: 'py', network: { mode: 'allowlist', allow: ['pypi.org'] } })
@@ -22,5 +22,5 @@ await machine.delete()
 
 - `run` follows a command however long it takes (the API's 202s and waits are handled), and returns every byte it
   printed with its `exitCode`. `start` answers at once for servers and watchers (`wait`, `kill`, `send`).
-- A refused call throws `MachinesError` with the API's `status`, `code` and `detail` (which says what to change).
-- `fetch` in the options takes any fetch: tests pass an app's own (`apps/machines-api/test/sdk.test.ts`).
+- A refused call throws `LoanerError` with the API's `status`, `code` and `detail` (which says what to change).
+- `fetch` in the options takes any fetch: tests pass an app's own (`apps/api/test/sdk.test.ts`).

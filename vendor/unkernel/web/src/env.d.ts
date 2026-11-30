@@ -32,6 +32,6 @@ declare module "virtual:unkernel-kernel" {
 }
 
 interface ImportMetaEnv {
-	/** unkernel-agent: the OpenRouter key the Agent window's chat starts with (web/.env.local). */
+	/** loaner: the OpenRouter key the Agent window's chat starts with (web/.env.local). */
 	readonly VITE_OPENROUTER_KEY?: string;
 }

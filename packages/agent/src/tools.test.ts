@@ -1,4 +1,4 @@
-import type { Machine } from '@unkernel-agent/machine'
+import type { Machine } from '@loaner/machine'
 import { describe, expect, it } from 'vitest'
 import { toPiTools } from './pi.js'
 import { machineTools } from './tools.js'

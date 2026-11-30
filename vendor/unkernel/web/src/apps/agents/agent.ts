@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// Agent (unkernel-agent): an AI agent that uses this machine, in a chat docked
+// Agent (loaner): an AI agent that uses this machine, in a chat docked
 // on the left. It types its commands into a terminal tab named "agent" that you
 // can watch. The window itself is agent/agentwin.ts.
 import { AGENT, AGENT_COLORS, AGENT_ICON, AGENT_WIN, autoOpenAgent, openAgent } from "../../agent/agentwin.ts";

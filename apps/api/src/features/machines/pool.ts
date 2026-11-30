@@ -1,0 +1,700 @@
+/**
+ * The live machines: each a guest its driver booted. The pool boots and restores them, keeps them
+ * within the box's limits, stops the ones left idle, and says why each one ended. Its rows in the database outlive
+ * the process; its guests don't, so a restart marks every machine it finds still "live" as lost.
+ */
+import { existsSync, mkdirSync } from 'node:fs'
+import { join } from 'node:path'
+import { statsReader, type MachineStats } from '@loaner/machine'
+import { newId, ProblemError } from '../../kit/index.js'
+import { createLog, storedLog, type Log } from '../../kit/streams/index.js'
+import { nodeLogFile, nodeLogFileReader } from '../../kit/streams/node-file.js'
+import type { Events } from '../../kit/events/index.js'
+import type { Network } from '../network/network.js'
+import { DEFAULT_NETWORK, type NetworkPolicy } from '../../drivers/policy.js'
+import type { Capabilities, Driver, Guest, Runtime, TemplateSource } from '../../drivers/index.js'
+import type { MachinesRepo } from './repo.js'
+import { CGROUP_SH, contained, parseCgroup, type CgroupSample } from './contained.js'
+import { labelsOf, type Labels, type MachineRow, type StopReason } from './schema.js'
+
+export interface PoolLimits {
+  /** Machines running at once (default 8). */
+  maxMachines: number
+  /** Guest memory a machine gets unless it asks (default 1024 MiB), and the most it may ask for. */
+  defaultMemoryMiB: number
+  maxMemoryMiB: number
+  /** Minutes a machine may sit idle before it is stopped, unless it asks (default 120). */
+  defaultTtlMinutes: number
+  /** What a machine may write to its disk unless it asks (default 10240 MiB), and the most it may ask for. */
+  defaultDiskMiB: number
+  maxDiskMiB: number
+}
+
+export const DEFAULT_LIMITS: PoolLimits = {
+  maxMachines: 8,
+  defaultMemoryMiB: 1024,
+  maxMemoryMiB: 4096,
+  defaultTtlMinutes: 120,
+  defaultDiskMiB: 10240,
+  maxDiskMiB: 102400,
+}
+
+export interface MachineSpec {
+  name?: string
+  /** Who it is for (`ownerOf(caller)`); null while auth is open. */
+  owner?: string | null
+  labels?: Labels
+  distro?: string
+  memoryMiB?: number
+  cpus?: number
+  ttlMinutes?: number
+  /** Resume this saved machine instead of booting: its distro, memory and CPUs come with it. */
+  snapshot?: {
+    id: string | null
+    bytes: Uint8Array
+    distro: string
+    memoryMiB: number
+    cpus: number
+    /** Whether it had a network device; its copies must match. */
+    networked: boolean
+    /** What ran it: only a driver of that runtime can resume it. */
+    runtime: Runtime
+  }
+  /** What it may reach (default open: the internet, not the box's LAN). */
+  network?: NetworkPolicy
+  /** The machine this one is a copy of. */
+  forkedFrom?: string
+  /** What runs it (default: the first driver's). */
+  runtime?: Runtime
+  /** The most it may write to its disk (default the server's). */
+  diskMiB?: number
+  /** Start from this template (built already): its name, what it is made from, and the distro it runs. */
+  template?: { name: string; source: TemplateSource; distro: string }
+}
+
+/** The most copies one fork makes: each decodes the whole RAM image. */
+export const MAX_FORKS = 10
+
+export interface ForkSpec {
+  count: number
+  owner?: string | null
+  /** Copies are `<name>-1` … `<name>-<count>`. */
+  name?: string
+  /** Over the source's labels. */
+  labels?: Labels
+  ttlMinutes?: number
+}
+
+export type ForkSlot = { index: number; machine: MachineRow } | { index: number; problem: ProblemError }
+
+export const busySave = (error: Error) =>
+  new ProblemError('conflict', {
+    detail: `The machine could not be saved right now (${error.message}). Usually a command is busy moving data: wait for it or stop it (list_commands with state=running), then try again.`,
+  })
+
+const POWEROFF_GRACE_MS = 5_000
+const MIB = 1024 * 1024
+/** How often disk use is checked, and the share of its limit at which a machine is warned. */
+const DISK_EVERY_MS = 60_000
+const DISK_WARN_AT = 0.9
+const REAP_EVERY_MS = 15_000
+const PRUNE_EVERY_REAPS = 240
+
+/**
+ * When an idle machine stops, and when it is warned first (`machine.expiring`): five minutes before, or a quarter of
+ * its time for a short one.
+ */
+export const expiryOf = (row: Pick<MachineRow, 'lastActiveAt' | 'ttlMinutes'>) => {
+  const ttlMs = row.ttlMinutes * 60_000
+  const expiresAt = Date.parse(row.lastActiveAt) + ttlMs
+  return { expiresAt, warnAt: expiresAt - Math.min(5 * 60_000, ttlMs / 4) }
+}
+
+/** The 409 for a name a live machine has: it names that machine, and how to get it instead. */
+export const nameTaken = (name: string, existing: string) =>
+  new ProblemError('conflict', {
+    detail: `Machine ${existing} is already called "${name}", and a name is one running machine's at a time. Use that machine (GET /api/v1/machines/${existing}), pick another name, or send ifExists: "return" to get it back instead of an error.`,
+    extensions: { existing },
+  })
+
+/** Every pool made in this process, so a test run (or a shutdown) can stop them all. */
+const pools = new Set<{
+  stopAll(reason: string, options?: { keepAdoptable?: boolean }): Promise<void>
+  checkDisks(): Promise<void>
+}>()
+/** Checks every pool's disks now, instead of on its next minute (tests). */
+export const checkAllDisks = async () => {
+  await Promise.all([...pools].map((pool) => pool.checkDisks()))
+}
+
+export const stopAllMachines = async (
+  reason = 'the server is shutting down',
+  options?: { keepAdoptable?: boolean },
+) => {
+  await Promise.all([...pools].map((pool) => pool.stopAll(reason, options)))
+}
+
+/**
+ * Events it adds to the feed: `machine.created`, `machine.running`, `machine.stopping` (before a poweroff, so its
+ * commands can end with the reason) and `machine.stopped` (`stopReason`, `endReason`), however it ended.
+ */
+export const createPool = ({
+  drivers,
+  repo,
+  events,
+  network,
+  limits = DEFAULT_LIMITS,
+  logsDir,
+}: {
+  /** What runs machines, one per runtime; the first is where a new machine goes. */
+  drivers: readonly Driver[]
+  repo: MachinesRepo
+  events: Events
+  network: Network
+  limits?: PoolLimits
+  logsDir?: string
+}) => {
+  if (logsDir) mkdirSync(logsDir, { recursive: true })
+  const consolePath = (id: string) => (logsDir ? join(logsDir, `${id}.console.log`) : null)
+  /** Each live machine's console, as a log read by offset (kept in a file when there is a folder for it). */
+  const consoles = new Map<string, { log: Log; close: () => void }>()
+  const readers = new Map<string, () => Promise<MachineStats>>()
+  const cgroups = new Map<string, CgroupSample>()
+  const diskUse = new Map<string, number>()
+  const diskWarned = new Set<string>()
+  const live = new Map<string, Guest>()
+  const stopping = new Set<string>()
+  /** Each live machine's owner, so every event about it carries one. */
+  const owners = new Map<string, string | null>()
+  const emit = (type: string, id: string, data?: Record<string, unknown>) =>
+    events.emit(type, { subject: id, owner: owners.get(id) ?? null, ...(data ? { data } : {}) })
+  /** Machines already warned that they are about to stop idle; a use clears it. */
+  const warned = new Set<string>()
+  let reaps = 0
+  /** Slots promised to boots in flight, so machines booting at once can't pass the limit together. */
+  let reserved = 0
+  const now = () => new Date().toISOString()
+
+  /** Records how a machine ended, and says so on the feed. */
+  const ended = async (id: string, status: 'stopped' | 'lost', stopReason: StopReason, reason: string) => {
+    live.delete(id)
+    readers.delete(id)
+    cgroups.delete(id)
+    diskUse.delete(id)
+    diskWarned.delete(id)
+    warned.delete(id)
+    const consoleLog = consoles.get(id)
+    if (consoleLog) {
+      consoles.delete(id)
+      consoleLog.log.end()
+      consoleLog.close()
+    }
+    await repo.update(id, { status, endedAt: now(), stopReason, endReason: reason })
+    await emit('machine.stopped', id, { status, stopReason, endReason: reason })
+    owners.delete(id)
+    network.forget(id)
+  }
+
+  /** Free slots: the limit less what runs and what is booting. */
+  const free = () => Math.max(0, limits.maxMachines - live.size - reserved)
+
+  const byRuntime = new Map(drivers.map((driver) => [driver.capabilities.runtime, driver]))
+  // Each driver gets ready now, so the first machine doesn't wait for images to build
+  for (const driver of drivers)
+    void driver.prepare?.().catch((error: Error) => console.error(`${driver.name} is not ready: ${error.message}`))
+  const defaultRuntime = drivers[0]!.capabilities.runtime
+  const templateRuntime = () => drivers.find((driver) => driver.capabilities.templates)?.capabilities.runtime
+  const driverOf = (runtime: Runtime) => {
+    const driver = byRuntime.get(runtime)
+    if (!driver)
+      throw new ProblemError('bad_request', {
+        detail: `This server runs no ${runtime} machines; it runs ${[...byRuntime.keys()].join(', ')}.`,
+      })
+    return driver
+  }
+  /** Refuses what a machine's runtime can't do, before any slot is held. */
+  const capable = (row: MachineRow, use: 'fork' | 'snapshot') => {
+    const { capabilities } = driverOf(row.runtime)
+    if ((use === 'fork' ? capabilities.fork : capabilities.snapshots) === 'none')
+      throw new ProblemError('conflict', {
+        detail: `A ${row.runtime} machine can’t ${use === 'fork' ? 'be forked' : 'be saved as a snapshot'} (its capabilities say so): install what you need on a new machine instead.`,
+      })
+    return driverOf(row.runtime)
+  }
+  /** A running machine as bytes to boot copies from; it keeps running. */
+  const save = async (id: string, use: 'fork' | 'snapshot') => {
+    const guest = await guestOf(id)
+    const driver = capable((await repo.get(id))!, use)
+    try {
+      return await driver.save!(guest)
+    } catch (error) {
+      throw busySave(error as Error)
+    }
+  }
+
+  /**
+   * Holds `count` slots for boots about to start, or refuses them all: the caller releases each one as its boot ends
+   * (`release`), whether it worked or not.
+   */
+  const reserve = (count: number) => {
+    const open = free()
+    if (count > open)
+      throw new ProblemError('too_many_requests', {
+        detail: `${count === 1 ? 'No machine slot is free' : `Only ${open} of the ${count} machines asked for fit`}: this server runs ${limits.maxMachines} at once, and ${live.size} ${live.size === 1 ? 'is' : 'are'} running${reserved ? ` and ${reserved} booting` : ''}. Delete one you are done with (DELETE /api/v1/machines/{id}; GET /api/v1/machines?status=running lists them), or wait for an idle one to stop.`,
+        headers: { 'retry-after': '60' },
+      })
+    reserved += count
+    let left = count
+    return () => {
+      if (left > 0) {
+        left--
+        reserved--
+      }
+    }
+  }
+
+  /** Boots one machine; `release` frees the slot reserved for it (create reserves its own when not given one). */
+  const create = async (spec: MachineSpec, release = reserve(1)): Promise<MachineRow> => {
+    try {
+      return await boot(spec)
+    } finally {
+      release()
+    }
+  }
+
+  const boot = async (spec: MachineSpec): Promise<MachineRow> => {
+    if (spec.snapshot && spec.runtime && spec.runtime !== spec.snapshot.runtime)
+      throw new ProblemError('bad_request', {
+        detail: `This snapshot was saved on ${spec.snapshot.runtime}, so its copies run there: leave runtime out or set it to ${spec.snapshot.runtime}.`,
+      })
+    const driver = driverOf(
+      spec.snapshot?.runtime ??
+        spec.runtime ??
+        (spec.template ? (templateRuntime() ?? defaultRuntime) : defaultRuntime),
+    )
+    if (spec.template && !driver.capabilities.templates)
+      throw new ProblemError('conflict', {
+        detail: `A ${driver.capabilities.runtime} machine can’t start from a template: leave runtime out, or make it container.`,
+      })
+    const distro = spec.snapshot?.distro ?? spec.template?.distro ?? spec.distro ?? 'debian'
+    if (!spec.template && !driver.distros.includes(distro))
+      throw new ProblemError('bad_request', {
+        detail: `No distro "${distro}". Pick one of: ${driver.distros.join(', ')}.`,
+      })
+    const memoryMiB = spec.snapshot?.memoryMiB ?? spec.memoryMiB ?? limits.defaultMemoryMiB
+    const diskMiB = spec.diskMiB ?? limits.defaultDiskMiB
+    if (diskMiB > limits.maxDiskMiB)
+      throw new ProblemError('bad_request', {
+        detail: `diskMiB ${diskMiB} is more than this server gives a machine (${limits.maxDiskMiB}).`,
+      })
+    if (memoryMiB > limits.maxMemoryMiB)
+      throw new ProblemError('bad_request', {
+        detail: `memoryMiB ${memoryMiB} is more than this server gives a machine (${limits.maxMemoryMiB}).`,
+      })
+    if (spec.name) {
+      const existing = await repo.liveNamed(spec.name)
+      if (existing) throw nameTaken(spec.name, existing.id)
+    }
+    const policy = spec.network ?? DEFAULT_NETWORK
+    // A copy has the network device its snapshot had (unkernel can't add or drop one): it must match
+    if (spec.snapshot && spec.snapshot.networked !== (policy.mode !== 'off'))
+      throw new ProblemError('bad_request', {
+        detail: spec.snapshot.networked
+          ? 'This snapshot was saved with a network, so its copies need one: use network mode open or allowlist (allowlist with no rules reaches nothing).'
+          : 'This snapshot was saved with network mode off, so its copies have no network device: leave network as off.',
+      })
+    const at = now()
+    const row: MachineRow = {
+      id: newId('mch'),
+      name: spec.name ?? null,
+      labels: JSON.stringify(spec.labels ?? {}),
+      status: 'booting',
+      distro,
+      memoryMiB,
+      cpus: spec.snapshot?.cpus ?? spec.cpus ?? 1,
+      fromSnapshot: spec.snapshot?.id ?? null,
+      forkedFrom: spec.forkedFrom ?? null,
+      owner: spec.owner ?? null,
+      network: JSON.stringify(policy),
+      runtime: driver.capabilities.runtime,
+      handle: null,
+      diskMiB,
+      template: spec.template?.name ?? null,
+      ttlMinutes: spec.ttlMinutes ?? limits.defaultTtlMinutes,
+      createdAt: at,
+      lastActiveAt: at,
+      endedAt: null,
+      stopReason: null,
+      endReason: null,
+    }
+    // Two made at once with one name: the database's unique index refuses the second
+    await repo.insert(row).catch(async (error: Error) => {
+      const existing = spec.name ? await repo.liveNamed(spec.name) : undefined
+      if (existing) throw nameTaken(spec.name!, existing.id)
+      throw error
+    })
+    owners.set(row.id, row.owner)
+    await emit('machine.created', row.id, { name: row.name, fromSnapshot: row.fromSnapshot })
+    let guest: Guest
+    try {
+      guest = await driver.boot({
+        distro,
+        memoryMiB,
+        cpus: row.cpus,
+        snapshot: spec.snapshot?.bytes,
+        network: policy,
+        onDenied: network.attach(row.id, policy, row.owner),
+        ...(spec.template ? { template: spec.template.source } : {}),
+      })
+      // The guest answers exec only once its user space runs: wait for that before calling it running
+      await ready(guest)
+    } catch (error) {
+      await ended(row.id, 'lost', 'boot_failed', `it did not boot: ${(error as Error).message}`)
+      throw new ProblemError('unavailable', {
+        detail: `The machine did not boot: ${(error as Error).message}. Try again.`,
+        headers: { 'retry-after': '5' },
+      })
+    }
+    track(row.id, guest)
+    await repo.update(row.id, { status: 'running', handle: guest.handle ?? null })
+    await emit('machine.running', row.id)
+    return { ...row, status: 'running', handle: guest.handle ?? null }
+  }
+
+  /** A running guest becomes the machine's: its console is kept, and an end it didn't ask for is told. */
+  const track = (id: string, guest: Guest) => {
+    live.set(id, guest)
+    const path = consolePath(id)
+    const file = path ? nodeLogFile(path) : undefined
+    const consoleLog = createLog({ ringBytes: 256 * 1024, file, fileCapBytes: 10 * 1024 * 1024 })
+    consoles.set(id, { log: consoleLog, close: () => file?.close() })
+    guest.onOutput((bytes) => {
+      if (!consoleLog.ended) consoleLog.append(bytes)
+    })
+    void guest.exited.then(({ kind, reason }) => {
+      if (live.get(id) !== guest || stopping.has(id)) return
+      void ended(id, 'lost', 'crashed', `the machine ended on its own (${kind}${reason ? `: ${reason}` : ''})`)
+    })
+  }
+
+  /**
+   * Copies a running machine `count` times: one RAM image, then every copy boots from it at once. Slots are held for
+   * all of them first (or none: a 429 says how many fit); after that each copy works or fails on its own.
+   */
+  const fork = async (id: string, spec: ForkSpec): Promise<{ source: MachineRow; forks: ForkSlot[] }> => {
+    await guestOf(id)
+    const source = (await repo.get(id))!
+    capable(source, 'fork')
+    const release = reserve(spec.count)
+    let bytes: Uint8Array
+    try {
+      bytes = await save(id, 'fork')
+    } catch (error) {
+      for (let slot = 0; slot < spec.count; slot++) release()
+      throw error
+    }
+    const labels = { ...labelsOf(source), ...spec.labels }
+    const policy = JSON.parse(source.network) as NetworkPolicy
+    const forks = await Promise.all(
+      Array.from({ length: spec.count }, async (_, index): Promise<ForkSlot> => {
+        try {
+          const machine = await create(
+            {
+              ...(spec.name ? { name: `${spec.name}-${index + 1}` } : {}),
+              labels,
+              ttlMinutes: spec.ttlMinutes ?? source.ttlMinutes,
+              snapshot: {
+                id: null,
+                bytes,
+                distro: source.distro,
+                memoryMiB: source.memoryMiB,
+                cpus: source.cpus,
+                networked: policy.mode !== 'off',
+                runtime: source.runtime,
+              },
+              diskMiB: source.diskMiB,
+              network: policy,
+              forkedFrom: id,
+              owner: spec.owner ?? null,
+            },
+            release,
+          )
+          return { index, machine }
+        } catch (error) {
+          return {
+            index,
+            problem: error instanceof ProblemError ? error : new ProblemError('internal', { detail: String(error) }),
+          }
+        }
+      }),
+    )
+    // Every copy has booted from the bytes: its driver can let them go (docker: the committed image's tag)
+    await driverOf(source.runtime)
+      .discard?.(bytes)
+      .catch(() => undefined)
+    await emit('machine.forked', id, {
+      forks: forks.flatMap((slot) => ('machine' in slot ? [slot.machine.id] : [])),
+      failed: forks.filter((slot) => 'problem' in slot).length,
+    })
+    return { source, forks }
+  }
+
+  /** The running guest of a machine, or a problem that says why there isn't one. Counts as activity. */
+  const guestOf = async (id: string): Promise<Guest> => {
+    const guest = live.get(id)
+    if (guest) {
+      void touch(id)
+      return guest
+    }
+    const row = await repo.get(id)
+    if (!row)
+      throw new ProblemError('not_found', {
+        detail: `No machine ${id}. GET /api/v1/machines lists them; POST /api/v1/machines makes one.`,
+      })
+    throw new ProblemError('gone', {
+      detail: `Machine ${id} is ${row.status}${row.endReason ? `: ${row.endReason}` : ''}. Its files are gone with it; make a new one (POST /api/v1/machines).`,
+    })
+  }
+
+  const touch = (id: string) => {
+    warned.delete(id)
+    return repo.update(id, { lastActiveAt: now() })
+  }
+
+  /** Powers a machine off: a clean poweroff, then a hard stop if it doesn't go within a few seconds. */
+  const stop = async (id: string, stopReason: StopReason, reason: string) => {
+    const guest = live.get(id)
+    if (!guest || stopping.has(id)) return
+    stopping.add(id)
+    // Its commands end with this reason before the poweroff kills them, rather than as killed by a signal
+    await emit('machine.stopping', id, { stopReason, endReason: reason })
+    await Promise.race([
+      guest.exec('poweroff', [], { user: 'root' }).catch(() => undefined),
+      new Promise((resolve) => setTimeout(resolve, POWEROFF_GRACE_MS)),
+    ])
+    await Promise.race([guest.exited, new Promise((resolve) => setTimeout(resolve, POWEROFF_GRACE_MS))])
+    guest.stop()
+    await ended(id, 'stopped', stopReason, reason)
+    stopping.delete(id)
+  }
+
+  /**
+   * Machines idle past their time stop, so a forgotten one doesn't hold the box; one about to is warned on the feed
+   * first. Old events are pruned now and then.
+   */
+  const reap = async () => {
+    for (const id of live.keys()) {
+      const row = await repo.get(id)
+      if (!row) continue
+      const { expiresAt, warnAt } = expiryOf(row)
+      if (Date.now() > expiresAt) await stop(id, 'idle', `idle for ${row.ttlMinutes} minutes`)
+      else if (Date.now() > warnAt && !warned.has(id)) {
+        warned.add(id)
+        await emit('machine.expiring', id, {
+          expiresAt: new Date(expiresAt).toISOString(),
+          ttlMinutes: row.ttlMinutes,
+          keepAlive: `PATCH /api/v1/machines/${id} {"ttlMinutes": …}, or any call on it`,
+        })
+      }
+    }
+    if (++reaps % PRUNE_EVERY_REAPS === 0) await events.prune()
+  }
+  const reaper = setInterval(() => void reap(), REAP_EVERY_MS)
+  reaper.unref()
+
+  /**
+   * Holds each machine to its `diskMiB` where its driver can tell what it wrote: near the limit it is warned on the
+   * feed (`machine.disk_low`), past it it is stopped (`disk_full`), so one machine can't fill its engine's disk.
+   */
+  const checkDisks = async () => {
+    for (const driver of drivers) {
+      if (!driver.usage) continue
+      const used = await driver.usage().catch(() => undefined)
+      if (!used) continue
+      for (const [id, guest] of live) {
+        const bytes = guest.handle === undefined ? undefined : used[guest.handle]
+        if (bytes === undefined) continue
+        diskUse.set(id, bytes)
+        const row = await repo.get(id)
+        if (!row) continue
+        const limit = row.diskMiB * MIB
+        if (bytes > limit)
+          await stop(
+            id,
+            'disk_full',
+            `it wrote ${Math.round(bytes / MIB)} MiB to its disk, past its ${row.diskMiB} MiB`,
+          )
+        else if (bytes > limit * DISK_WARN_AT && !diskWarned.has(id)) {
+          diskWarned.add(id)
+          await emit('machine.disk_low', id, {
+            usedBytes: bytes,
+            limitBytes: limit,
+            fix: `delete what it no longer needs (it stops at ${row.diskMiB} MiB), or move the work to a machine made with a larger diskMiB`,
+          })
+        }
+      }
+    }
+  }
+  const diskChecker = setInterval(() => void checkDisks(), DISK_EVERY_MS)
+  diskChecker.unref()
+
+  /** What a crash or restart left marked live: its guests died with the old process. */
+  /**
+   * After a restart: each machine still marked live is adopted again where its driver can (a container outlives the
+   * API), or marked lost. Then each driver ends what nobody adopted. Its commands that were running are lost either
+   * way: their output went with the old process.
+   */
+  const recover = async () => {
+    const adopted = new Map<Driver, string[]>(drivers.map((driver) => [driver, []]))
+    for (const row of await repo.live()) {
+      owners.set(row.id, row.owner)
+      const driver = byRuntime.get(row.runtime)
+      const policy = JSON.parse(row.network) as NetworkPolicy
+      const guest =
+        driver?.adopt && row.handle && row.status === 'running'
+          ? await driver
+              .adopt(row.handle, { network: policy, onDenied: network.attach(row.id, policy, row.owner) })
+              .catch(() => undefined)
+          : undefined
+      if (!guest) {
+        await ended(row.id, 'lost', 'server_restart', 'the server restarted')
+        continue
+      }
+      track(row.id, guest)
+      adopted.get(driver!)!.push(row.handle!)
+      await repo.update(row.id, { lastActiveAt: now() })
+      await emit('machine.adopted', row.id, { runtime: row.runtime })
+    }
+    for (const driver of drivers)
+      void driver
+        .sweep?.(adopted.get(driver)!)
+        .catch((error: Error) =>
+          console.error(`${driver.name} could not clear what an earlier run left: ${error.message}`),
+        )
+  }
+
+  const pool = {
+    create,
+    fork,
+    reserve,
+    free,
+    guestOf,
+    touch,
+    stop,
+    recover,
+    reap,
+    isLive: (id: string) => live.has(id),
+    /** A machine's console log: live while it runs, from its file afterwards. */
+    consoleOf: (id: string): Log | undefined => {
+      const open = consoles.get(id)
+      if (open) return open.log
+      const path = consolePath(id)
+      return path && existsSync(path) ? storedLog(nodeLogFileReader(path)) : undefined
+    },
+    /** What the machine is doing right now (two quick reads the first time, for its rates). */
+    statsOf: async (id: string) => {
+      const guest = await guestOf(id)
+      if (!readers.has(id))
+        readers.set(
+          id,
+          statsReader((file, args, opts) => guest.exec(file, args, opts)),
+        )
+      const cgroupNow = async () => parseCgroup((await guest.exec('/bin/sh', ['-c', CGROUP_SH])).stdout)
+      // A first read samples before the stats settle too, so even it has a CPU share
+      if (!cgroups.has(id)) cgroups.set(id, await cgroupNow())
+      const stats = await readers.get(id)!()
+      // In a container /proc is the host's: its cgroup says what the machine has
+      const sample = await cgroupNow()
+      const own = contained(stats, sample, cgroups.get(id))
+      cgroups.set(id, sample)
+      const row = (await repo.get(id))!
+      const used = diskUse.get(id)
+      return used === undefined
+        ? own
+        : {
+            ...own,
+            disks: [
+              {
+                mount: '/',
+                sizeBytes: row.diskMiB * MIB,
+                usedBytes: used,
+                availableBytes: Math.max(0, row.diskMiB * MIB - used),
+              },
+            ],
+          }
+    },
+    /** What a machine has written to its disk, as last checked (null where its runtime can't tell, or not yet). */
+    diskOf: (id: string) => diskUse.get(id) ?? null,
+    checkDisks,
+    /** New network rules for a running machine, from its next connection. */
+    setNetwork: async (id: string, policy: NetworkPolicy) => {
+      const guest = await guestOf(id)
+      if (!guest.setNetwork)
+        throw new ProblemError('conflict', {
+          detail:
+            'This machine’s runtime can’t change its network rules while it runs: make a new machine with the rules you want.',
+        })
+      await guest.setNetwork(policy)
+      network.set(id, policy)
+    },
+    row: (id: string) => repo.get(id),
+    running: () => live.size,
+    limits,
+    save,
+    /** What a runtime's machines can do; one this server no longer runs (a record from before) can do nothing. */
+    /** The runtime that builds and runs templates here, if any. */
+    templateRuntime,
+    /** Builds a template on the runtime that has them, and says which distro its machines run. */
+    buildTemplate: async (source: TemplateSource) => {
+      const runtime = templateRuntime()
+      if (!runtime) throw new Error('no runtime here starts machines from templates')
+      return driverOf(runtime).template!(source)
+    },
+    capabilitiesOf: (runtime: Runtime): Capabilities =>
+      byRuntime.get(runtime)?.capabilities ?? {
+        runtime,
+        fork: 'none',
+        snapshots: 'none',
+        liveNetwork: false,
+        console: false,
+        egress: 'packets',
+        diskQuota: false,
+        templates: false,
+      },
+    /** Saved bytes nothing will boot from again. */
+    discard: async (runtime: Runtime, bytes: Uint8Array) => {
+      await byRuntime.get(runtime)?.discard?.(bytes)
+    },
+    runtimes: () => [...byRuntime.keys()],
+    events,
+    network,
+    /**
+     * Stops every machine, or with `keepAdoptable` leaves running the ones whose driver adopts them after a restart
+     * (they stay marked running, and the next start takes them back).
+     */
+    stopAll: async (reason: string, { keepAdoptable = false } = {}) => {
+      clearInterval(reaper)
+      clearInterval(diskChecker)
+      const stays = async (id: string) => keepAdoptable && Boolean(driverOf((await repo.get(id))!.runtime).adopt)
+      await Promise.all([...live.keys()].map(async (id) => (await stays(id)) || stop(id, 'server_shutdown', reason)))
+      await Promise.all(drivers.map((driver) => driver.stop()))
+    },
+  }
+  pools.add(pool)
+  return pool
+}
+
+export type MachinePool = ReturnType<typeof createPool>
+
+/** Waits for the guest to answer an exec: its user space is up and its command channel listens. */
+const ready = async (guest: Guest) => {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      await guest.exec('true')
+      return
+    } catch (error) {
+      if (attempt >= 60) throw error
+      await new Promise((resolve) => setTimeout(resolve, 250))
+    }
+  }
+}

@@ -1,12 +1,12 @@
 {
-  "name": "@unkernel-agent/agent-ui",
+  "name": "@loaner/agent-ui",
   "private": true,
   "type": "module",
   "exports": { ".": "./src/index.ts" },
   "scripts": { "typecheck": "tsc -p ." },
   "dependencies": {
-    "@unkernel-agent/agent": "workspace:*",
-    "@unkernel-agent/machine": "workspace:*",
+    "@loaner/agent": "workspace:*",
+    "@loaner/machine": "workspace:*",
     "agentak": "workspace:*"
   },
   "peerDependencies": { "react": ">=19" },

@@ -1,4 +1,4 @@
-# The Machines API with its engines as services of their own, so they scale apart from it:
+# The Loaner with its engines as services of their own, so they scale apart from it:
 #   docker compose -f compose.engines.yaml up -d      then http://localhost:4400 (/llms.txt, /mcp)
 # Machines run as containers inside the `engine` services (Docker in Docker), so they never touch this box's Docker;
 # `wasm` machines (unkernel) run inside the API itself. compose.yaml is the simpler one-container version.
@@ -34,13 +34,13 @@ services:
   api:
     build:
       context: .
-      dockerfile: apps/machines-api/Dockerfile
-    image: machines-api:latest
+      dockerfile: apps/api/Dockerfile
+    image: loaner:latest
     environment:
       DRIVERS: ${DRIVERS:-docker,unkernel}
       # Not the shell's own DOCKER_HOST, which points this box's docker CLI somewhere else
       DOCKER_ENGINES: ${MACHINE_ENGINES:-tcp://engine:2375}
-      # Unset: this API's own namespace (machines-api-<its ID>, kept in the state volume)
+      # Unset: this API's own namespace (loaner-<its ID>, kept in the state volume)
       DOCKER_NAMESPACE: ${DOCKER_NAMESPACE:-}
       DOCKER_RUNTIME: ${DOCKER_RUNTIME:-}
       MAX_MACHINES: ${MAX_MACHINES:-16}

@@ -1,4 +1,4 @@
-# The Machines API image needs the workspace manifests, packages/machine and apps/machines-api: nothing else
+# The Loaner image needs the workspace manifests, packages/machine and apps/api: nothing else
 **/node_modules
 **/.state
 **/.env

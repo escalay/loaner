@@ -28,8 +28,8 @@
     "wland": "0.1.0-261125-0023837"
   },
   "dependencies": {
-    "@unkernel-agent/agent-ui": "workspace:*",
-    "@unkernel-agent/machine": "workspace:*",
-    "@unkernel-agent/agent": "workspace:*"
+    "@loaner/agent-ui": "workspace:*",
+    "@loaner/machine": "workspace:*",
+    "@loaner/agent": "workspace:*"
   }
 }

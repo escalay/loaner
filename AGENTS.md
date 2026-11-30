@@ -1,4 +1,4 @@
-# unkernel-agent
+# loaner
 
 An AI agent with its own Linux machine: unkernel's browser desktop (Linux compiled to wasm) with a chat window
 docked on the left. The agent types its commands into a visible `agent` terminal tab.
@@ -10,14 +10,14 @@ pnpm install
 pnpm dev          # the desktop at http://localhost:8080 (needs vendor/unkernel/web/.env.local, below)
 pnpm test         # vitest: packages/*/src/**/*.test.ts
 pnpm test:integration   # boots real Debian in Node (unkernel npm package) and runs the machine contract
-pnpm -C apps/machines-api dev    # the Machines API at http://localhost:4400 (/docs, /llms.txt, /mcp)
-pnpm -C apps/machines-api gate   # its typecheck, lint, format and tests (real machines and containers; ~35 s)
-docker compose up -d --build     # the Machines API image (its own Docker engine inside) at http://localhost:4400
+pnpm -C apps/api dev    # the Loaner at http://localhost:4400 (/docs, /llms.txt, /mcp)
+pnpm -C apps/api gate   # its typecheck, lint, format and tests (real machines and containers; ~35 s)
+docker compose up -d --build     # the Loaner image (its own Docker engine inside) at http://localhost:4400
 pnpm -C vendor/unkernel/web typecheck
 ```
 
 `vendor/unkernel/web/.env.local` holds `VITE_OPENROUTER_KEY`. The key lives in Infisical
-(`aaho-infra / prod / /unkernel-agent / OPENROUTER_API_KEY`). Write the file with aaho-infra's `infisical.sh run`,
+(`aaho-infra / prod / /loaner-desktop / OPENROUTER_API_KEY`). Write the file with aaho-infra's `infisical.sh run`,
 never by printing the value. Without it, the chat's own picker asks for a provider.
 
 ## Layout
@@ -26,9 +26,9 @@ never by printing the value. Without it, the chat's own picker asks for a provid
 |---|---|
 | `packages/machine` | `Machine`: run, readFile, writeFile, listDir, on(event). `desktopMachine` types into a visible tab via `window.KW`; `sdkMachine` wraps any kernel handle with no UI. `machine-contract.ts` is the suite every adapter passes |
 | `packages/agent` | `machineTools(machine)` (zod, defined once, `readOnly` hints), `systemPrompt`, `toPiTools` for agentak, `publishWebMcp` for `document.modelContext` |
-| `packages/sdk` | `machinesClient`: the TypeScript client for the Machines API (create, run followed to the end, files, ports, fork, templates); tested in `apps/machines-api/test/sdk.test.ts` |
+| `packages/sdk` | `loanerClient`: the TypeScript client for the Loaner (create, run followed to the end, files, ports, fork, templates); tested in `apps/api/test/sdk.test.ts` |
 | `packages/agent-ui` | `AgentWindow`: agentak's `ChatPanel` + Pi session over any `Machine` |
-| `apps/machines-api` | api-kit app (Node): machines (labels, names, fork, keep-alive, network rules), commands and scripts (201/202, `?wait=25`, output by offset / SSE / Range, `errorLines`), files (edit, search, batch, tar), ports (wait, list), snapshots, `monitor`, install recipes (`apps`, `pnpm recipes` regenerates `catalog.gen.ts`), an event feed and webhooks, made keys with a policy (`access`), over REST and `/mcp`. Its own `AGENTS.md` covers the kit and its layers: `src/kit/`, `src/features/`, and `src/drivers/` (what runs a machine: `unkernel`, wasm in this process, or `docker`, containers on any engine). The event feed and webhooks are the kit's `events` and `webhooks` parts (`src/kit/`), offered from here |
+| `apps/api` | api-kit app (Node): machines (labels, names, fork, keep-alive, network rules), commands and scripts (201/202, `?wait=25`, output by offset / SSE / Range, `errorLines`), files (edit, search, batch, tar), ports (wait, list), snapshots, `monitor`, install recipes (`apps`, `pnpm recipes` regenerates `catalog.gen.ts`), an event feed and webhooks, made keys with a policy (`access`), over REST and `/mcp`. Its own `AGENTS.md` covers the kit and its layers: `src/kit/`, `src/features/`, and `src/drivers/` (what runs a machine: `unkernel`, wasm in this process, or `docker`, containers on any engine). The event feed and webhooks are the kit's `events` and `webhooks` parts (`src/kit/`), offered from here |
 | `vendor/unkernel` | git subtree of pithings/unkernel. Our additions: `web/src/agent/`, `web/src/apps/agents/agent.ts` |
 | `vendor/agentak` | git subtree of pithings/agentak (the npm package is an empty placeholder). Rebuild after edits: `pnpm -C vendor/agentak build` |
 
@@ -55,7 +55,7 @@ never by printing the value. Without it, the chat's own picker asks for a provid
   reopened on the next run.
 - The page publishes its tools over WebMCP (`document.modelContext.registerTool`). Chrome needs WebMCP enabled;
   without it nothing is published and nothing fails. Calls through WebMCP type into the same agent tab.
-- The Machines API keeps wasm machines in its own process: a restart ends them, and their commands read `lost` with
+- The Loaner keeps wasm machines in its own process: a restart ends them, and their commands read `lost` with
   the reason. Container machines (`DRIVERS=docker`) outlive it and are adopted again on the next start; only their
   running commands are lost.
 - A container machine's network goes through the docker driver's egress gateway, an HTTP proxy: curl, apt, pip, npm

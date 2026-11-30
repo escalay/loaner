@@ -1,7 +1,7 @@
-# Sandbox products: what to copy for the Machines API
+# Sandbox products: what to copy for the Loaner
 
 Researched 2026-11-29 from official docs, OpenAPI specs and SDK source. Our side was checked against
-`apps/machines-api/src/features/*` and `guide/llms.txt`. Claims marked "verified" were re-fetched by hand. The rest
+`apps/api/src/features/*` and `guide/llms.txt`. Claims marked "verified" were re-fetched by hand. The rest
 come from research passes over the cited pages and were not each re-read. Anything nobody could confirm is marked
 unverified.
 
@@ -105,7 +105,7 @@ same reason.
 
 ## Comparison
 
-| Capability | Machines API (us) | E2B | Daytona v2 | Modal | Vercel | Cloudflare 1.0 | Fly Machines | Sprites | Morph |
+| Capability | Loaner (us) | E2B | Daytona v2 | Modal | Vercel | Cloudflare 1.0 | Fly Machines | Sprites | Morph |
 |---|---|---|---|---|---|---|---|---|---|
 | Long command | wait ≤25 s, then 202 and a long-poll | `background`, `connect(pid)` | `waitMs` ≤600 s, then poll | iterate stdout, no reattach (unverified) | `detached`, `getCommand` | build your own (pid files) | sync exec ≤600 s | exec survives disconnect, reattach by session | sync, or tmux on devboxes |
 | Streaming output | cursor, SSE with Last-Event-ID, Range | callbacks, starter client only | SSE with cursor and Last-Event-ID | async iterator, kept 10 min | `logs()` generator | ReadableStream | none | WebSocket | SSE |
