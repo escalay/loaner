@@ -110,6 +110,7 @@ describe('the OpenAPI examples', () => {
     const doomedSnapshot = await call<{ id: string }>('POST', `/api/v1/machines/${machine.id}/snapshots`, {
       name: 'examples-doomed-snapshot',
     })
+    await call('POST', '/api/v1/deployments', { name: 'examples-site', upload: true })
 
     updaterRuns()
     const answers: Record<string, Record<string, unknown>> = {}
@@ -128,8 +129,14 @@ describe('the OpenAPI examples', () => {
         '/api/v1/webhooks/{id}/deliveries': { id: webhook.id },
         '/api/v1/webhooks/{id}/test': { id: webhook.id },
         '/api/v1/templates/{name}': { name: 'python' },
+        '/api/v1/deployments/{name}': { name: 'examples-site' },
+        '/api/v1/deployments/{name}/archive': { name: 'examples-site' },
+        '/api/v1/deployments/{name}/logs': { name: 'examples-site' },
       },
-      bodies: { 'PUT /api/v1/machines/{id}/archive': { type: 'application/gzip', body: await archiveOf(machine.id) } },
+      bodies: {
+        'PUT /api/v1/machines/{id}/archive': { type: 'application/gzip', body: await archiveOf(machine.id) },
+        'PUT /api/v1/deployments/{name}/archive': { type: 'application/gzip', body: await archiveOf(machine.id) },
+      },
       onAnswer: (operation, status, body) => ((answers[operation] ??= {})[status] ??= body),
     })
     if (process.env.SHOW) console.log(failures.join('\n'))

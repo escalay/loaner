@@ -9,8 +9,9 @@ import type { TemplateRow } from './schema.js'
 /** Each built-in template's Dockerfile; its first line names it, so a copy in the database can be told from a user's. */
 export const BUILTIN_TEMPLATES: Record<string, string> = {
   node: [
-    "# Loaner's built-in node template: Node 26 with npm, pnpm and bun",
+    "# Loaner's built-in node template: Node 26 with npm, pnpm, bun and git",
     'FROM node:26-trixie-slim',
+    'RUN apt-get update && apt-get install -y --no-install-recommends git && rm -rf /var/lib/apt/lists/*',
     'RUN npm install -g pnpm@12.23.0 bun@1.4.5 && npm cache clean --force',
   ].join('\n'),
 }
