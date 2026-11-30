@@ -9,7 +9,7 @@
 <p align="center">
   <a href="https://github.com/escalay/loaner/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/escalay/loaner/actions/workflows/ci.yml/badge.svg"></a>
   <a href="https://github.com/escalay/loaner/releases"><img alt="Release" src="https://img.shields.io/github/v/release/escalay/loaner?sort=semver"></a>
-  <a href="https://www.npmjs.com/package/loaner"><img alt="npm" src="https://img.shields.io/npm/v/loaner"></a>
+  <a href="https://www.npmjs.com/package/loaner-sdk"><img alt="npm" src="https://img.shields.io/npm/v/loaner-sdk"></a>
   <a href="https://securityscorecards.dev/viewer/?uri=github.com/escalay/loaner"><img alt="OpenSSF Scorecard" src="https://api.securityscorecards.dev/projects/github.com/escalay/loaner/badge"></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue"></a>
 </p>
@@ -70,11 +70,11 @@ keeping a machine's network to a few hosts.
 ## Use it from code
 
 ```sh
-npm install loaner
+npm install loaner-sdk
 ```
 
 ```ts
-import { loanerClient } from 'loaner'
+import { loanerClient } from 'loaner-sdk'
 
 const loaner = loanerClient({ url: 'https://loaner.example.com', key: process.env.LOANER_KEY })
 

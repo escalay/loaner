@@ -237,7 +237,7 @@ jobs:
           VERSION: ${{ needs.release-please.outputs.version }}
         run: |
           if [ "$(jq -r .version package.json)" != "$VERSION" ]; then echo "::error::package.json isn't $VERSION"; exit 1; fi
-          if npm view "loaner@$VERSION" version >/dev/null 2>&1; then echo "loaner@$VERSION is on npm already"; exit 0; fi
+          if npm view "loaner-sdk@$VERSION" version >/dev/null 2>&1; then echo "loaner-sdk@$VERSION is on npm already"; exit 0; fi
           # pnpm packs (publishConfig swaps in dist/), npm publishes: npm 11.5+ is what trusted publishing needs
           pnpm pack --pack-destination "$RUNNER_TEMP"
-          npm publish "$RUNNER_TEMP/loaner-$VERSION.tgz" --access public --provenance
+          npm publish "$RUNNER_TEMP/loaner-sdk-$VERSION.tgz" --access public --provenance

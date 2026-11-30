@@ -1,5 +1,5 @@
 {
-  "name": "loaner",
+  "name": "loaner-sdk",
   "version": "0.1.0",
   "description": "TypeScript client for Loaner: disposable Linux machines for AI agents, on your own server",
   "license": "MIT",
