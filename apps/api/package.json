@@ -32,11 +32,11 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "loaner": "workspace:*",
     "@resvg/resvg-js": "^2.6.2",
     "@types/dockerode": "^4.0.2",
     "@types/node": "^26.6.6",
     "@types/ws": "8.18.1",
+    "loaner": "workspace:*",
     "oxfmt": "0.78.0",
     "oxlint": "^1.93.0",
     "typescript": "^7.0.2",
