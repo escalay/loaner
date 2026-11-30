@@ -10,6 +10,9 @@ allowBuilds:
   sharp: false
   "@google/genai": false
   protobufjs: false
+  # ssh2's optional native speedups (dockerode's ssh:// engines work without them)
+  cpu-features: false
+  ssh2: false
 minimumReleaseAgeExclude:
   - wland
   - md4x@0.0.26

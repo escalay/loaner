@@ -1,0 +1,306 @@
+/**
+ * A client for the Machines API: disposable Linux machines, from code.
+ *
+ * @example
+ * const machines = machinesClient({ url: 'https://machines.example.com', key: process.env.MACHINES_KEY })
+ * const machine = await machines.create({ template: 'py' })
+ * const { exitCode, output } = await machine.run('python3 -c "print(6 * 7)"')
+ * await machine.files.write('~/app/main.py', 'print("hi")')
+ * const url = await machine.ports.share(8000)
+ * await machine.delete()
+ */
+import { httpOf, type ClientOptions, type Http } from './http.js'
+
+export { MachinesError, type ClientOptions } from './http.js'
+
+export interface NetworkPolicy {
+  mode: 'open' | 'allowlist' | 'off'
+  allow?: string[]
+  deny?: string[]
+}
+
+export interface MachineOptions {
+  name?: string
+  labels?: Record<string, string>
+  /** A template (`machines.templates.create`) to start from: its tools installed already. */
+  template?: string
+  runtime?: 'container' | 'wasm'
+  distro?: 'debian' | 'alpine'
+  memoryMiB?: number
+  cpus?: number
+  diskMiB?: number
+  /** Minutes it may sit unused before it stops (default 120). */
+  ttlMinutes?: number
+  network?: NetworkPolicy
+  /** A snapshot's id to start a copy of. */
+  fromSnapshot?: string
+}
+
+/** A machine's card, as the API answers it. */
+export interface MachineCard {
+  id: string
+  name: string | null
+  status: 'booting' | 'running' | 'stopped' | 'lost'
+  runtime: string
+  distro: string
+  template: string | null
+  labels: Record<string, string>
+  stopReason: string | null
+  endReason: string | null
+  [field: string]: unknown
+}
+
+export interface RunOptions {
+  cwd?: string
+  env?: Record<string, string>
+  /** Text for its stdin, which then closes. */
+  stdin?: string
+  /** Stop it after this long (default 600; 0 never, for a server). */
+  timeoutSeconds?: number
+  /** Hears its output as it comes (stdout and stderr together, in order). */
+  onOutput?: (text: string) => void
+}
+
+/** How a command ended, and everything it printed. */
+export interface CommandResult {
+  id: string
+  /** `exited` (see `exitCode`), `timed_out`, `killed`, `lost` or `not_started`. */
+  state: string
+  exitCode: number | null
+  output: string
+  /** `exitCode` 0. */
+  ok: boolean
+}
+
+interface CommandCard {
+  id: string
+  status: string
+  state: string
+  exitCode: number | null
+}
+
+const MACHINES = '/api/v1/machines'
+const COMMANDS = '/api/v1/commands'
+const quote = (value: string) => encodeURIComponent(value)
+
+/** A running command: its id, and ways to follow, answer and stop it. */
+const commandOf = (http: Http, id: string) => {
+  /** Reads its output from `offset` until it ends, telling `onOutput` each piece; then how it ended. */
+  const wait = async (onOutput?: (text: string) => void): Promise<CommandResult> => {
+    let offset = 0
+    let output = ''
+    for (;;) {
+      const slice = await http<{ text: string; nextOffset: number; eof: boolean }>('GET', `${COMMANDS}/${id}/output`, {
+        query: { offset, wait: 25 },
+      })
+      if (slice.text) {
+        output += slice.text
+        onOutput?.(slice.text)
+      }
+      offset = slice.nextOffset
+      if (slice.eof) break
+    }
+    let card = await http<CommandCard>('GET', `${COMMANDS}/${id}`)
+    while (card.status === 'running') card = await http<CommandCard>('GET', `${COMMANDS}/${id}`, { query: { wait: 25 } })
+    return { id, state: card.state, exitCode: card.exitCode, output, ok: card.exitCode === 0 }
+  }
+  return {
+    id,
+    wait,
+    /** Types into its stdin (a command started with `interactive`). */
+    send: (data: string, { eof = false } = {}) => http('POST', `${COMMANDS}/${id}/input`, { body: { data, eof } }),
+    /** Stops it and everything it started (TERM, then KILL if it hangs on). */
+    kill: (signal: 'TERM' | 'KILL' | 'INT' | 'HUP' = 'TERM') =>
+      http('POST', `${COMMANDS}/${id}/signal`, { body: { signal } }),
+  }
+}
+
+export type Command = ReturnType<typeof commandOf>
+
+/** A machine: its card, and everything to do with it. */
+export interface Machine {
+  id: string
+  card: MachineCard
+  run(cmd: string, options?: RunOptions): Promise<CommandResult>
+  start(cmd: string, options?: Omit<RunOptions, 'onOutput'> & { interactive?: boolean }): Promise<Command>
+  script(
+    script: string,
+    options?: RunOptions & { language?: 'bash' | 'sh' | 'python3' | 'node'; args?: string[]; failFast?: boolean },
+  ): Promise<CommandResult>
+  files: {
+    read(path: string): Promise<string>
+    write(path: string, content: string): Promise<unknown>
+    writeMany(files: Record<string, string>): Promise<unknown>
+    edit(path: string, edits: { oldText: string; newText: string; replaceAll?: boolean }[]): Promise<unknown>
+    list(path?: string): Promise<{ name: string; type: string; bytes: number }[]>
+    search(pattern: string, options?: { path?: string; glob?: string }): Promise<{ path: string; line: number; text: string }[]>
+  }
+  ports: {
+    wait(port: number, options?: { seconds?: number }): Promise<boolean>
+    share(port: number): Promise<string>
+    unshare(port: number): Promise<unknown>
+    fetch(
+      port: number,
+      path?: string,
+      init?: { method?: string; headers?: Record<string, string>; body?: string },
+    ): Promise<{ status: number; headers: Record<string, string>; body: string }>
+  }
+  fork(options: { count?: number; commands?: string[]; name?: string; cwd?: string }): Promise<
+    { machine: Machine; result: CommandResult | undefined }[]
+  >
+  snapshot(name: string): Promise<string>
+  setNetwork(network: NetworkPolicy): Promise<unknown>
+  keepAlive(ttlMinutes: number): Promise<unknown>
+  refresh(): Promise<MachineCard>
+  delete(): Promise<unknown>
+}
+
+const machineOf = (http: Http, card: MachineCard): Machine => {
+  const at = `${MACHINES}/${quote(card.id)}`
+  const start = async (cmd: string, options: Omit<RunOptions, 'onOutput'> & { interactive?: boolean } = {}) => {
+    const { id } = await http<CommandCard>('POST', `${at}/commands`, { body: { cmd, wait: 0, ...options } })
+    return commandOf(http, id)
+  }
+  return {
+    id: card.id,
+    card,
+    /** Runs a shell command (sh -c, as "user" in the home folder) and waits for it however long it takes. */
+    run: async (cmd: string, { onOutput, ...options }: RunOptions = {}) => (await start(cmd, options)).wait(onOutput),
+    /** Starts a command and answers at once: a server, a watcher, anything you follow or stop later. */
+    start,
+    /** Runs a whole script as one command, stopping at its first failing line unless `failFast` is false. */
+    script: async (
+      script: string,
+      {
+        language,
+        args,
+        failFast,
+        onOutput,
+        ...options
+      }: RunOptions & { language?: 'bash' | 'sh' | 'python3' | 'node'; args?: string[]; failFast?: boolean } = {},
+    ) => {
+      const { id } = await http<CommandCard>('POST', `${at}/scripts`, {
+        body: { script, wait: 0, ...(language ? { language } : {}), ...(args ? { args } : {}), ...(failFast === undefined ? {} : { failFast }), ...options },
+      })
+      return commandOf(http, id).wait(onOutput)
+    },
+    files: {
+      read: async (path: string) =>
+        (await http<{ content: string }>('GET', `${at}/files`, { query: { path } })).content,
+      write: (path: string, content: string) => http('PUT', `${at}/files`, { query: { path }, body: { content } }),
+      /** Writes many files in one call: `{ '~/app/a.py': '…' }`. */
+      writeMany: (files: Record<string, string>) =>
+        http('POST', `${at}/files/batch`, {
+          body: { files: Object.entries(files).map(([path, content]) => ({ path, content })) },
+        }),
+      /** Replaces exact text, all edits or none (each `oldText` must appear exactly once). */
+      edit: (path: string, edits: { oldText: string; newText: string; replaceAll?: boolean }[]) =>
+        http('PATCH', `${at}/files`, { query: { path }, body: { edits } }),
+      list: async (path = '~') =>
+        (await http<{ entries: { name: string; type: string; bytes: number }[] }>('GET', `${at}/dir`, { query: { path } }))
+          .entries,
+      search: async (pattern: string, { path = '~', glob }: { path?: string; glob?: string } = {}) =>
+        (
+          await http<{ matches: { path: string; line: number; text: string }[] }>('GET', `${at}/search`, {
+            query: { path, pattern, glob },
+          })
+        ).matches,
+    },
+    ports: {
+      /** Waits (up to `seconds`, at most 25 per try) until something listens on `port`. */
+      wait: async (port: number, { seconds = 60 } = {}) => {
+        for (const until = Date.now() + seconds * 1000; ; ) {
+          const answer = await http<{ listening: boolean }>('GET', `${at}/ports/${port}`, {
+            query: { wait: Math.min(25, Math.max(1, Math.ceil((until - Date.now()) / 1000))) },
+          })
+          if (answer.listening) return true
+          if (Date.now() >= until) return false
+        }
+      },
+      /** A public URL anyone can open for `port` (treat it like a password). */
+      share: async (port: number) => (await http<{ url: string }>('POST', `${at}/ports/${port}/share`)).url,
+      unshare: (port: number) => http('DELETE', `${at}/ports/${port}/share`),
+      /** An HTTP request to a server inside: its status, headers and body. */
+      fetch: (port: number, path = '/', init: { method?: string; headers?: Record<string, string>; body?: string } = {}) =>
+        http<{ status: number; headers: Record<string, string>; body: string }>('POST', `${at}/ports/${port}/fetch`, {
+          body: { path, ...init },
+        }),
+    },
+    /**
+     * Copies it, as it is now: `count` copies, or one per command in `commands`, each run on its copy right away.
+     * Answers the copies (with their command's result when there was one).
+     */
+    fork: async (options: { count?: number; commands?: string[]; name?: string; cwd?: string }) => {
+      const answer = await http<{
+        forks: { id?: string; machine?: MachineCard; command?: CommandCard & { output?: { tail: string } }; problem?: { detail?: string } }[]
+      }>('POST', `${at}/fork`, { body: { ...options, ...(options.commands ? { wait: 25 } : {}) } })
+      return Promise.all(
+        answer.forks.map(async (slot) => {
+          if (!slot.machine) throw new Error(`a copy did not start: ${slot.problem?.detail ?? 'unknown'}`)
+          const machine = machineOf(http, slot.machine)
+          // Finished or not, its result is the whole story: every byte it printed and how it ended
+          const result = slot.command ? await commandOf(http, slot.command.id).wait() : undefined
+          return { machine, result }
+        }),
+      )
+    },
+    /** Saves it as a snapshot that `create({ fromSnapshot })` starts copies of. */
+    snapshot: async (name: string) => (await http<{ id: string }>('POST', `${at}/snapshots`, { body: { name } })).id,
+    /** Changes what it may reach, from its next connection. */
+    setNetwork: (network: NetworkPolicy) => http('PATCH', at, { body: { network } }),
+    /** Keeps it from stopping idle for `ttlMinutes` from now. */
+    keepAlive: (ttlMinutes: number) => http('PATCH', at, { body: { ttlMinutes } }),
+    refresh: () => http<MachineCard>('GET', at),
+    /** Powers it off for good, with its files. */
+    delete: () => http('DELETE', at),
+  }
+}
+
+
+export interface TemplateCard {
+  name: string
+  status: 'building' | 'ready' | 'failed'
+  distro: string | null
+  error: string | null
+}
+
+export const machinesClient = (options: ClientOptions) => {
+  const http = httpOf(options)
+  return {
+    /** A new machine, running and ready for commands. */
+    create: async (machine: MachineOptions = {}) => machineOf(http, await http<MachineCard>('POST', MACHINES, { body: machine })),
+    /** A machine you made earlier. */
+    get: async (id: string) => machineOf(http, await http<MachineCard>('GET', `${MACHINES}/${quote(id)}`)),
+    /** Your machines, the newest first (`labels`: `{ task: 'fix' }`). */
+    list: async ({ status, labels, name }: { status?: string; labels?: Record<string, string>; name?: string } = {}) => {
+      const page = await http<{ _embedded: { machines: MachineCard[] } }>('GET', MACHINES, {
+        query: {
+          status,
+          name,
+          labels: labels
+            ? Object.entries(labels)
+                .map(([key, value]) => `${key}=${value}`)
+                .join(',')
+            : undefined,
+          limit: 100,
+        },
+      })
+      return page._embedded.machines.map((card) => machineOf(http, card))
+    },
+    templates: {
+      /** Builds a template from an image or a Dockerfile, and waits until it is ready (or throws why it failed). */
+      create: async (template: { name: string; image?: string; dockerfile?: string }) => {
+        let card = await http<TemplateCard>('POST', '/api/v1/templates', { body: template })
+        while (card.status === 'building')
+          card = await http<TemplateCard>('GET', `/api/v1/templates/${quote(template.name)}`, { query: { wait: 25 } })
+        if (card.status === 'failed') throw new Error(`template ${template.name} failed to build: ${card.error ?? ''}`)
+        return card
+      },
+      list: async () =>
+        (await http<{ _embedded: { templates: TemplateCard[] } }>('GET', '/api/v1/templates'))._embedded.templates,
+      delete: (name: string) => http('DELETE', `/api/v1/templates/${quote(name)}`),
+    },
+  }
+}
+
+export type MachinesClient = ReturnType<typeof machinesClient>
