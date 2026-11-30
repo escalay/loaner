@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.4.0](https://github.com/escalay/loaner/compare/v0.3.0...v0.4.0) (2026-11-30)
+
+
+### Features
+
+* **machines:** keep machines warm, so a plain create answers at once ([#36](https://github.com/escalay/loaner/issues/36)) ([347b10f](https://github.com/escalay/loaner/commit/347b10fc32c78a05725a6b90e4fc6029b58b648a))
+
+
+### Fixes
+
+* **deploy:** keep the installer running when it is piped into sh ([#28](https://github.com/escalay/loaner/issues/28)) ([b55f04f](https://github.com/escalay/loaner/commit/b55f04fdb2b8668ae6826974764d67a9ce36b514))
+* **updates:** take the copy the updater puts back after a rollback ([#35](https://github.com/escalay/loaner/issues/35)) ([4d09da6](https://github.com/escalay/loaner/commit/4d09da6a3e4f90e7066d4c033320db2eb29cb1b1))
+
+
+### Documentation
+
+* **bench:** time wasm machines too, with RUNTIME ([#34](https://github.com/escalay/loaner/issues/34)) ([869cb1e](https://github.com/escalay/loaner/commit/869cb1e097743f0595ea1ba7bec7ef39b85d0be6))
+* explain where a small server's time goes, and how to choose one ([#38](https://github.com/escalay/loaner/issues/38)) ([237962b](https://github.com/escalay/loaner/commit/237962be2304b1c22c02f33998233e22c2bd8052))
+* lead the 0.4.0 notes with warm machines and the rollback fix ([#39](https://github.com/escalay/loaner/issues/39)) ([16a4cd5](https://github.com/escalay/loaner/commit/16a4cd51d1265f4d0cecef807e5f553b69321aaa))
+* make the social card readable without context ([#31](https://github.com/escalay/loaner/issues/31)) ([e2791ab](https://github.com/escalay/loaner/commit/e2791aba9c1bb02fd1b349cfe87c219ff9fb33cf))
+* publish benchmarks, with the script to time your own server ([#32](https://github.com/escalay/loaner/issues/32)) ([ade19c5](https://github.com/escalay/loaner/commit/ade19c50ce64b3027ca394e44bc056fb4bd83f10))
+
 ## [0.3.0](https://github.com/escalay/loaner/compare/v0.2.0...v0.3.0) (2026-11-30)
 
 
