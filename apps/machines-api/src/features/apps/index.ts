@@ -24,6 +24,47 @@ if ! { mkdir -p "$d" 2>/dev/null && [ -w "$d" ] && { [ ! -e "$1" ] || [ -w "$1" 
 $S mkdir -p "$d"; $S tee "$1" >/dev/null; $S chmod "$2" "$1"`
 
 const byId = new Map<string, Recipe>(CATALOG.map((recipe) => [recipe.id, recipe]))
+
+/** Puts a program from `$1` (a URL with ARCH for amd64/arm64) at ~/.local/bin/$2, which is on every shell's path. */
+const RELEASE_SH = (url: string, name: string) =>
+  `case "$(uname -m)" in x86_64) ARCH=amd64;; aarch64|arm64) ARCH=arm64;; *) echo "no ${name} for $(uname -m)" >&2; exit 1;; esac
+mkdir -p ~/.local/bin && curl -fsSL -o ~/.local/bin/${name} "${url}" && chmod 755 ~/.local/bin/${name} && ~/.local/bin/${name} --version`
+
+/**
+ * What changes on a container machine, whose image is a plain distro rather than unkernel's: two recipes need what a
+ * container lacks, and the ones unkernel's image fetches on a program's first call (it has a shim for each) get a
+ * real install instead.
+ */
+const ON_CONTAINERS: Record<
+  string,
+  { unsupported: string } | { packages: { debian: string[]; alpine: string[] } } | { script: string }
+> = {
+  docker: {
+    unsupported:
+      'Docker inside a machine needs its own daemon, which a container machine can’t run. Use a wasm machine (runtime "wasm"), or run the containers you need as machines of their own.',
+  },
+  sshfs: {
+    unsupported:
+      'sshfs mounts through FUSE, which a container machine has no access to. Use a wasm machine (runtime "wasm").',
+  },
+  node: { packages: { debian: ['nodejs', 'npm'], alpine: ['nodejs', 'npm'] } },
+  bun: {
+    script: `command -v unzip >/dev/null || { if command -v apt-get >/dev/null; then apt update -q && apt install -y -q unzip; else $SUDO apk add unzip; fi; }
+curl -fsSL https://bun.sh/install | bash && mkdir -p ~/.local/bin && ln -sf ~/.bun/bin/bun ~/.local/bin/bun && bun --version`,
+  },
+  claude: {
+    script: `if command -v apk >/dev/null; then $SUDO apk add libgcc libstdc++ ripgrep; fi
+curl -fsSL https://claude.ai/install.sh | bash && ~/.local/bin/claude --version`,
+  },
+  fx: { script: RELEASE_SH('https://github.com/antonmedv/fx/releases/latest/download/fx_linux_$ARCH', 'fx') },
+}
+
+const onContainers = (recipe: Recipe) => ON_CONTAINERS[recipe.id]
+/** Why a recipe can't run on this runtime, or nothing when it can. */
+const unsupportedOn = (recipe: Recipe, runtime: string) => {
+  const change = runtime === 'container' ? onContainers(recipe) : undefined
+  return change && 'unsupported' in change ? change.unsupported : undefined
+}
 const packagesFor = (recipe: Recipe, distro: string) =>
   (recipe.packages as Record<string, readonly string[] | null>)[distro] ?? null
 /** Runs on any distro when it names none; else only on those it lists (an empty list: nothing to install there). */
@@ -35,13 +76,20 @@ const filePath = (recipe: Recipe, name: string) =>
 const shown = (command: string) => command.replaceAll('$SUDO ', 'sudo ')
 
 /** The install as one command line: the packages (apt with an update and a retry, or apk), or the shim's first call. */
-const installScript = (recipe: Recipe, distro: string) => {
-  const pkgs = packagesFor(recipe, distro) ?? []
+const installScript = (recipe: Recipe, distro: string, runtime: string) => {
+  const change = runtime === 'container' ? onContainers(recipe) : undefined
+  if (change && 'script' in change)
+    return `set -e\n${SUDO_SH}\napt() { $SUDO env DEBIAN_FRONTEND=noninteractive apt-get -o DPkg::Lock::Timeout=600 "$@" </dev/null; }\n${change.script}\necho "ready: ${recipe.title} (files in ${recipe.dir}; its own steps are in run.sh)"`
+  const pkgs =
+    change && 'packages' in change
+      ? change.packages[distro as 'debian' | 'alpine']
+      : (packagesFor(recipe, distro) ?? [])
   const list = pkgs.map(q).join(' ')
   const debian = `apt() { $SUDO env DEBIAN_FRONTEND=noninteractive apt-get -o DPkg::Lock::Timeout=600 "$@" </dev/null; }
 if [ "$(dpkg-query -W -f='\${db:Status-Status}\\n' ${list} 2>/dev/null | grep -cx installed)" = ${pkgs.length} ]; then echo "already installed: ${pkgs.join(' ')}"
 else apt install -y -q ${list} || { apt update -q && apt install -y -q ${list}; }; fi`
-  const alpine = `${recipe.community ? '$SUDO /etc/kw-apk-enable\n' : ''}$SUDO apk add ${list}`
+  // unkernel's Alpine turns its community repository on with this; a plain Alpine image has it on already
+  const alpine = `${recipe.community ? '[ ! -x /etc/kw-apk-enable ] || $SUDO /etc/kw-apk-enable\n' : ''}$SUDO apk add ${list}`
   // No packages: the image installs it on its first call (node, bun, docker, claude, fx), so call it once
   const install = !pkgs.length
     ? `${recipe.id} --version </dev/null || ${recipe.id} version </dev/null || true`
@@ -66,11 +114,14 @@ const RecipeSchema = z
       .array(z.string())
       .openapi({ description: 'Its own steps (run.sh), as the desktop runs them; some open an interactive program.' }),
     ports: z.array(z.number().int()).openapi({ description: 'Ports it serves HTTP on once running.' }),
+    runtimes: z.array(z.string()).openapi({
+      description: 'The runtimes on this server it installs on (install_app on another is a 409 saying why).',
+    }),
     _links: LinksSchema,
   })
   .openapi('App', { description: 'An app recipe from unkernel: what it installs, writes and runs.' })
 
-const cardOf = (origin: string, recipe: Recipe) => ({
+const cardOf = (origin: string, recipe: Recipe, runtimes: string[]) => ({
   id: recipe.id,
   group: recipe.group,
   title: recipe.title,
@@ -83,6 +134,8 @@ const cardOf = (origin: string, recipe: Recipe) => ({
   files: Object.keys(recipe.files),
   run: recipe.commands.map(shown),
   ports: [...recipe.ports],
+  runtimes: runtimes.filter((runtime) => !unsupportedOn(recipe, runtime)),
+  notOn: runtimes.filter((runtime) => unsupportedOn(recipe, runtime)),
   _links: linksOf(origin, { self: `${PATH}/${recipe.id}`, list: PATH }),
 })
 
@@ -184,7 +237,8 @@ const tools: McpTool[] = [
     summarize: (page: { _embedded: { apps: Card[] } }) =>
       page._embedded.apps
         .map(
-          (a) => `${a.id} (${a.group}) · ${a.description}${a.ports.length ? ` · serves :${a.ports.join(', :')}` : ''}`,
+          (a) =>
+            `${a.id} (${a.group}) · ${a.description}${a.ports.length ? ` · serves :${a.ports.join(', :')}` : ''}${a.notOn.length ? ` · not on ${a.notOn.join(', ')} machines` : ''}`,
         )
         .join('\n'),
   }),
@@ -228,20 +282,22 @@ export const feature: Feature = {
       return c.json(
         {
           count: CATALOG.length,
-          _embedded: { apps: CATALOG.map((recipe) => cardOf(origin, recipe)) },
+          _embedded: { apps: CATALOG.map((recipe) => cardOf(origin, recipe, parts.machines.runtimes())) },
           _links: linksOf(origin, { self: PATH }),
         },
         200,
       )
     }
     const get: RouteHandler<typeof routes.get> = async (c) =>
-      c.json(cardOf(originOf(c), recipeOf(c.req.valid('param').app)), 200)
+      c.json(cardOf(originOf(c), recipeOf(c.req.valid('param').app), parts.machines.runtimes()), 200)
 
     const install: RouteHandler<typeof routes.install> = async (c) => {
       const { id, app: appId } = c.req.valid('param')
       const recipe = recipeOf(appId)
       const machine = await parts.machines.row(id)
       const guest = await parts.machines.guestOf(id)
+      const unsupported = unsupportedOn(recipe, machine!.runtime)
+      if (unsupported) throw new ProblemError('conflict', { detail: unsupported })
       if (!runsOn(recipe, machine!.distro))
         throw new ProblemError('conflict', {
           detail: `${recipe.title} runs on ${Object.entries(recipe.packages)
@@ -270,7 +326,7 @@ export const feature: Feature = {
       }
       const seconds = waitSeconds(c, (c.req.valid('json') ?? {}).wait, 20)
       const row = await parts.commands.start(id, {
-        cmd: installScript(recipe, machine!.distro),
+        cmd: installScript(recipe, machine!.distro, machine!.runtime),
         cwd: recipe.dir.startsWith('~/') ? undefined : recipe.dir,
         timeoutSeconds: 1800,
       })
