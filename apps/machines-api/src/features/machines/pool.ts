@@ -12,7 +12,7 @@ import { nodeLogFile, nodeLogFileReader } from '../../kit/streams/node-file.js'
 import type { Events } from '../../kit/events/index.js'
 import type { Network } from '../network/network.js'
 import { DEFAULT_NETWORK, type NetworkPolicy } from '../../drivers/policy.js'
-import type { Driver, Guest, Runtime } from '../../drivers/index.js'
+import type { Capabilities, Driver, Guest, Runtime } from '../../drivers/index.js'
 import type { MachinesRepo } from './repo.js'
 import { CGROUP_SH, contained, parseCgroup, type CgroupSample } from './contained.js'
 import { labelsOf, type Labels, type MachineRow, type StopReason } from './schema.js'
@@ -628,7 +628,17 @@ export const createPool = ({
     running: () => live.size,
     limits,
     save,
-    capabilitiesOf: (runtime: Runtime) => driverOf(runtime).capabilities,
+    /** What a runtime's machines can do; one this server no longer runs (a record from before) can do nothing. */
+    capabilitiesOf: (runtime: Runtime): Capabilities =>
+      byRuntime.get(runtime)?.capabilities ?? {
+        runtime,
+        fork: 'none',
+        snapshots: 'none',
+        liveNetwork: false,
+        console: false,
+        egress: 'packets',
+        diskQuota: false,
+      },
     /** Saved bytes nothing will boot from again. */
     discard: async (runtime: Runtime, bytes: Uint8Array) => {
       await byRuntime.get(runtime)?.discard?.(bytes)

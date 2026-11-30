@@ -170,6 +170,21 @@ export const engineDriver = ({ docker, namespace = 'machines-api', runtime, inst
     pruning.unref()
   }
 
+  /** Waits until a guest's init is done and, with a network, its relay listens, so its first command finds both. */
+  const handOver = async (guest: Guest, networked: boolean) => {
+    const wait = networked
+      ? '[ -e /run/machine/ready ] && (exec 3<>/dev/tcp/127.0.0.1/3128) 2>/dev/null'
+      : '[ -e /run/machine/ready ]'
+    const waited = await guest.exec('bash', [
+      '-c',
+      `for i in $(seq 1200); do ${wait} && exit 0; sleep 0.025; done; exit 1`,
+    ])
+    if (waited.exitCode !== 0) {
+      guest.stop()
+      throw new Error('the container started but its init never finished')
+    }
+  }
+
   /** A started container as a guest: its handle, its live network rules, and its policy gone with it. */
   const guestFor = (gateway: Gateway, container: Docker.Container, id: string, networked: boolean): Guest => {
     const forget = async () => {
@@ -247,32 +262,33 @@ export const engineDriver = ({ docker, namespace = 'machines-api', runtime, inst
         throw error
       }
       const guest = guestFor(gateway, container, id, networked)
-      // Handed over once its init is done and, with a network, its relay listens: its first command finds both
-      const wait = networked
-        ? '[ -e /run/machine/ready ] && (exec 3<>/dev/tcp/127.0.0.1/3128) 2>/dev/null'
-        : '[ -e /run/machine/ready ]'
-      const waited = await guest.exec('bash', [
-        '-c',
-        `for i in $(seq 1200); do ${wait} && exit 0; sleep 0.025; done; exit 1`,
-      ])
-      if (waited.exitCode !== 0) {
-        guest.stop()
-        throw new Error('the container started but its init never finished')
-      }
+      await handOver(guest, networked)
       return guest
     },
     adopt: async (handle, { network, onDenied }) => {
       const gateway = await ready()
       const container = docker.getContainer(`${namespace}-${handle}`)
       const found = await container.inspect().catch(() => undefined)
-      if (!found?.State.Running || found.Config.Labels?.[guestLabel] !== handle) return undefined
+      if (!found || found.Config.Labels?.[guestLabel] !== handle) return undefined
       ours.add(handle)
       const networked = network.mode !== 'off'
       if (networked) {
         await writePolicy(gateway, handle, network)
         if (onDenied) listeners.set(handle, onDenied)
       }
-      return guestFor(gateway, container, handle, networked)
+      // Its engine restarted (the box did): it starts again with its files, its processes gone
+      const stopped = !found.State.Running
+      if (
+        stopped &&
+        !(await container.start().then(
+          () => true,
+          () => false,
+        ))
+      )
+        return undefined
+      const guest = guestFor(gateway, container, handle, networked)
+      if (stopped) await handOver(guest, networked)
+      return guest
     },
     usage: async () => {
       const running = await docker.listContainers({ size: true, filters: { label: [guestLabel] } })

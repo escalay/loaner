@@ -155,4 +155,6 @@ watch(POLICIES, () => {
 })
 // A missed event can't leave a machine without its socket for long
 setInterval(reconcile, 2_000).unref()
+// As its container's first process it has no default signal handling: stop at once when its engine stops it
+for (const signal of ['SIGTERM', 'SIGINT'] as const) process.on(signal, () => process.exit(0))
 console.log(JSON.stringify({ ready: true, machines: servers.size }))
