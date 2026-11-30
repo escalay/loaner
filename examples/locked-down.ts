@@ -3,13 +3,13 @@
  * connection fails inside the machine, and `GET /api/v1/machines/{id}/network` lists each refusal with the change that
  * would allow it.
  *
- *   LOANER_URL=https://loaner.example.com LOANER_KEY=… node locked-down.ts
+ *   LOANER_URL=https://loaner.example.com LOANER_KEY=… node locked-down.ts      (RUNTIME=wasm for a wasm machine)
  */
-import { loanerClient, type LoanerClient } from 'loaner-sdk'
+import { loanerClient, type LoanerClient, type MachineOptions } from 'loaner-sdk'
 
-export const lockedDown = async (loaner: LoanerClient) => {
+export const lockedDown = async (loaner: LoanerClient, { runtime = 'container' }: Pick<MachineOptions, 'runtime'> = {}) => {
   const machine = await loaner.create({
-    runtime: 'container',
+    runtime,
     network: { mode: 'allowlist', allow: ['deb.debian.org'] },
   })
   try {
@@ -23,6 +23,6 @@ export const lockedDown = async (loaner: LoanerClient) => {
 
 if (import.meta.main) {
   const loaner = loanerClient({ url: process.env.LOANER_URL ?? 'http://localhost:4400', key: process.env.LOANER_KEY })
-  const { mirror, elsewhere } = await lockedDown(loaner)
+  const { mirror, elsewhere } = await lockedDown(loaner, { runtime: process.env.RUNTIME === 'wasm' ? 'wasm' : 'container' })
   console.log(`deb.debian.org: ${mirror ? 'reached' : 'refused'}, example.com: ${elsewhere ? 'reached' : 'refused'}`)
 }
