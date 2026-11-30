@@ -121,6 +121,17 @@ a server, a machine held to one host, and the fixes above.
 - Report what it uses (memory, CPU, disk, the busiest processes) and, for wasm machines, the kernel's console.
 - Send events as a feed or as signed webhooks: machines starting and stopping, commands ending, connections refused.
 
+## How fast
+
+Timed through the SDK on Loaner 0.3.0, median of 20 runs ([docs/benchmarks.md](docs/benchmarks.md) has the slow
+runs too, a small VPS, and the script to time your own server):
+
+| | M4 Max workstation | 4-vCPU VPS |
+|---|---|---|
+| Make a machine | 213 ms | 1.3 s |
+| Run a command | 91 ms | 574 ms |
+| Fork into 5 running copies | 768 ms | 4.0 s |
+
 ## How it fits together
 
 ```mermaid
