@@ -3509,7 +3509,7 @@
           "href": "https://machines.example.com/api/v1/webhooks/whk_0mx3hco54bgsztvj353/test"
         }
       },
-      "secret": "whsec_VAdMe2rmxYJCeEg2E5Th0EsTkJFpwmZ3UZ6RnbrUhz0="
+      "secret": "whsec_example0000000000000000000000000000000000000"
     }
   },
   "GET /api/v1/webhooks/{id}": {
