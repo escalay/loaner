@@ -18,9 +18,18 @@ export interface KeyPolicy {
 
 export const callerOf = (c: Context) => c.get('caller' as never) as Caller | undefined
 
-/** What a caller's things are filed under: a key's name, a person's email, an agent's person; null when no one signed in. */
+/**
+ * What a caller's things are filed under: a key's name, a person's email, a signed-in agent's own client (each
+ * client its own, whoever approved it); null when no one signed in.
+ */
 export const ownerOf = (caller: Caller | undefined): string | null =>
-  !caller ? null : caller.kind === 'key' ? caller.name : caller.kind === 'person' ? caller.email : caller.owner
+  !caller
+    ? null
+    : caller.kind === 'key'
+      ? caller.name
+      : caller.kind === 'person'
+        ? caller.email
+        : `agent:${caller.client ?? caller.owner}`
 
 const policyOf = (row: KeyPolicyRow | undefined): KeyPolicy | null =>
   row

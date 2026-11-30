@@ -23,6 +23,7 @@ import {
   featureTools,
   KEYS_TAG,
   keyTools,
+  hashApiKey,
   parseApiKeys,
   registerKeys,
   storedKeysOf,
@@ -35,6 +36,7 @@ import { guideSkills, inProcess, mcpServerFactory, mountMcp } from './kit/mcp/in
 import { randomBytes } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { APPROVE_PATH, askForAdminKey, registerSignIn } from './features/access/sign-in.js'
 import { createRunner, type Runner } from './features/commands/runner.js'
 import { commandsRepo } from './features/commands/repo.js'
 import type { Driver } from './drivers/index.js'
@@ -64,8 +66,13 @@ export type Env = {
   MACHINE_MEMORY_MIB?: string
   /** What a machine may write to its disk unless it asks, in MiB, where its runtime tracks it (default 10240). */
   MACHINE_DISK_MIB?: string
-  /** `keys` asks every caller for an API key; `open` (the default, a local box) lets anyone in. */
+  /** `keys` asks every caller for an API key; `open` (the default here, a local box; the image says keys) lets anyone in. */
   AUTH?: string
+  /**
+   * The box's own key, kept as a secret (a deployment's Infisical): it sees everything, makes keys for apps
+   * (`POST /api/keys`), and approves agents' OAuth sign-ins. Hashed at start, like API_KEYS' entries.
+   */
+  ADMIN_KEY?: string
   /** What runs machines, the default first: `unkernel` (wasm, in this process) and/or `docker` (default unkernel). */
   DRIVERS?: string
   /**
@@ -146,7 +153,14 @@ export const createApp = async ({
   drivers?: readonly Driver[]
 }) => {
   const open = env.AUTH !== 'keys'
-  const fixedKeys = [...parseApiKeys(env.API_KEYS).values()]
+  const adminHash = env.ADMIN_KEY ? hashApiKey(env.ADMIN_KEY) : undefined
+  const apiKeys = parseApiKeys(env.API_KEYS)
+  if (adminHash) apiKeys.set(adminHash, 'admin')
+  const fixedKeys = [...apiKeys.values()]
+  if (!open && !fixedKeys.length)
+    console.error(
+      'machines-api: AUTH=keys and no key to start with: set ADMIN_KEY (any long random secret) to use this server, or AUTH=open on a private network',
+    )
   const access = env.ACCESS_TEAM && env.ACCESS_AUD ? { team: env.ACCESS_TEAM, audience: env.ACCESS_AUD } : undefined
   // Who may approve a sign-in on the kit's pages: the person Access proved. With the people part (`kit add people`),
   // ask its session too, or a deploy signed in by passkey alone can never approve (its README's owner asks Access too):
@@ -161,6 +175,8 @@ export const createApp = async ({
         store: await dbOAuthStore(db),
         owner,
         reuseGraceSeconds: 30,
+        // No single sign-on on a self-hosted box: the admin key approves, on the app's own page
+        approve: askForAdminKey,
       })
     : undefined
   const app = createAgentApi({
@@ -172,17 +188,17 @@ export const createApp = async ({
       '- **Long commands:** a command still running after `wait` answers `202` with `Location`; `GET` it with `?wait=25` until `status` is not `running`, and read `/output` by byte offset (or follow it live as server-sent events).',
       '- **Many at once:** `POST /machines/{id}/fork` copies a machine `count` times; `POST /machines/{id}/scripts` runs a whole script as one command.',
       '- **What happened:** `GET /api/v1/events?after=&wait=25` (or signed webhooks): machines stopping and why, commands ending, connections refused.',
-      '- **Auth:** open by default (run it on a private network); `AUTH=keys` asks for a key, and a key made with `POST /api/keys` sees only its own machines.',
+      '- **Auth:** `AUTH=keys` (the image’s default) asks for a key: `ADMIN_KEY` sees everything and makes keys for apps with `POST /api/keys`, each seeing only its own machines; agents can also sign in with OAuth, approved with the admin key. `AUTH=open` (local runs) lets anyone in.',
       '- **Agent guide:** [/llms.txt](/llms.txt). **MCP:** `/mcp`.',
     ].join('\n'),
     tags: [...FEATURES.map((feature) => feature.tag), KEYS_TAG],
     // AUTH=keys asks every caller for a key; otherwise (a local box, by decision) the API and MCP are open
     auth: {
       realm: 'machines-api',
-      keys: parseApiKeys(env.API_KEYS),
+      keys: apiKeys,
       storedKeys: storedKeysOf(db),
       access,
-      ...(open ? { open: ['/api/*', '/mcp'] } : {}),
+      open: [APPROVE_PATH, ...(open ? ['/api/*', '/mcp'] : [])],
     },
     oauth,
     // brand/ (`npx @escalay/kit brand` renders it): the favicon and icons, and the name MCP, the docs and the guide show
@@ -191,6 +207,7 @@ export const createApp = async ({
     // In the database, so every instance (each Worker isolate) shares Idempotency-Key answers
     guards: { store: await dbGuardStore(db) },
   })
+  if (oauth) registerSignIn(app, oauth, adminHash)
   // OAuth is off without its key: its metadata names the setting rather than answering a bare 404
   if (!oauth)
     app.get('/.well-known/oauth-*', (c) =>

@@ -38,7 +38,8 @@ COPY apps/machines-api/guide apps/machines-api/guide
 COPY apps/machines-api/container apps/machines-api/container
 COPY apps/machines-api/tsconfig.json apps/machines-api/
 WORKDIR /repo/apps/machines-api
-ENV PORT=80 STATE_DIR=/state NODE_ENV=production
+# Keys asked for unless AUTH=open: a deployed box is reachable by others
+ENV PORT=80 STATE_DIR=/state NODE_ENV=production AUTH=keys
 EXPOSE 80
 VOLUME /state
 HEALTHCHECK --interval=10s --start-period=30s CMD wget -qO- http://127.0.0.1/api/health || exit 1

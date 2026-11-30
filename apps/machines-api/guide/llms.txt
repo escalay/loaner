@@ -143,6 +143,9 @@ and apt never leaves it: `["deb.debian.org"]` is the whole list for installing p
 - Installed what you need? `POST /api/v1/machines/{id}/snapshots` (save_snapshot), then start ready copies with
   `POST /api/v1/machines` and `fromSnapshot` in about a second, instead of installing again. A copy runs on the
   runtime its snapshot was saved on.
+- A deployed box asks for a key (`Authorization: Bearer …`): its admin key, or one the admin key made. MCP clients
+  can sign in with OAuth instead (they find it from the 401): the box's owner approves with the admin key, and a
+  signed-in client sees only the machines it makes.
 - With `AUTH=keys`, a key made with `POST /api/keys` (create_key) sees only the machines it made, and
   `PUT /api/v1/key-policies/{name}` (set_key_policy) bounds what it may make (names, how many, idle time, network).
 
