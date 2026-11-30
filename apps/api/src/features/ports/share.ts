@@ -1,8 +1,9 @@
 /**
  * A machine's port at a public URL: sharing one gives `<slug>.<host>`, an unguessable name (24 letters and digits),
  * and every request to that host is the port's, streamed to the server inside and back, before any auth: the URL
- * is the secret. Unsharing, or the machine ending, ends it. The host is PORTS_DOMAIN, or the API's own (on localhost
- * that needs nothing, since `*.localhost` is this machine; a deployment needs `*.<host>` in its DNS and certificate).
+ * is the secret. Unsharing, or the machine ending, ends it. The host comes from PORTS_HOST (`{slug}-ports.example.com`),
+ * PORTS_DOMAIN (`{slug}.<domain>`) or the API's own host (`{slug}.<host>`; on localhost that needs nothing, since
+ * `*.localhost` is this machine). A proxy in front asks TLS_ASK before it gets a certificate for one.
  */
 import { createRoute, z, type RouteHandler } from '@hono/zod-openapi'
 import { and, eq } from 'drizzle-orm'
@@ -23,7 +24,37 @@ export const SHARED_PORTS_MIGRATIONS = [
   'create table if not exists shared_ports (slug text primary key, machine_id text not null, port integer not null, created_at text not null); create unique index if not exists shared_ports_by_machine on shared_ports (machine_id, port)',
 ] as const
 
-const SLUG = /^([a-z0-9]{24})\./
+/** What a proxy with on-demand certificates (Caddy's `ask`) calls with `?domain=`: 200 only for a shared port's host. */
+export const TLS_ASK = '/api/ports/tls-ask'
+
+/** Where shared ports live, as one host template with `{slug}` in it, read both ways. */
+export const portHosts = ({ template, domain }: { template?: string; domain?: string }) => {
+  const own = !template && !domain
+  const pattern = (template ?? (domain ? `{slug}.${domain}` : '{slug}.')).toLowerCase()
+  const parts = pattern.split('{slug}')
+  if (parts.length !== 2)
+    throw new Error(`PORTS_HOST must hold {slug} once, like {slug}-ports.example.com (it is ${template})`)
+  const [before, after] = parts as [string, string]
+  return {
+    /** The host a slug is shared at: with no domain set, `<slug>.` and the API's own host (its port included). */
+    hostOf: (slug: string, apiHost: string) => `${before}${slug}${after}${own ? apiHost : ''}`,
+    /**
+     * The slug a host names, or undefined when it isn't a shared port's. With no domain set any `<slug>.<host>` is
+     * one, unless `apiHost` pins which host it must be under.
+     */
+    slugOf: (host: string, apiHost?: string) => {
+      const name = host.toLowerCase().replace(/:\d+$/, '')
+      if (!name.startsWith(before)) return undefined
+      const slug = name.slice(before.length, before.length + 24)
+      const rest = name.slice(before.length + 24)
+      if (!/^[a-z0-9]{24}$/.test(slug)) return undefined
+      if (!own) return rest === after ? slug : undefined
+      if (apiHost !== undefined) return rest === `.${apiHost.replace(/:\d+$/, '')}` ? slug : undefined
+      return rest.length > 1 && rest.startsWith('.') ? slug : undefined
+    },
+  }
+}
+export type PortHosts = ReturnType<typeof portHosts>
 /** Hop-by-hop headers, which belong to one connection and never cross a proxy. */
 const HOP = ['connection', 'keep-alive', 'transfer-encoding', 'upgrade', 'te', 'trailer', 'proxy-connection', 'host']
 
@@ -109,20 +140,25 @@ export const shareTools: McpTool[] = [
   }),
 ]
 
-/** `http://<slug>.<host>`: PORTS_DOMAIN's, or the API's own (with its port). */
-const urlOf = (origin: string, slug: string, domain: string | undefined) => {
+/**
+ * A shared port's URL: under PUBLIC_HOST over https when the server has one, whichever way the API was called (straight
+ * to the container, or in-process over MCP); else on the scheme and host the API was reached by.
+ */
+const urlOf = (origin: string, slug: string, hosts: PortHosts, publicHost?: string) => {
+  if (publicHost && !/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(publicHost))
+    return `https://${hosts.hostOf(slug, publicHost)}`
   const { protocol, host } = new URL(origin)
-  return `${protocol}//${slug}.${domain ?? host}`
+  return `${protocol}//${hosts.hostOf(slug, host)}`
 }
 
 export const registerSharing = async (
   // oxlint-disable-next-line typescript/no-explicit-any -- the app's OpenAPIHono with its own env types
   app: any,
-  { db, pool, domain }: { db: Db; pool: MachinePool; domain?: string },
+  { db, pool, hosts, publicHost }: { db: Db; pool: MachinePool; hosts: PortHosts; publicHost?: string },
 ) => {
   await migrate(db, 'shared_ports', SHARED_PORTS_MIGRATIONS)
   const cardOf = (origin: string, row: typeof sharedPorts.$inferSelect) => ({
-    url: urlOf(origin, row.slug, domain),
+    url: urlOf(origin, row.slug, hosts, publicHost),
     lasts: 'until DELETE on _links.unshare (unshare_port) or the machine ending; it never expires on its own',
     port: row.port,
     machineId: row.machineId,
@@ -157,16 +193,30 @@ export const registerSharing = async (
 }
 
 /**
- * Answers a request whose host is a shared port's (`<slug>.<host>`), or undefined for every other request: run before
- * the API, since the URL is the secret and nobody visiting it holds a key.
+ * Answers TLS_ASK: 200 when `domain` is the host of a port shared now, else 404, so a proxy never asks a certificate
+ * authority for a name nobody shared. With no domain set, the host must sit under `publicHost`.
+ */
+export const tlsAsk =
+  ({ db, hosts, publicHost }: { db: Db; hosts: PortHosts; publicHost?: string }) =>
+  async (request: Request): Promise<Response | undefined> => {
+    const url = new URL(request.url)
+    if (url.pathname !== TLS_ASK) return undefined
+    const slug = hosts.slugOf(url.searchParams.get('domain') ?? '', publicHost ?? '')
+    const [row] = slug ? await db.select().from(sharedPorts).where(eq(sharedPorts.slug, slug)) : []
+    return new Response(null, { status: row ? 200 : 404 })
+  }
+
+/**
+ * Answers a request whose host is a shared port's, or undefined for every other request: run before the API, since
+ * the URL is the secret and nobody visiting it holds a key.
  */
 export const sharedPortServer =
-  ({ db, pool, domain }: { db: Db; pool: MachinePool; domain?: string }) =>
+  ({ db, pool, hosts }: { db: Db; pool: MachinePool; hosts: PortHosts }) =>
   async (request: Request): Promise<Response | undefined> => {
     const url = new URL(request.url)
     const host = (request.headers.get('host') ?? url.host).toLowerCase()
-    const slug = SLUG.exec(host)?.[1]
-    if (!slug || (domain && host.split(':')[0] !== `${slug}.${domain}`)) return undefined
+    const slug = hosts.slugOf(host)
+    if (!slug) return undefined
     const text = (status: number, body: string) =>
       new Response(`${body}\n`, { status, headers: { 'content-type': 'text/plain; charset=utf-8' } })
     const [row] = await db.select().from(sharedPorts).where(eq(sharedPorts.slug, slug))

@@ -7,7 +7,7 @@ import { createRoute, z, type RouteHandler } from '@hono/zod-openapi'
 import { HAL_JSON, LinksSchema, linksOf, originOf, problemResponses, ProblemError } from '../../kit/index.js'
 import { applyWait, waitQuery, waitSeconds } from '../../kit/streams/index.js'
 import { LISTENING_SH, parseListening, type Listener } from './listening.js'
-import { registerSharing, SHARED_PORTS_MIGRATIONS, shareTools } from './share.js'
+import { portHosts, registerSharing, SHARED_PORTS_MIGRATIONS, shareTools } from './share.js'
 import { mcpTool, type McpTool } from '../../kit/mcp/index.js'
 import type { Feature } from '../index.js'
 import { id as machineParam, PATH as MACHINES } from '../machines/routes.js'
@@ -217,7 +217,12 @@ export const feature: Feature = {
   tag: { name: TAG, description: 'Reach servers running inside a machine.' },
   migrations: SHARED_PORTS_MIGRATIONS,
   register: async (app, { db, env, parts }) => {
-    await registerSharing(app, { db, pool: parts.machines, domain: env.PORTS_DOMAIN })
+    await registerSharing(app, {
+      db,
+      pool: parts.machines,
+      hosts: portHosts({ template: env.PORTS_HOST, domain: env.PORTS_DOMAIN }),
+      publicHost: env.PUBLIC_HOST,
+    })
     const handle: RouteHandler<typeof route> = async (c) => {
       const { id, port } = c.req.valid('param')
       const input = c.req.valid('json') ?? {}

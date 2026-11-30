@@ -42,7 +42,7 @@ import { randomBytes } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { APPROVE_PATH, askForAdminKey, registerSignIn } from './features/access/sign-in.js'
-import { sharedPortServer } from './features/ports/share.js'
+import { portHosts, sharedPortServer, tlsAsk } from './features/ports/share.js'
 import { createRunner, type Runner } from './features/commands/runner.js'
 import { commandsRepo } from './features/commands/repo.js'
 import type { Driver } from './drivers/index.js'
@@ -112,6 +112,11 @@ export type Env = {
    * API's own host, which on localhost needs nothing.
    */
   PORTS_DOMAIN?: string
+  /**
+   * Where shared ports live when they can't sit under one domain: a host with `{slug}` in it, such as
+   * `{slug}-ports.example.com` (its DNS and certificate need `*-ports.example.com`). Wins over PORTS_DOMAIN.
+   */
+  PORTS_HOST?: string
 }
 
 /** This API's own ID, kept in its state folder from its first start: what it claims a docker namespace with. */
@@ -332,10 +337,13 @@ export const createApp = async ({
   })
   mountMcp(app, { factory, allowedHostnames: [env.PUBLIC_HOST ?? 'localhost', 'localhost', '127.0.0.1'] })
   // kit:mounts
-  // A shared port's host (`<slug>.<host>`) is answered before the API: its URL is the secret, its visitors hold no key
-  const servePort = sharedPortServer({ db, pool: machines, domain: env.PORTS_DOMAIN })
+  // A shared port's host is answered before the API: its URL is the secret, its visitors hold no key. So is the check a
+  // proxy makes before it asks for a certificate for one
+  const hosts = portHosts({ template: env.PORTS_HOST, domain: env.PORTS_DOMAIN })
+  const askTls = tlsAsk({ db, hosts, publicHost: env.PUBLIC_HOST })
+  const servePort = sharedPortServer({ db, pool: machines, hosts })
   const api = app.fetch.bind(app)
-  app.fetch = async (request, ...rest) => (await servePort(request)) ?? api(request, ...rest)
+  app.fetch = async (request, ...rest) => (await askTls(request)) ?? (await servePort(request)) ?? api(request, ...rest)
   // The server sends the usage report once a day (src/server.ts); this says whether it went and why not
   return Object.assign(app, { sendUsage: () => usage.sendDaily(db, telemetryEnv(env)) })
 }
