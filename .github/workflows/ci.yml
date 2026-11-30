@@ -39,7 +39,8 @@ jobs:
       # then the packages' and the desktop demo's types
       - run: pnpm -C apps/api check
       # The demo's chat comes from vendor/agentak, which is built before anything can type-check against it
-      - run: pnpm -C vendor/agentak build
+      # agentak pins its own pnpm version, which this workspace's pnpm would otherwise refuse to run under
+      - run: pnpm --config.package-manager-strict=false -C vendor/agentak build
       - run: pnpm typecheck
 
   test:

@@ -336,7 +336,8 @@ export const feature: Feature = {
       method: 'POST',
       body: JSON.stringify({ cmd: SAMPLE_SERVER, timeoutSeconds: 60, wait: 0 }),
     })
-    await new Promise((resolve) => setTimeout(resolve, 800))
+    // Ready the moment it listens, however slow the machine
+    await request(`/api/v1/machines/${machine}/ports/8000?wait=25`)
     return {
       fetch_port: { machine, port: 8000, path: '/' },
       wait_for_port: { machine, port: 8000, wait: 5 },

@@ -331,7 +331,9 @@ describe('files and ports', () => {
       method: 'POST',
       body: JSON.stringify({ cmd: SAMPLE_SERVER, timeoutSeconds: 0, wait: 0 }),
     })
-    await new Promise((resolve) => setTimeout(resolve, 800))
+    // The port's own wait answers the moment the server listens, however slow the machine is
+    const listening = await call<{ listening: boolean }>(`/api/v1/machines/${m.id}/ports/8000?wait=25`)
+    expect(listening.body.listening).toBe(true)
     expect(
       (await call(`/api/v1/machines/${m.id}/ports/8000/fetch`, { method: 'POST', body: JSON.stringify({ path: '/' }) }))
         .body,
