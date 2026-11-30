@@ -132,6 +132,8 @@ runs too, a small VPS, and the script to time your own server):
 | Run a command | 91 ms | 574 ms |
 | Fork into 5 running copies | 768 ms | 4.0 s |
 
+With `WARM_MACHINES=2`, Loaner keeps machines booted ahead, and the VPS hands one out in 51 ms.
+
 ## How it fits together
 
 ```mermaid
