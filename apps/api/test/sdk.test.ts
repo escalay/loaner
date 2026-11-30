@@ -1,30 +1,22 @@
 /**
  * The TS SDK (packages/sdk) against a real API, used the way a person's code would: machines, commands followed to
  * the end with their output streamed, scripts, files, a server reached and shared, forks, snapshots, errors, and
- * templates where there is a Docker engine.
+ * templates.
  */
 import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { loanerClient, LoanerError } from 'loaner-sdk'
-import Docker from 'dockerode'
 import { afterAll, describe, expect, it } from 'vitest'
 import { createApp } from '../src/app.js'
-import { dockerDriver } from '../src/drivers/docker/driver.js'
 import { stopAllMachines } from '../src/features/machines/pool.js'
 import { SAMPLE_SERVER } from '../src/features/ports/index.js'
 import { testDb } from '../src/kit/index.js'
 
-const engine = await new Docker()
-  .ping()
-  .then(() => true)
-  .catch(() => false)
-
-const appWith = async (drivers?: Parameters<typeof createApp>[0]['drivers']) => {
+const appWith = async () => {
   const app = await createApp({
     db: await testDb(),
     env: { STATE_DIR: mkdtempSync(join(tmpdir(), 'sdk-')), MACHINE_MEMORY_MIB: '256' },
-    ...(drivers ? { drivers } : {}),
   })
   return { app, machines: loanerClient({ url: 'http://localhost', fetch: (request) => app.fetch(request) }) }
 }
@@ -90,20 +82,19 @@ describe('the SDK', () => {
     expect(error).toMatchObject({ status: 404, code: 'not_found', detail: expect.stringContaining('No machine') })
   })
 
-  it.skipIf(!engine)(
-    'builds a template and starts machines from it',
-    async () => {
-      const { machines } = await appWith([dockerDriver({ namespace: 'loaner-sdk' })])
-      const template = await machines.templates.create({
-        name: 'sdk-jq',
-        dockerfile: 'FROM alpine:3.24\nRUN apk add --no-cache jq\n',
-      })
-      expect(template).toMatchObject({ status: 'ready', distro: 'alpine' })
-      const machine = await machines.create({ template: 'sdk-jq' })
-      expect((await machine.run('echo \'{"n": 7}\' | jq .n')).output).toBe('7\n')
-      await machine.delete()
-      await machines.templates.delete('sdk-jq')
-    },
-    600_000,
-  )
+  // On wasm: no Docker needed, and a build in seconds (the container build is test/containers.test.ts's)
+  it('builds a template and starts machines from it', async () => {
+    const { machines } = await appWith()
+    const template = await machines.templates.create({
+      name: 'sdk-n',
+      runtime: 'wasm',
+      memoryMiB: 512,
+      dockerfile: 'FROM alpine\nRUN echo 7 > /opt/n\nENV N_FILE=/opt/n',
+    })
+    expect(template).toMatchObject({ status: 'ready', runtime: 'wasm', distro: 'alpine', memoryMiB: 512 })
+    const machine = await machines.create({ template: 'sdk-n' })
+    expect((await machine.run('cat "$N_FILE"')).output).toBe('7\n')
+    await machine.delete()
+    await machines.templates.delete('sdk-n')
+  }, 120_000)
 })
