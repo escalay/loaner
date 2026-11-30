@@ -86,6 +86,8 @@ export type Env = {
   MAX_MACHINES?: string
   /** Default machines kept booted ahead, so a plain create answers at once (default 0). They count in MAX_MACHINES. */
   WARM_MACHINES?: string
+  /** Loaner's own templates to build and keep, comma-separated (`node`; none by default, `node` in the release's compose file). */
+  TEMPLATES_BUILTIN?: string
   /** Guest memory a machine gets unless it asks, in MiB (default 1024). */
   MACHINE_MEMORY_MIB?: string
   /** What a machine may write to its disk unless it asks, in MiB, where its runtime tracks it (default 10240). */

@@ -147,6 +147,10 @@ and apt never leaves it: `["deb.debian.org"]` is the whole list for installing p
 For the same tools on every new machine, use a template; to keep one machine's work in progress (its files, what
 it installed along the way), save a snapshot.
 
+Some servers come with templates of their own (`builtin: true` in `GET /api/v1/templates`): `node` has Node 26 with
+npm, pnpm and bun, so `POST /api/v1/machines {"template": "node"}` gives a machine ready for a JavaScript app, with
+nothing to install first.
+
 `POST /api/v1/templates` (create_template) with `{"name": "py", "image": "python:3.13-slim"}`
 or `{"name": "py", "dockerfile": "FROM python:3.13-slim\nRUN pip install numpy\n"}` builds a template in the
 background (a minute or so): `GET /api/v1/templates/py?wait=25` (get_template) until `status` is `ready`, then
