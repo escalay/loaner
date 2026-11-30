@@ -17,7 +17,8 @@ The latest release. `GET /api/v1/updates` says whether a newer one is out, and t
 ## Checking the image
 
 Every image is signed with cosign, keyless, by this repository's release workflow on `main`, and carries build
-provenance and an SBOM. Check one before you run it:
+provenance and an SBOM. Check one before you run it, with cosign 3 or newer (cosign 2 can't read these signatures
+and says "no signatures found"):
 
 <!-- x-release-please-start-version -->
 ```sh
