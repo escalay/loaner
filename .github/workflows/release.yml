@@ -9,7 +9,9 @@
 # two signature checks are run against the release here before it is published. The notes open with
 # docs/releases/<version>.md when that file exists. The release is published last. The SDK (packages/sdk, npm
 # `loaner-sdk`) is published with the release by trusted publishing, with provenance and no npm token. With the
-# repository variable DOCKERHUB_IMAGE set, each release is then copied to Docker Hub too (job "mirror").
+# repository variable DOCKERHUB_IMAGE set, each release is then copied to Docker Hub too (job "mirror"). With the
+# repository variable DEPLOY_HEALTH_URL set, each release is then deployed to the maintainers' own server (job
+# "deploy").
 name: Release
 
 on:
@@ -285,3 +287,31 @@ jobs:
           cosign verify "${HUB}@${DIGEST}" \
             --certificate-identity "https://github.com/${GITHUB_REPOSITORY}/.github/workflows/release.yml@refs/heads/main" \
             --certificate-oidc-issuer https://token.actions.githubusercontent.com > /dev/null
+
+  # The maintainers' own server follows every release: its deploy hook (secrets DEPLOY_HOOK and DEPLOY_HOOK_TOKEN, the
+  # same pair as its LOANER_UPDATE_HOOK) pulls :latest, then the job waits until DEPLOY_HEALTH_URL answers the new
+  # version, so a release that doesn't come up there fails here
+  deploy:
+    needs: [release-please, image]
+    if: ${{ vars.DEPLOY_HEALTH_URL != '' && needs.release-please.outputs.created == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions: {}
+    steps:
+      - name: Call the deploy hook, then wait for the new version
+        env:
+          HOOK: ${{ secrets.DEPLOY_HOOK }}
+          TOKEN: ${{ secrets.DEPLOY_HOOK_TOKEN }}
+          HEALTH: ${{ vars.DEPLOY_HEALTH_URL }}
+          TAG: ${{ needs.release-please.outputs.tag }}
+        run: |
+          curl -fsS -m 30 -X POST -H "authorization: Bearer $TOKEN" "$HOOK" > /dev/null
+          want=${TAG#v}
+          got=
+          for _ in $(seq 1 60); do
+            got=$(curl -fsS -m 10 "$HEALTH" | jq -r .version) || got=
+            if [ "$got" = "$want" ]; then echo "$HEALTH answers $want"; exit 0; fi
+            sleep 10
+          done
+          echo "::error::$HEALTH answers ${got:-nothing} after 10 minutes, not $want"
+          exit 1
