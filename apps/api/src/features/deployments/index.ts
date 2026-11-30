@@ -16,6 +16,7 @@ import { commandsRepo } from '../commands/repo.js'
 import { templatesRepo } from '../templates/repo.js'
 import type { Feature } from '../index.js'
 import { runPipeline } from './pipeline.js'
+import { superviseDeployments } from './supervisor.js'
 import { deploymentsRepo } from './repo.js'
 import {
   DEPLOYMENT_KINDS,
@@ -55,7 +56,9 @@ const name = z
 const DeploymentSchema = z
   .object({
     name: z.string(),
-    kind: z.enum(DEPLOYMENT_KINDS).openapi({ description: '`preview`: stops after `ttlMinutes` idle.' }),
+    kind: z
+      .enum(DEPLOYMENT_KINDS)
+      .openapi({ description: '`preview`: stops after `ttlMinutes` idle. `app`: keeps running until deleted.' }),
     status: z.enum(DEPLOYMENT_STATUSES).openapi({
       description:
         '`waiting` for its upload (PUT _links.upload), `building` (follow it with `?wait=25`), `ready` (served at `url`), `failed` (`step` and `error` say why; a version that served before still does).',
@@ -113,6 +116,10 @@ const CreateSchema = z
       })
       .optional()
       .openapi({ description: 'Deploy a folder from one of your machines (node_modules is left out).' }),
+    kind: z.enum(DEPLOYMENT_KINDS).default('preview').openapi({
+      description:
+        '`preview` (the default) stops after `ttlMinutes` idle. `app` keeps running until it is deleted: its machine never idles out. Either way its app is started again when it exits or after a Loaner restart.',
+    }),
     upload: z.boolean().optional().openapi({
       description: 'Upload the code next: the answer’s `_links.upload` takes a tar.gz of the folder (PUT).',
     }),
@@ -292,10 +299,19 @@ const tools: McpTool[] = [
     input: z.object({
       name: z.string().describe('Its name: 3 to 40 lower-case letters, digits and dashes.'),
       machine: z.string().optional().describe('A machine of yours with the app’s folder on it.'),
-      path: z.string().optional().describe('The app’s folder on that machine (default ~/app).'),
+      path: z
+        .string()
+        .optional()
+        .describe(
+          'The app’s folder: on that machine (default ~/app), or inside the git repository (a monorepo’s apps/web).',
+        ),
       git: z.string().optional().describe('An https git URL to deploy instead.'),
       ref: z.string().optional().describe('The git branch or tag (default: the repository’s default).'),
       env: z.record(z.string(), z.string()).optional().describe('Environment for its build and start.'),
+      kind: z
+        .enum(DEPLOYMENT_KINDS)
+        .optional()
+        .describe('preview (the default): stops after 2 idle hours. app: keeps running until delete_deployment.'),
     }),
     annotations: { openWorldHint: true },
     cli: {
@@ -305,14 +321,15 @@ const tools: McpTool[] = [
         { run: 'deployment create --name focus --machine <machine> --path ~/app', about: 'From a machine' },
       ],
     },
-    call: ({ name: deploymentName, machine, path, git, ref, env }) => ({
+    call: ({ name: deploymentName, machine, path, git, ref, env, kind }) => ({
       method: 'POST',
       path: PATH,
       body: {
         name: deploymentName,
-        ...(git ? { git: { url: git, ...(ref ? { ref } : {}) } } : {}),
+        ...(git ? { git: { url: git, ...(ref ? { ref } : {}), ...(path ? { path } : {}) } } : {}),
         ...(machine ? { machine: { id: machine, path: path ?? '~/app' } } : {}),
         ...(env ? { env } : {}),
+        ...(kind ? { kind } : {}),
       },
     }),
     summarize: (d: Card) => `${line(d)}\nget_deployment "${d.name}" with wait 25 until it is ready or failed.`,
@@ -405,6 +422,7 @@ export const feature: Feature = {
     const repo = deploymentsRepo(db)
     const templates = templatesRepo(db)
     const hosts = portHosts({ template: env.PORTS_HOST, domain: env.PORTS_DOMAIN })
+    superviseDeployments({ repo, pool: parts.machines, commands: parts.commands, records: commandsRepo(db) })
     /** Each name's newest deploy: an older one still building stops at its next step. */
     const generations = new Map<string, number>()
 
@@ -480,9 +498,13 @@ export const feature: Feature = {
           ? { type: 'machine', machine: input.machine.id, path: input.machine.path }
           : { type: 'archive' }
       const at = new Date().toISOString()
+      // Only a start command on the machine that serves now (not one of a build this deploy supersedes)
+      const carried = existing?.commands.start
+      const serving =
+        carried && (await commandsRepo(db).get(carried))?.machineId === existing?.machineId ? carried : undefined
       const row: DeploymentRow = {
         name: input.name,
-        kind: 'preview',
+        kind: input.kind,
         owner,
         status: input.upload ? 'waiting' : 'building',
         step: input.upload ? 'upload' : 'machine',
@@ -494,8 +516,10 @@ export const feature: Feature = {
         port: existing?.port ?? null,
         source,
         env: input.env ?? {},
-        ttlMinutes: input.ttlMinutes ?? PREVIEW_TTL_MINUTES,
-        commands: {},
+        ttlMinutes: input.kind === 'preview' ? (input.ttlMinutes ?? PREVIEW_TTL_MINUTES) : null,
+        // The serving version's app stays supervised, and its log readable, until the new one takes over
+        commands: serving ? { start: serving } : {},
+        startCmd: existing?.startCmd ?? null,
         createdAt: existing?.createdAt ?? at,
         updatedAt: at,
       }
@@ -606,11 +630,12 @@ export const feature: Feature = {
       const row = await visible(c, deploymentName)
       // A build still running stops at its next step; the machine it serves from stops now
       generations.set(row.name, (generations.get(row.name) ?? 0) + 1)
+      // Gone from the records first, so nothing starts its app again while its machine stops
+      await repo.remove(row.name)
       if (row.machineId)
         await parts.machines
           .stop(row.machineId, 'requested', `its deployment ${row.name} was taken down`)
           .catch(() => undefined)
-      await repo.remove(row.name)
       return c.body(null, 204)
     }
 

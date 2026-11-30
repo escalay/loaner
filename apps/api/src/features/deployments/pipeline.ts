@@ -10,7 +10,7 @@ import { run, text, writeBytes } from '../files/shell.js'
 import type { MachinePool } from '../machines/pool.js'
 import { LISTENING_SH, parseListening } from '../ports/listening.js'
 import type { TemplatesRepo } from '../templates/repo.js'
-import type { Runtime } from '../../drivers/index.js'
+import type { Guest, Runtime } from '../../drivers/index.js'
 import { planOf, SERVE_MJS, type LoanerJson } from './detect.js'
 import type { DeploymentsRepo } from './repo.js'
 import type { DeploymentRow } from './schema.js'
@@ -18,6 +18,7 @@ import type { DeploymentRow } from './schema.js'
 const TEMPLATE = 'node'
 const APP = '~/app'
 const SERVE = '/home/user/.loaner/serve.mjs'
+const PID = '/home/user/.loaner/app.pid'
 const STEP_SECONDS = 900
 const START_SECONDS = 90
 
@@ -56,10 +57,50 @@ const tailOf = async (commands: Runner, id: string) => {
   return text(slice.bytes).trim().split('\n').slice(-12).join('\n')
 }
 
+/** The environment an app's build and start get: its own, then PORT and HOST, with npm's notices off. */
+export const appEnv = (row: Pick<DeploymentRow, 'env'>, port: number) => ({
+  // npm's update and funding notices would fill the build log
+  NPM_CONFIG_UPDATE_NOTIFIER: 'false',
+  NPM_CONFIG_FUND: 'false',
+  ...row.env,
+  PORT: String(port),
+  HOST: '0.0.0.0',
+})
+
+/**
+ * Starts an app's start command in ~/app, after stopping what an earlier start left running (its process group, by
+ * the pid it wrote): on an engine that outlived a Loaner restart, it would still hold the port.
+ */
+export const launch = async (
+  commands: Runner,
+  guest: Guest,
+  machineId: string,
+  { startCmd, port, env }: { startCmd: string; port: number; env: Record<string, string> },
+) => {
+  await writeBytes(guest, SERVE, new TextEncoder().encode(SERVE_MJS))
+  await run(
+    guest,
+    'pid=$(cat "$p" 2>/dev/null) && [ -n "$pid" ] || exit 0; kill -TERM -"$pid" 2>/dev/null || kill -TERM "$pid" 2>/dev/null; for i in 1 2 3 4 5 6 7 8 9 10; do kill -0 "$pid" 2>/dev/null || exit 0; sleep 0.5; done; kill -KILL -"$pid" 2>/dev/null || kill -KILL "$pid" 2>/dev/null; true',
+    PID,
+  )
+  return commands.start(machineId, {
+    cmd: `echo $$ > ${PID}\n${startCmd}`,
+    cwd: APP,
+    env: { ...appEnv({ env }, port), HOSTNAME: '0.0.0.0', NODE_ENV: 'production', LOANER_SERVE: SERVE },
+    timeoutSeconds: 0,
+  })
+}
+
+/** The start command a plan runs: its own, or the static server on its folder. */
+const startOf = (plan: { start: string | null; staticDir: string | null }) =>
+  plan.start ?? `exec node "$LOANER_SERVE" ${quote(plan.staticDir ?? '.')}`
+
 export const runPipeline = async (context: PipelineContext, input: PipelineInput) => {
   const { pool, commands, repo, templates } = context
   const { row } = input
-  const ran: Record<string, string> = {}
+  // Starts with the serving version's app, if any: its log stays readable until the new one starts
+  const ran: Record<string, string> = { ...row.commands }
+  const serving = row.commands.start
   // Changed only inside `at`, so held in an object: the compiler would read a plain let as never changing
   const now = { step: 'machine' as NonNullable<DeploymentRow['step']> }
   let machineId: string | null = null
@@ -167,25 +208,13 @@ export const runPipeline = async (context: PipelineContext, input: PipelineInput
     if ('problem' in plan) throw new StepFailed(plan.problem)
     await repo.update(row.name, { framework: plan.framework, port: plan.port })
 
-    // npm's update and funding notices would fill the build log
-    const env = {
-      NPM_CONFIG_UPDATE_NOTIFIER: 'false',
-      NPM_CONFIG_FUND: 'false',
-      ...row.env,
-      PORT: String(plan.port),
-      HOST: '0.0.0.0',
-    }
+    const env = appEnv(row, plan.port)
     if (plan.install) await command('install', plan.install, env)
     if (plan.build) await command('build', plan.build, { ...env, NODE_ENV: 'production' })
 
     await at('start')
-    await writeBytes(guest, SERVE, new TextEncoder().encode(SERVE_MJS))
-    const started = await commands.start(machineId, {
-      cmd: plan.start ?? `exec node "$LOANER_SERVE" ${quote(plan.staticDir ?? '.')}`,
-      cwd: APP,
-      env: { ...env, HOSTNAME: '0.0.0.0', NODE_ENV: 'production', LOANER_SERVE: SERVE },
-      timeoutSeconds: 0,
-    })
+    const startCmd = startOf(plan)
+    const started = await launch(commands, guest, machineId, { startCmd, port: plan.port, env: row.env })
     ran.start = started.id
     await repo.update(row.name, { commands: ran })
     for (const until = Date.now() + START_SECONDS * 1000; ;) {
@@ -205,8 +234,9 @@ export const runPipeline = async (context: PipelineContext, input: PipelineInput
     await at('share')
     if (!input.isCurrent()) throw new Superseded()
     const slug = await context.share(machineId, plan.port)
-    const previous = row.machineId
-    await repo.update(row.name, { status: 'ready', step: null, error: null, slug, machineId, commands: ran })
+    // Read now, not at the start: a deploy that ended meanwhile may have put its own machine there
+    const previous = (await repo.get(row.name))?.machineId ?? null
+    await repo.update(row.name, { status: 'ready', step: null, error: null, slug, machineId, startCmd, commands: ran })
     if (previous && previous !== machineId)
       await pool.stop(previous, 'requested', `replaced by a new deployment of ${row.name}`).catch(() => undefined)
   } catch (error) {
@@ -216,6 +246,9 @@ export const runPipeline = async (context: PipelineContext, input: PipelineInput
       return
     }
     const message = error instanceof StepFailed ? error.message : `${(error as Error).message}`
+    // The version that served before goes on serving: its app is the one to supervise and to read
+    if (serving) ran.start = serving
+    else delete ran.start
     await repo.update(row.name, { status: 'failed', step: now.step, error: message.slice(-4_000), commands: ran })
     // A failed build's machine goes; one that started and failed later stays for its logs until its idle time
     if (machineId && now.step !== 'start' && now.step !== 'share')
