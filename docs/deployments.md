@@ -15,7 +15,7 @@ Decided on 2026-11-30. Deployments and their supervision are built; stable names
 | 2 | Warm machines per template (`WARM_TEMPLATES=node:3`) | merged, #54 |
 | 3 | The kit's CLI engine closes three gaps: following long calls, browser sign-in, raw REST in jobs | in progress, escalay/api-kit |
 | 4 | Deployments as previews: the routes, MCP tools, pipeline and logs | merged, #55, #56 |
-| 5 | Supervision: an app kept running, and deployments of kind `app` | this pull request |
+| 5 | Supervision: an app kept running, and deployments of kind `app` | merged, #58 |
 | 6 | Stable names that survive a redeploy | next |
 | 7 | The `loaner` CLI, the SDK methods and the examples | after 3 and 6 |
 
