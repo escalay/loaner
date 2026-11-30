@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.3.0](https://github.com/escalay/loaner/compare/v0.2.0...v0.3.0) (2026-11-30)
+
+
+### Features
+
+* **deploy:** install loaner with one command ([#25](https://github.com/escalay/loaner/issues/25)) ([9dcba93](https://github.com/escalay/loaner/commit/9dcba93e990971318ce4729d417e9a434160aa00))
+* shared ports on every install ([#12](https://github.com/escalay/loaner/issues/12)) ([7865882](https://github.com/escalay/loaner/commit/7865882bdb5892447d9b818625ae26ab8a61c1a9))
+
+
+### Documentation
+
+* add a code of conduct, issue forms and a pull request template ([#14](https://github.com/escalay/loaner/issues/14)) ([ced8317](https://github.com/escalay/loaner/commit/ced8317c401108040d05461f6d9005b101304617))
+* add runnable examples, tested against a real server ([#16](https://github.com/escalay/loaner/issues/16)) ([79e3ad4](https://github.com/escalay/loaner/commit/79e3ad4655d7e26c5acff5eb7865aba7c8d3d50e))
+* add the roadmap ([#10](https://github.com/escalay/loaner/issues/10)) ([4864778](https://github.com/escalay/loaner/commit/486477835f1dd78a6f26d568ce7fcaf25731647f))
+* explain how loaner fits together ([#13](https://github.com/escalay/loaner/issues/13)) ([5042bec](https://github.com/escalay/loaner/commit/5042bec4721307d353da3b8cdb948adee3399363))
+* lead the 0.3.0 notes with shared ports and the compose version ([#27](https://github.com/escalay/loaner/issues/27)) ([334c562](https://github.com/escalay/loaner/commit/334c562d92942372c9c7a5e978aead807b2cc1ee))
+* open the readme with a recording of a real run ([#18](https://github.com/escalay/loaner/issues/18)) ([98a195c](https://github.com/escalay/loaner/commit/98a195c120c4b28ad87c27b885e81c90b6edc25f))
+
 ## [0.2.0](https://github.com/escalay/loaner/compare/v0.1.0...v0.2.0) (2026-11-30)
 
 
