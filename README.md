@@ -24,7 +24,7 @@ An agent that writes code needs somewhere to run it: install a package, start a 
 fixes at once and keep the one that passes. Hosted sandboxes do this well and bill by the second, and your code and
 data go to someone else's cloud. Loaner is the same idea in one image you run yourself.
 
-- **Built for agents first.** Every route is an MCP tool (54 of them), and a command still running after 25 seconds
+- **Built for agents first.** Every route is an MCP tool (55 of them), and a command still running after 25 seconds
   answers with the tool to poll next, so long work never hangs a call. Output reads by byte offset, as a live stream
   or by HTTP range, from any client and after any disconnect. Errors are problem+json with a page per code that says
   what to change. It serves `llms.txt`, skills and an OpenAPI document whose examples work as they are.
