@@ -6,7 +6,7 @@
 import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { loanerClient, LoanerError } from '@loaner/sdk'
+import { loanerClient, LoanerError } from 'loaner'
 import Docker from 'dockerode'
 import { afterAll, describe, expect, it } from 'vitest'
 import { createApp } from '../src/app.js'
