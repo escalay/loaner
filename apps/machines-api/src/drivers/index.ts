@@ -99,6 +99,8 @@ export interface Capabilities {
    * proxy in its environment: curl, apt, pip, npm, git, Node's fetch; raw sockets and DNS lookups don't get out).
    */
   egress: 'packets' | 'proxy'
+  /** Whether a machine's disk use is known (`Driver.usage`), so its `diskMiB` holds: past it, it is stopped. */
+  diskQuota: boolean
 }
 
 export interface Driver {
@@ -116,6 +118,8 @@ export interface Driver {
   adopt?(handle: string, spec: Pick<BootSpec, 'network' | 'onDenied'>): Promise<Guest | undefined>
   /** Ends what an earlier run of the API left that nobody adopted (every guest but `keep`'s handles). */
   sweep?(keep: string[]): Promise<void>
+  /** How many bytes each running guest has written to its disk, by handle (drivers that can tell). */
+  usage?(): Promise<Record<string, number>>
   /** Gets ready for the first machine ahead of time (docker: builds its images, starts its gateway). */
   prepare?(): Promise<void>
   /** Lets go of what `save` kept, once nothing will boot from those bytes again (docker: its committed image). */

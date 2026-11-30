@@ -22,6 +22,7 @@ export const CAPABILITIES = {
   liveNetwork: true,
   console: false,
   egress: 'proxy',
+  diskQuota: true,
 } as const satisfies Driver['capabilities']
 
 /** The proxy settings every tool reads; `NODE_USE_ENV_PROXY` makes Node's own fetch use them too. */
@@ -270,6 +271,12 @@ export const engineDriver = ({ docker, namespace = 'machines-api', runtime }: En
         if (onDenied) listeners.set(handle, onDenied)
       }
       return guestFor(gateway, container, handle, networked)
+    },
+    usage: async () => {
+      const running = await docker.listContainers({ size: true, filters: { label: [guestLabel] } })
+      return Object.fromEntries(
+        running.map((one) => [one.Labels[guestLabel] ?? '', (one as { SizeRw?: number }).SizeRw ?? 0]),
+      )
     },
     sweep: async (keep) => {
       sweeping = (async () => {

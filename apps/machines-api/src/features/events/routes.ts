@@ -11,6 +11,7 @@ export const EVENT_TYPES = [
   'machine.created',
   'machine.running',
   'machine.expiring',
+  'machine.disk_low',
   'machine.stopping',
   'machine.stopped',
   'machine.forked',

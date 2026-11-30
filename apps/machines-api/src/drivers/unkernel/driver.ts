@@ -43,6 +43,7 @@ export const unkernelDriver = (): Driver => {
       liveNetwork: true,
       console: true,
       egress: 'packets',
+      diskQuota: false,
     },
     distros: DISTROS,
     boot: async ({ distro, memoryMiB, cpus, snapshot, network, onDenied }) => {

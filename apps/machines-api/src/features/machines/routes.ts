@@ -41,6 +41,9 @@ export const CapabilitiesSchema = z
     snapshots: z.enum(['memory', 'files', 'none']).openapi({ description: 'What a snapshot keeps, the same way.' }),
     liveNetwork: z.boolean().openapi({ description: 'Whether its network rules change while it runs.' }),
     console: z.boolean().openapi({ description: 'Whether read_console has its boot and kernel messages.' }),
+    diskQuota: z
+      .boolean()
+      .openapi({ description: 'Whether its disk use is tracked and held to `diskMiB` (it stops past it).' }),
     egress: z.enum(['packets', 'proxy']).openapi({
       description:
         '`packets`: anything reaches out (TCP, UDP, DNS). `proxy`: only programs that use the HTTP proxy its environment names (curl, apt, pip, npm, git, Node fetch); a raw socket or a DNS lookup doesn’t get out.',
@@ -62,6 +65,14 @@ export const MachineSchema = z
     distro: z.string().openapi({ example: 'debian' }),
     memoryMiB: z.number().int(),
     cpus: z.number().int(),
+    diskMiB: z
+      .number()
+      .int()
+      .openapi({ description: 'The most it may write to its disk (where `capabilities.diskQuota`).' }),
+    disk: z.object({ usedBytes: z.number().int().nullable(), limitBytes: z.number().int() }).nullable().openapi({
+      description:
+        'What it has written to its disk, as checked each minute, and its limit (null where its runtime can’t tell, or once it ended).',
+    }),
     fromSnapshot: z.string().nullable().openapi({ description: 'The snapshot it started from, if any.' }),
     forkedFrom: z.string().nullable().openapi({ description: 'The machine it is a copy of, if it is a fork.' }),
     runtime: z.enum(RUNTIMES).openapi({
@@ -82,7 +93,7 @@ export const MachineSchema = z
     endedAt: z.string().nullable(),
     stopReason: z.enum(STOP_REASONS).nullable().openapi({
       description:
-        'Why it ended: `requested` (deleted), `idle` (unused past `ttlMinutes`), `boot_failed`, `crashed`, `server_restart`, `server_shutdown`.',
+        'Why it ended: `requested` (deleted), `idle` (unused past `ttlMinutes`), `boot_failed`, `crashed`, `server_restart`, `server_shutdown`, `disk_full` (it wrote past `diskMiB`).',
     }),
     endReason: z.string().nullable().openapi({ description: 'The same, in words.' }),
     memory: z
@@ -128,6 +139,10 @@ const MachineInputSchema = z
         'What runs it, among the ones this server has (GET /api/v1/runtimes): `wasm` (Linux compiled to wasm, memory forks) or `container` (a Docker container: native speed, file-only forks). Default: the server’s first. A snapshot always boots on its own runtime.',
     }),
     memoryMiB: z.number().int().min(128).max(16384).optional().openapi({ description: 'Guest memory (default 1024).' }),
+    diskMiB: z.number().int().min(512).max(1_048_576).optional().openapi({
+      description:
+        'The most it may write to its disk (default 10240), where its runtime can tell (`capabilities.diskQuota`): a `machine.disk_low` event at 90%, and past it the machine stops (`stopReason: disk_full`).',
+    }),
     cpus: z
       .number()
       .int()

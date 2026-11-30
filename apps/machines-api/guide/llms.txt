@@ -53,7 +53,7 @@ A machine's card says what runs it (`runtime`) and what it can do (`capabilities
 | `failed` | `not_started` | It could not start; `endReason` says why. |
 
 A machine that ended says why in `stopReason`: `requested`, `idle`, `boot_failed`, `crashed`, `server_restart`,
-`server_shutdown`.
+`server_shutdown`, `disk_full`.
 
 ## Long work, servers and prompts
 
@@ -127,8 +127,12 @@ and apt never leaves it: `["deb.debian.org"]` is the whole list for installing p
   bun, postgres, sqlite, valkey, nginx, docker…). `POST /api/v1/machines/{id}/apps/{app}` (install_app) installs one
   as a command: follow a slow install like any command. Its files and a `run.sh` with its own steps land in
   `~/.apps/{app}`.
-- `GET /api/v1/machines/{id}/stats` (machine_stats): CPU, memory, disk, network and the busiest processes. A command
+- `GET /api/v1/machines/{id}/stats` (machine_stats): CPU, memory, disk, network and the busiest processes (a
+  container's own: its memory limit and CPUs, not the host's). A command
   that prints nothing for minutes but shows dpkg or a compiler near 100% is busy, not stuck.
+- A container machine may write `diskMiB` to its disk (default 10240; set it when making the machine). Its card's
+  `disk` says how much it has written, checked each minute. A `machine.disk_low` event comes at 90%, and past the
+  limit the machine stops (`stopReason: disk_full`), so delete build output and caches you no longer need.
 - `GET /api/v1/machines/{id}/console` (read_console): a wasm machine's console log: its boot and kernel messages
   (an out-of-memory kill shows here). Read it when a machine or command ended as `lost`. A container has none
   (`capabilities.console: false`).

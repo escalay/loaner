@@ -4,7 +4,8 @@ import { RUNTIMES } from '../../drivers/index.js'
 
 /**
  * Why a machine ended: `requested` (DELETE), `idle` (past its ttl), `boot_failed`, `crashed` (it ended on its own),
- * `server_restart` (the server went while it ran), `server_shutdown` (the server stopped it on the way down).
+ * `server_restart` (the server went while it ran), `server_shutdown` (the server stopped it on the way down),
+ * `disk_full` (it wrote past its `diskMiB`).
  */
 export const STOP_REASONS = [
   'requested',
@@ -13,6 +14,7 @@ export const STOP_REASONS = [
   'crashed',
   'server_restart',
   'server_shutdown',
+  'disk_full',
 ] as const
 export type StopReason = (typeof STOP_REASONS)[number]
 
@@ -44,6 +46,8 @@ export const machines = sqliteTable('machines', {
   runtime: text('runtime', { enum: RUNTIMES }).notNull().default('wasm'),
   /** How its driver finds it again after a restart (a container's id), for drivers that can. */
   handle: text('handle'),
+  /** The most it may write to its disk, where its runtime can tell (`capabilities.diskQuota`). */
+  diskMiB: integer('disk_mib').notNull().default(10240),
 })
 
 export const MACHINES_MIGRATIONS = [
@@ -56,6 +60,7 @@ export const MACHINES_MIGRATIONS = [
   `alter table machines add column network text not null default '{"mode":"open","allow":[],"deny":[]}'`,
   "alter table machines add column runtime text not null default 'wasm'",
   'alter table machines add column handle text',
+  'alter table machines add column disk_mib integer not null default 10240',
 ] as const
 
 export type MachineRow = typeof machines.$inferSelect

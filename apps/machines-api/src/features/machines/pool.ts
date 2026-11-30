@@ -14,6 +14,7 @@ import type { Network } from '../network/network.js'
 import { DEFAULT_NETWORK, type NetworkPolicy } from '../../drivers/policy.js'
 import type { Driver, Guest, Runtime } from '../../drivers/index.js'
 import type { MachinesRepo } from './repo.js'
+import { CGROUP_SH, contained, parseCgroup, type CgroupSample } from './contained.js'
 import { labelsOf, type Labels, type MachineRow, type StopReason } from './schema.js'
 
 export interface PoolLimits {
@@ -24,6 +25,9 @@ export interface PoolLimits {
   maxMemoryMiB: number
   /** Minutes a machine may sit idle before it is stopped, unless it asks (default 120). */
   defaultTtlMinutes: number
+  /** What a machine may write to its disk unless it asks (default 10240 MiB), and the most it may ask for. */
+  defaultDiskMiB: number
+  maxDiskMiB: number
 }
 
 export const DEFAULT_LIMITS: PoolLimits = {
@@ -31,6 +35,8 @@ export const DEFAULT_LIMITS: PoolLimits = {
   defaultMemoryMiB: 1024,
   maxMemoryMiB: 4096,
   defaultTtlMinutes: 120,
+  defaultDiskMiB: 10240,
+  maxDiskMiB: 102400,
 }
 
 export interface MachineSpec {
@@ -60,6 +66,8 @@ export interface MachineSpec {
   forkedFrom?: string
   /** What runs it (default: the first driver's). */
   runtime?: Runtime
+  /** The most it may write to its disk (default the server's). */
+  diskMiB?: number
 }
 
 /** The most copies one fork makes: each decodes the whole RAM image. */
@@ -83,6 +91,10 @@ export const busySave = (error: Error) =>
   })
 
 const POWEROFF_GRACE_MS = 5_000
+const MIB = 1024 * 1024
+/** How often disk use is checked, and the share of its limit at which a machine is warned. */
+const DISK_EVERY_MS = 60_000
+const DISK_WARN_AT = 0.9
 const REAP_EVERY_MS = 15_000
 const PRUNE_EVERY_REAPS = 240
 
@@ -104,7 +116,15 @@ export const nameTaken = (name: string, existing: string) =>
   })
 
 /** Every pool made in this process, so a test run (or a shutdown) can stop them all. */
-const pools = new Set<{ stopAll(reason: string, options?: { keepAdoptable?: boolean }): Promise<void> }>()
+const pools = new Set<{
+  stopAll(reason: string, options?: { keepAdoptable?: boolean }): Promise<void>
+  checkDisks(): Promise<void>
+}>()
+/** Checks every pool's disks now, instead of on its next minute (tests). */
+export const checkAllDisks = async () => {
+  await Promise.all([...pools].map((pool) => pool.checkDisks()))
+}
+
 export const stopAllMachines = async (
   reason = 'the server is shutting down',
   options?: { keepAdoptable?: boolean },
@@ -137,6 +157,9 @@ export const createPool = ({
   /** Each live machine's console, as a log read by offset (kept in a file when there is a folder for it). */
   const consoles = new Map<string, { log: Log; close: () => void }>()
   const readers = new Map<string, () => Promise<MachineStats>>()
+  const cgroups = new Map<string, CgroupSample>()
+  const diskUse = new Map<string, number>()
+  const diskWarned = new Set<string>()
   const live = new Map<string, Guest>()
   const stopping = new Set<string>()
   /** Each live machine's owner, so every event about it carries one. */
@@ -154,6 +177,9 @@ export const createPool = ({
   const ended = async (id: string, status: 'stopped' | 'lost', stopReason: StopReason, reason: string) => {
     live.delete(id)
     readers.delete(id)
+    cgroups.delete(id)
+    diskUse.delete(id)
+    diskWarned.delete(id)
     warned.delete(id)
     const consoleLog = consoles.get(id)
     if (consoleLog) {
@@ -245,6 +271,11 @@ export const createPool = ({
         detail: `No distro "${distro}". Pick one of: ${driver.distros.join(', ')}.`,
       })
     const memoryMiB = spec.snapshot?.memoryMiB ?? spec.memoryMiB ?? limits.defaultMemoryMiB
+    const diskMiB = spec.diskMiB ?? limits.defaultDiskMiB
+    if (diskMiB > limits.maxDiskMiB)
+      throw new ProblemError('bad_request', {
+        detail: `diskMiB ${diskMiB} is more than this server gives a machine (${limits.maxDiskMiB}).`,
+      })
     if (memoryMiB > limits.maxMemoryMiB)
       throw new ProblemError('bad_request', {
         detail: `memoryMiB ${memoryMiB} is more than this server gives a machine (${limits.maxMemoryMiB}).`,
@@ -276,6 +307,7 @@ export const createPool = ({
       network: JSON.stringify(policy),
       runtime: driver.capabilities.runtime,
       handle: null,
+      diskMiB,
       ttlMinutes: spec.ttlMinutes ?? limits.defaultTtlMinutes,
       createdAt: at,
       lastActiveAt: at,
@@ -367,6 +399,7 @@ export const createPool = ({
                 networked: policy.mode !== 'off',
                 runtime: source.runtime,
               },
+              diskMiB: source.diskMiB,
               network: policy,
               forkedFrom: id,
               owner: spec.owner ?? null,
@@ -456,6 +489,42 @@ export const createPool = ({
   const reaper = setInterval(() => void reap(), REAP_EVERY_MS)
   reaper.unref()
 
+  /**
+   * Holds each machine to its `diskMiB` where its driver can tell what it wrote: near the limit it is warned on the
+   * feed (`machine.disk_low`), past it it is stopped (`disk_full`), so one machine can't fill its engine's disk.
+   */
+  const checkDisks = async () => {
+    for (const driver of drivers) {
+      if (!driver.usage) continue
+      const used = await driver.usage().catch(() => undefined)
+      if (!used) continue
+      for (const [id, guest] of live) {
+        const bytes = guest.handle === undefined ? undefined : used[guest.handle]
+        if (bytes === undefined) continue
+        diskUse.set(id, bytes)
+        const row = await repo.get(id)
+        if (!row) continue
+        const limit = row.diskMiB * MIB
+        if (bytes > limit)
+          await stop(
+            id,
+            'disk_full',
+            `it wrote ${Math.round(bytes / MIB)} MiB to its disk, past its ${row.diskMiB} MiB`,
+          )
+        else if (bytes > limit * DISK_WARN_AT && !diskWarned.has(id)) {
+          diskWarned.add(id)
+          await emit('machine.disk_low', id, {
+            usedBytes: bytes,
+            limitBytes: limit,
+            fix: `delete what it no longer needs (it stops at ${row.diskMiB} MiB), or move the work to a machine made with a larger diskMiB`,
+          })
+        }
+      }
+    }
+  }
+  const diskChecker = setInterval(() => void checkDisks(), DISK_EVERY_MS)
+  diskChecker.unref()
+
   /** What a crash or restart left marked live: its guests died with the old process. */
   /**
    * After a restart: each machine still marked live is adopted again where its driver can (a container outlives the
@@ -517,8 +586,33 @@ export const createPool = ({
           id,
           statsReader((file, args, opts) => guest.exec(file, args, opts)),
         )
-      return readers.get(id)!()
+      const cgroupNow = async () => parseCgroup((await guest.exec('/bin/sh', ['-c', CGROUP_SH])).stdout)
+      // A first read samples before the stats settle too, so even it has a CPU share
+      if (!cgroups.has(id)) cgroups.set(id, await cgroupNow())
+      const stats = await readers.get(id)!()
+      // In a container /proc is the host's: its cgroup says what the machine has
+      const sample = await cgroupNow()
+      const own = contained(stats, sample, cgroups.get(id))
+      cgroups.set(id, sample)
+      const row = (await repo.get(id))!
+      const used = diskUse.get(id)
+      return used === undefined
+        ? own
+        : {
+            ...own,
+            disks: [
+              {
+                mount: '/',
+                sizeBytes: row.diskMiB * MIB,
+                usedBytes: used,
+                availableBytes: Math.max(0, row.diskMiB * MIB - used),
+              },
+            ],
+          }
     },
+    /** What a machine has written to its disk, as last checked (null where its runtime can't tell, or not yet). */
+    diskOf: (id: string) => diskUse.get(id) ?? null,
+    checkDisks,
     /** New network rules for a running machine, from its next connection. */
     setNetwork: async (id: string, policy: NetworkPolicy) => {
       const guest = await guestOf(id)
@@ -548,6 +642,7 @@ export const createPool = ({
      */
     stopAll: async (reason: string, { keepAdoptable = false } = {}) => {
       clearInterval(reaper)
+      clearInterval(diskChecker)
       const stays = async (id: string) => keepAdoptable && Boolean(driverOf((await repo.get(id))!.runtime).adopt)
       await Promise.all([...live.keys()].map(async (id) => (await stays(id)) || stop(id, 'server_shutdown', reason)))
       await Promise.all(drivers.map((driver) => driver.stop()))

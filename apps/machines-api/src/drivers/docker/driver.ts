@@ -130,6 +130,17 @@ export const dockerDriver = ({ engines = [new Docker()], namespace, runtime }: D
         ),
       )
     },
+    usage: async () => {
+      // One call per engine; an engine that can't answer now is checked next time
+      const used = await Promise.allSettled(parts.map((part) => part.usage!()))
+      return Object.fromEntries(
+        used.flatMap((result, index) =>
+          result.status === 'fulfilled'
+            ? Object.entries(result.value).map(([id, bytes]) => [`${index}.${id}`, bytes] as const)
+            : [],
+        ),
+      )
+    },
     save: async (guest) => {
       const index = engineOf.get(guest) ?? 0
       const saved = JSON.parse(new TextDecoder().decode(await partOf(index).save!(guest))) as object

@@ -8,6 +8,7 @@ type Card = {
   name: string | null
   status: string
   runtime: string
+  disk?: { usedBytes: number | null; limitBytes: number } | null
   distro: string
   memoryMiB: number
   cpus: number
@@ -32,6 +33,9 @@ const line = (m: Card) =>
     `${m.id}${m.name ? ` (${m.name})` : ''}`,
     m.status,
     `${m.runtime} ${m.distro} · ${m.memoryMiB} MiB · ${m.cpus} CPU`,
+    m.disk?.usedBytes != null
+      ? `disk ${Math.round(m.disk.usedBytes / 2 ** 20)} of ${Math.round(m.disk.limitBytes / 2 ** 20)} MiB`
+      : '',
     Object.keys(m.labels).length
       ? Object.entries(m.labels)
           .map(([key, value]) => `${key}=${value}`)
@@ -131,6 +135,13 @@ export const machinesTools: McpTool[] = [
           'What runs it, if this server has more than one (list_runtimes): wasm (memory forks, slower compute) or container (Docker: native speed, file-only forks, network through an HTTP proxy). Default: the server’s first.',
         ),
       memoryMiB: z.number().int().optional().describe('Guest memory in MiB (default 1024).'),
+      diskMiB: z
+        .number()
+        .int()
+        .optional()
+        .describe(
+          'The most it may write to its disk, in MiB (default 10240), where capabilities.diskQuota: past it, it stops.',
+        ),
       cpus: z.number().int().optional().describe('CPUs, 1 to 4 (default 1).'),
       ttlMinutes: z.number().int().optional().describe('Stop it after this many idle minutes (default 120).'),
       fromSnapshot: z.string().optional().describe('A snapshot id (list_snapshots) to start from.'),

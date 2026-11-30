@@ -12,7 +12,7 @@ import { createApp } from '../src/app.js'
 import { dockerDriver } from '../src/drivers/docker/driver.js'
 import { unkernelDriver } from '../src/drivers/unkernel/driver.js'
 import { SAMPLE_SERVER } from '../src/features/ports/index.js'
-import { stopAllMachines } from '../src/features/machines/pool.js'
+import { checkAllDisks, stopAllMachines } from '../src/features/machines/pool.js'
 import { testDb } from '../src/kit/index.js'
 
 const engine = await new Docker()
@@ -131,6 +131,28 @@ describe.skipIf(!engine)('the container runtime, end to end', () => {
     expect([wrong.status, wrong.body.detail]).toEqual([400, expect.stringContaining('saved on container')])
     await call(`/api/v1/machines/${copy.id}`, { method: 'DELETE' })
     expect((await call(`/api/v1/snapshots/${saved.id}`, { method: 'DELETE' })).status).toBe(204)
+  }, 120_000)
+
+  it('reports its own memory and CPUs, warns when its disk fills, and stops it past its limit', async () => {
+    const { body: box } = await call('/api/v1/machines', {
+      method: 'POST',
+      body: { memoryMiB: 512, cpus: 2, diskMiB: 512 },
+    })
+    const { body: stats } = await call(`/api/v1/machines/${box.id}/stats`)
+    expect(stats.memory.totalBytes).toBe(512 * 2 ** 20)
+    expect(stats.cpu).toMatchObject({ count: 2, load: null })
+    expect(stats.uptimeSeconds).toBeLessThan(60)
+    await run(box.id, 'head -c 480M /dev/zero > ~/big')
+    await checkAllDisks()
+    const { body: low } = await call(`/api/v1/machines/${box.id}`)
+    expect(low.disk.usedBytes).toBeGreaterThan(470 * 2 ** 20)
+    const { body: feed } = await call(`/api/v1/events?after=0&type=machine.disk_low&machine=${box.id}`)
+    expect(feed.events).toHaveLength(1)
+    await run(box.id, 'head -c 100M /dev/zero > ~/more')
+    await checkAllDisks()
+    const { body: full } = await call(`/api/v1/machines/${box.id}`)
+    expect(full).toMatchObject({ status: 'stopped', stopReason: 'disk_full', disk: null })
+    expect(full.endReason).toContain('past its 512 MiB')
   }, 120_000)
 
   it('reaches only what the network rules allow, says what it refused, and changes them live', async () => {

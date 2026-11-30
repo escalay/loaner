@@ -60,6 +60,8 @@ export type Env = {
   MAX_MACHINES?: string
   /** Guest memory a machine gets unless it asks, in MiB (default 1024). */
   MACHINE_MEMORY_MIB?: string
+  /** What a machine may write to its disk unless it asks, in MiB, where its runtime tracks it (default 10240). */
+  MACHINE_DISK_MIB?: string
   /** `keys` asks every caller for an API key; `open` (the default, a local box) lets anyone in. */
   AUTH?: string
   /** What runs machines, the default first: `unkernel` (wasm, in this process) and/or `docker` (default unkernel). */
@@ -202,6 +204,7 @@ export const createApp = async ({
       ...DEFAULT_LIMITS,
       maxMachines: Number(env.MAX_MACHINES ?? DEFAULT_LIMITS.maxMachines),
       defaultMemoryMiB: Number(env.MACHINE_MEMORY_MIB ?? DEFAULT_LIMITS.defaultMemoryMiB),
+      defaultDiskMiB: Number(env.MACHINE_DISK_MIB ?? DEFAULT_LIMITS.defaultDiskMiB),
     },
     logsDir: join(stateDir, 'machines'),
   })

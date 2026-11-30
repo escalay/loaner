@@ -28,7 +28,7 @@ export const machineCard = (
   origin: string,
   row: MachineRow,
   capabilities: Capabilities,
-  extra: { memory?: { totalMiB: number; availableMiB: number } } = {},
+  extra: { memory?: { totalMiB: number; availableMiB: number }; diskUsedBytes?: number | null } = {},
 ) => {
   const self = `${PATH}/${row.id}`
   const live = row.status === 'running' || row.status === 'booting'
@@ -41,9 +41,13 @@ export const machineCard = (
     labels: labelsOf(row),
     network: JSON.parse(row.network) as NetworkPolicy,
     capabilities,
+    disk:
+      capabilities.diskQuota && live
+        ? { usedBytes: extra.diskUsedBytes ?? null, limitBytes: row.diskMiB * 1024 * 1024 }
+        : null,
     expiresAt: live ? new Date(expiresAt).toISOString() : null,
     expiresInSeconds: live ? Math.max(0, Math.round((expiresAt - Date.now()) / 1000)) : null,
-    ...extra,
+    ...(extra.memory ? { memory: extra.memory } : {}),
     _links: linksOf(origin, {
       self,
       list: PATH,
@@ -116,7 +120,7 @@ export const machinesHandlers = (
   }
 
   const card = (origin: string, row: MachineRow, extra?: Parameters<typeof machineCard>[3]) =>
-    machineCard(origin, row, pool.capabilitiesOf(row.runtime), extra)
+    machineCard(origin, row, pool.capabilitiesOf(row.runtime), { ...extra, diskUsedBytes: pool.diskOf(row.id) })
 
   const rowOf = async (id: string) => {
     const row = await repo.get(id)
