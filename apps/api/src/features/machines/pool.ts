@@ -70,8 +70,8 @@ export interface MachineSpec {
   runtime?: Runtime
   /** The most it may write to its disk (default the server's). */
   diskMiB?: number
-  /** Start from this template (built already): its name, what it is made from, and the distro it runs. */
-  template?: { name: string; source: TemplateSource; distro: string }
+  /** Start from this template (built already): its name, what it is made from, the distro and runtime it runs. */
+  template?: { name: string; source: TemplateSource; distro: string; runtime?: Runtime }
 }
 
 /** The most copies one fork makes: each decodes the whole RAM image. */
@@ -357,8 +357,12 @@ export const createPool = ({
     const driver = driverOf(
       spec.snapshot?.runtime ??
         spec.runtime ??
-        (spec.template ? (templateRuntime() ?? defaultRuntime) : defaultRuntime),
+        (spec.template ? (spec.template.runtime ?? templateRuntime() ?? defaultRuntime) : defaultRuntime),
     )
+    if (spec.template?.runtime && spec.template.runtime !== driver.capabilities.runtime)
+      throw new ProblemError('conflict', {
+        detail: `Template "${spec.template.name}" was built for ${spec.template.runtime} machines, so its machines run there: leave runtime out or set it to ${spec.template.runtime}, or make a ${driver.capabilities.runtime} template.`,
+      })
     if (spec.template && !driver.capabilities.templates)
       throw new ProblemError('conflict', {
         detail: `A ${driver.capabilities.runtime} machine can’t start from a template: leave runtime out, or make it container.`,
@@ -368,7 +372,9 @@ export const createPool = ({
       throw new ProblemError('bad_request', {
         detail: `No distro "${distro}". Pick one of: ${driver.distros.join(', ')}.`,
       })
-    const memoryMiB = spec.snapshot?.memoryMiB ?? spec.memoryMiB ?? limits.defaultMemoryMiB
+    // A wasm template is a snapshot of a machine its size: its machines are that size
+    const memoryMiB =
+      spec.snapshot?.memoryMiB ?? spec.template?.source.memoryMiB ?? spec.memoryMiB ?? limits.defaultMemoryMiB
     const diskMiB = spec.diskMiB ?? limits.defaultDiskMiB
     if (diskMiB > limits.maxDiskMiB)
       throw new ProblemError('bad_request', {
@@ -755,10 +761,10 @@ export const createPool = ({
     /** What a runtime's machines can do; one this server no longer runs (a record from before) can do nothing. */
     /** The runtime that builds and runs templates here, if any. */
     templateRuntime,
-    /** Builds a template on the runtime that has them, and says which distro its machines run. */
-    buildTemplate: async (source: TemplateSource) => {
-      const runtime = templateRuntime()
-      if (!runtime) throw new Error('no runtime here starts machines from templates')
+    /** Builds a template on a runtime (the first that has templates, unless named), and says which distro it runs. */
+    buildTemplate: async (source: TemplateSource, runtime = templateRuntime()) => {
+      if (!runtime || !driverOf(runtime).template)
+        throw new Error(`no ${runtime ?? ''} runtime here starts machines from templates`)
       return driverOf(runtime).template!(source)
     },
     capabilitiesOf: (runtime: Runtime): Capabilities =>

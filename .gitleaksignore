@@ -1,5 +1,5 @@
 # Findings in history that are not secrets: the kit's file checksums under the app's old path, the vendored
-# projects' test fixtures as their upstream commits carry them, and a throwaway key from a test database.
+# projects' test fixtures as their upstream commits carry them, and a throwaway key from a test database, and a sample webhook secret captured before the capture masked it.
 7b69fb1e1eddeeff08029bf6c50f1f11f9986241:apps/machines-api/src/examples.gen.json:generic-api-key:74
 0577b7658496ca0908ff5d381bacd5b8ef771245:apps/machines-api/src/kit/kit.json:generic-api-key:24
 a464b728853a2637cac2d3fcd70133a43e3fcd30:apps/machines-api/src/kit/kit.json:generic-api-key:21
@@ -11,3 +11,4 @@ d1415b4a90b8c66c5fdd3a2909817a03bff7c7e3:test/pi/lock.test.ts:generic-api-key:17
 d1415b4a90b8c66c5fdd3a2909817a03bff7c7e3:test/pi/secret.test.ts:generic-api-key:10
 d1415b4a90b8c66c5fdd3a2909817a03bff7c7e3:test/pi/vault.test.ts:generic-api-key:13
 33176dc1ef2aa7134f786ad4b485e9d0d808de6f:test/gl/debian-disk.mjs:generic-api-key:26
+14c7057c96b51c6f1f87fb9e2fe7484fe464972d:apps/api/src/examples.gen.json:generic-api-key:3512

@@ -2,12 +2,14 @@
  * Templates: what a machine starts from beside a distro's own image, E2B's idea. One is made from any image or a
  * Dockerfile; the server builds it in the background on every engine (the image, then the machine layer on top:
  * the user, sudo, the tools the API leans on), and `POST /api/v1/machines {template}` starts machines from it in about
- * a second. Container runtimes only (`capabilities.templates`). Handlers and tools live here: they are small.
+ * a second. On wasm a template is a snapshot: FROM debian or alpine, its RUN lines run, then saved. Handlers and tools
+ * live here: they are small.
  */
 import { createRoute, z, type RouteHandler } from '@hono/zod-openapi'
 import { HAL_JSON, LinksSchema, linksOf, migrate, originOf, problemResponses, ProblemError } from '../../kit/index.js'
 import { mcpTool, type McpTool } from '../../kit/mcp/index.js'
 import { applyWait, retryAfter, waitQuery, waitSeconds } from '../../kit/streams/index.js'
+import type { Runtime } from '../../drivers/index.js'
 import type { Feature } from '../index.js'
 import { templatesRepo } from './repo.js'
 import { TEMPLATE_STATUSES, TEMPLATES_MIGRATIONS, type TemplateRow } from './schema.js'
@@ -35,6 +37,10 @@ const TemplateSchema = z
       .string()
       .nullable()
       .openapi({ description: 'What its machines run, once built: debian (Debian, Ubuntu) or alpine.' }),
+    runtime: z.string().openapi({ description: 'What runs its machines: container or wasm.' }),
+    memoryMiB: z.number().nullable().openapi({
+      description: 'On wasm, the memory its machines run with (their disk lives in it); null on container.',
+    }),
     error: z.string().nullable(),
     createdAt: z.string(),
     readyAt: z.string().nullable(),
@@ -56,6 +62,14 @@ const CreateSchema = z
       description:
         'A Dockerfile instead: FROM a Debian, Ubuntu or Alpine image, then RUN and ENV (no COPY: there are no files to copy from).',
       example: 'FROM python:3.13-slim\nRUN pip install numpy pandas\n',
+    }),
+    runtime: z.enum(['container', 'wasm']).optional().openapi({
+      description:
+        'What runs its machines (default: container where the server has it). A wasm template starts FROM debian or FROM alpine and installs the rest with RUN, slower to build and to run, on any server.',
+    }),
+    memoryMiB: z.number().int().min(256).optional().openapi({
+      description:
+        'On wasm, the memory its machines run with (default 2048): their disk lives in it, so give a big install room (a browser wants 4096).',
     }),
   })
   .refine((input) => Boolean(input.image) !== Boolean(input.dockerfile), {
@@ -130,6 +144,8 @@ const cardOf = (origin: string, row: TemplateRow) => ({
   image: row.image,
   dockerfile: row.dockerfile,
   distro: row.distro,
+  runtime: row.runtime ?? 'container',
+  memoryMiB: row.memoryMiB,
   error: row.error,
   createdAt: row.createdAt,
   readyAt: row.readyAt,
@@ -230,10 +246,14 @@ export const feature: Feature = {
     /** Builds it in the background: ready with its distro, or failed with the build's own last lines. */
     const build = async (row: TemplateRow) => {
       try {
-        const { distro } = await parts.machines.buildTemplate({
-          ...(row.image ? { image: row.image } : {}),
-          ...(row.dockerfile ? { dockerfile: row.dockerfile } : {}),
-        })
+        const { distro } = await parts.machines.buildTemplate(
+          {
+            ...(row.image ? { image: row.image } : {}),
+            ...(row.dockerfile ? { dockerfile: row.dockerfile } : {}),
+            ...(row.memoryMiB ? { memoryMiB: row.memoryMiB } : {}),
+          },
+          (row.runtime ?? 'container') as Runtime,
+        )
         await repo.update(row.name, { status: 'ready', distro, readyAt: new Date().toISOString() })
       } catch (error) {
         await repo.update(row.name, { status: 'failed', error: (error as Error).message.slice(-4_000) })
@@ -242,10 +262,18 @@ export const feature: Feature = {
 
     const create: RouteHandler<typeof routes.create> = async (c) => {
       const input = c.req.valid('json')
-      if (!parts.machines.templateRuntime())
+      const runtime = input.runtime ?? parts.machines.templateRuntime()
+      if (!runtime || !parts.machines.capabilitiesOf(runtime).templates || !parts.machines.runtimes().includes(runtime))
         throw new ProblemError('conflict', {
-          detail:
-            'This server has no runtime that starts machines from templates: templates need the container runtime (DRIVERS with docker).',
+          detail: `This server runs no ${input.runtime ?? ''} machines that start from templates; it runs ${parts.machines.runtimes().join(', ')}.`,
+        })
+      if (input.memoryMiB && runtime !== 'wasm')
+        throw new ProblemError('bad_request', {
+          detail: 'memoryMiB belongs to a wasm template; a container template’s machines take theirs at create.',
+        })
+      if (input.memoryMiB && input.memoryMiB > parts.machines.limits.maxMemoryMiB)
+        throw new ProblemError('bad_request', {
+          detail: `memoryMiB ${input.memoryMiB} is more than this server gives a machine (${parts.machines.limits.maxMemoryMiB}).`,
         })
       const existing = await repo.get(input.name)
       if (existing)
@@ -262,6 +290,8 @@ export const feature: Feature = {
         error: null,
         distro: null,
         owner: parts.access.ownerFor(c),
+        runtime,
+        memoryMiB: runtime === 'wasm' ? (input.memoryMiB ?? 2048) : null,
         createdAt: new Date().toISOString(),
         readyAt: null,
       }
