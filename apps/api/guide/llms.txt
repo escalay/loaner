@@ -142,6 +142,20 @@ and apt never leaves it: `["deb.debian.org"]` is the whole list for installing p
   (an out-of-memory kill shows here). Read it when a machine or command ended as `lost`. A container has none
   (`capabilities.console: false`).
 
+## Deploying an app
+
+`POST /api/v1/deployments` (deploy_app) puts a web app online: `{"name": "docs-site", "git": {"url": "https://…",
+"ref": "main", "path": "apps/web"}}`, or `{"name": "focus", "machine": {"id": "mch_…", "path": "~/app"}}` for a
+folder you wrote on a machine, or `{"name": "…", "upload": true}` and then a tar.gz PUT to `_links.upload`. Loaner
+builds it on a machine of its own from the `node` template: what to run comes from `loaner.json`, else package.json
+(Next.js, Astro and Vite need nothing; otherwise a `"start"` script listening on `$PORT`; a plain `index.html` is
+served as it is), installed with its lockfile's manager. It answers 202: `GET /api/v1/deployments/{name}?wait=25`
+(get_deployment) until `status` is `ready` (its `url`) or `failed` (`step`, `error` with the end of that step's
+output). `GET …/{name}/logs` (deployment_logs) shows its build log and its running app's log apart: `of=build` or
+`of=app`, `lines` for more; the app's `_links.follow` streams what it prints next (`Accept: text/event-stream`). The
+same name again deploys a new version, and the old one serves until the new one is ready. `DELETE`
+(delete_deployment) takes it down.
+
 ## Templates: tools installed once
 
 For the same tools on every new machine, use a template; to keep one machine's work in progress (its files, what

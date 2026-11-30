@@ -1,0 +1,223 @@
+/**
+ * One deployment, from code to a served URL: a machine from the `node` template, the code put in ~/app (an upload, a
+ * git clone, or a folder copied from another machine), its plan read from its files, then install, build and start
+ * as commands (their output stays readable), the port waited for and shared. A step that fails ends it as `failed`
+ * with the step and the end of its output; the machine it served from before (a redeploy) keeps serving until the new
+ * one is ready, then goes.
+ */
+import type { Runner } from '../commands/runner.js'
+import { run, text, writeBytes } from '../files/shell.js'
+import type { MachinePool } from '../machines/pool.js'
+import { LISTENING_SH, parseListening } from '../ports/listening.js'
+import type { TemplatesRepo } from '../templates/repo.js'
+import type { Runtime } from '../../drivers/index.js'
+import { planOf, SERVE_MJS, type LoanerJson } from './detect.js'
+import type { DeploymentsRepo } from './repo.js'
+import type { DeploymentRow } from './schema.js'
+
+const TEMPLATE = 'node'
+const APP = '~/app'
+const SERVE = '/home/user/.loaner/serve.mjs'
+const STEP_SECONDS = 900
+const START_SECONDS = 90
+
+/** Why a step failed, with the end of what it printed. */
+class StepFailed extends Error {}
+/** A newer deploy of the same name took over: this one stops quietly. */
+class Superseded extends Error {}
+
+export interface PipelineContext {
+  pool: MachinePool
+  commands: Runner
+  repo: DeploymentsRepo
+  templates: TemplatesRepo
+  share: (machineId: string, port: number) => Promise<string>
+}
+
+export interface PipelineInput {
+  row: DeploymentRow
+  /** The code as a tar.gz, for an upload. */
+  archive?: Uint8Array
+  /** For a private git repository: used for the clone, never kept. */
+  gitToken?: string
+  /** The machine a source folder is copied from, already checked as the caller's. */
+  sourceMachine?: string
+  /** False once a newer deploy of this name started: this one then stops at its next step. */
+  isCurrent: () => boolean
+}
+
+const quote = (value: string) => `'${value.replaceAll("'", `'\\''`)}'`
+
+/** The last lines a command printed, for a failure's message. */
+const tailOf = async (commands: Runner, id: string) => {
+  const log = commands.logOf(id)
+  if (!log) return ''
+  const slice = await log.read(Math.max(0, log.size - 2_000), 2_000)
+  return text(slice.bytes).trim().split('\n').slice(-12).join('\n')
+}
+
+export const runPipeline = async (context: PipelineContext, input: PipelineInput) => {
+  const { pool, commands, repo, templates } = context
+  const { row } = input
+  const ran: Record<string, string> = {}
+  // Changed only inside `at`, so held in an object: the compiler would read a plain let as never changing
+  const now = { step: 'machine' as NonNullable<DeploymentRow['step']> }
+  let machineId: string | null = null
+  const at = async (next: NonNullable<DeploymentRow['step']>) => {
+    if (!input.isCurrent()) throw new Superseded()
+    now.step = next
+    await repo.update(row.name, { status: 'building', step: next, commands: ran })
+  }
+  /** Runs one step's command in ~/app to its end, or fails the step with what it printed. */
+  const command = async (name: NonNullable<DeploymentRow['step']>, cmd: string, env: Record<string, string>) => {
+    await at(name)
+    const started = await commands.start(machineId!, { cmd, cwd: APP, env, timeoutSeconds: STEP_SECONDS })
+    ran[name] = started.id
+    await repo.update(row.name, { commands: ran })
+    await commands.waitEnd(started.id, STEP_SECONDS + 5)
+    if (started.state !== 'exited' || started.exitCode !== 0)
+      throw new StepFailed(
+        `${name} (${cmd}) ${started.state === 'exited' ? `exited ${started.exitCode}` : started.state}:\n${await tailOf(commands, started.id)}`,
+      )
+  }
+
+  try {
+    await at('machine')
+    const template = await templates.get(TEMPLATE)
+    if (template?.status !== 'ready')
+      throw new StepFailed(
+        `The "${TEMPLATE}" template isn't built on this server${template ? ` (${template.status})` : ''}: set TEMPLATES_BUILTIN=node.`,
+      )
+    const machine = await pool.create({
+      template: {
+        name: TEMPLATE,
+        source: {
+          ...(template.image ? { image: template.image } : {}),
+          ...(template.dockerfile ? { dockerfile: template.dockerfile } : {}),
+        },
+        distro: template.distro ?? 'debian',
+        runtime: (template.runtime ?? 'container') as Runtime,
+        version: template.readyAt ?? undefined,
+      },
+      labels: { deployment: row.name },
+      owner: row.owner,
+      ...(row.ttlMinutes ? { ttlMinutes: row.ttlMinutes } : {}),
+    })
+    machineId = machine.id
+    // The record keeps the machine it serves from until this one is ready, so a failed redeploy leaves it serving
+    const guest = await pool.guestOf(machineId)
+
+    await at('source')
+    const source = row.source
+    if (source.type === 'archive' || source.type === 'machine') {
+      let bytes = input.archive
+      if (source.type === 'machine') {
+        const from = await pool.guestOf(input.sourceMachine ?? source.machine)
+        const packed = await run(
+          from,
+          '[ -d "$p" ] || { echo "no folder $p" >&2; exit 2; }; cd -- "$p" && tar -czf - --exclude=./node_modules .',
+          source.path,
+        )
+        if (packed.exitCode !== 0)
+          throw new StepFailed(`Copying ${source.path} from ${source.machine}: ${text(packed.stderr).trim()}`)
+        bytes = packed.stdout
+      }
+      const unpacked = await run(guest, 'mkdir -p -- "$p" && cd -- "$p" && tar -xzf -', APP, { input: bytes! })
+      if (unpacked.exitCode !== 0) throw new StepFailed(`Unpacking the code: ${text(unpacked.stderr).trim()}`)
+    } else {
+      const url = input.gitToken
+        ? source.url.replace('https://', `https://x-access-token:${input.gitToken}@`)
+        : source.url
+      // The URL goes in the environment, never into the command line a command record keeps; a monorepo's app
+      // folder (path) becomes ~/app
+      const clone = `git clone --depth 1 ${source.ref ? `--branch ${quote(source.ref)} ` : ''}"$LOANER_GIT_URL"`
+      // The step runs in ~/app, so it has to exist before the clone fills it
+      await run(guest, 'mkdir -p -- "$p"', APP)
+      await command(
+        'source',
+        source.path
+          ? `${clone} ~/.loaner/repo && cp -a ~/.loaner/repo/${quote(source.path)}/. . && rm -rf ~/.loaner/repo`
+          : `${clone} .`,
+        { LOANER_GIT_URL: url, GIT_TERMINAL_PROMPT: '0' },
+      )
+    }
+
+    await at('detect')
+    const read = await run(
+      guest,
+      'cd -- "$p" && ls -A1 && echo "::package" && cat package.json 2>/dev/null; echo "::loaner" && cat loaner.json 2>/dev/null; true',
+      APP,
+    )
+    const [list = '', rest = ''] = text(read.stdout).split('::package\n')
+    const [pkg = '', loaner = ''] = rest.split('::loaner\n')
+    const parse = <T>(json: string, file: string): T | null => {
+      if (!json.trim()) return null
+      try {
+        return JSON.parse(json) as T
+      } catch {
+        throw new StepFailed(`${file} isn't valid JSON.`)
+      }
+    }
+    const plan = planOf({
+      files: list.split('\n').filter(Boolean),
+      packageJson: parse(pkg, 'package.json'),
+      loanerJson: parse<LoanerJson>(loaner, 'loaner.json'),
+    })
+    if ('problem' in plan) throw new StepFailed(plan.problem)
+    await repo.update(row.name, { framework: plan.framework, port: plan.port })
+
+    // npm's update and funding notices would fill the build log
+    const env = {
+      NPM_CONFIG_UPDATE_NOTIFIER: 'false',
+      NPM_CONFIG_FUND: 'false',
+      ...row.env,
+      PORT: String(plan.port),
+      HOST: '0.0.0.0',
+    }
+    if (plan.install) await command('install', plan.install, env)
+    if (plan.build) await command('build', plan.build, { ...env, NODE_ENV: 'production' })
+
+    await at('start')
+    await writeBytes(guest, SERVE, new TextEncoder().encode(SERVE_MJS))
+    const started = await commands.start(machineId, {
+      cmd: plan.start ?? `exec node "$LOANER_SERVE" ${quote(plan.staticDir ?? '.')}`,
+      cwd: APP,
+      env: { ...env, HOSTNAME: '0.0.0.0', NODE_ENV: 'production', LOANER_SERVE: SERVE },
+      timeoutSeconds: 0,
+    })
+    ran.start = started.id
+    await repo.update(row.name, { commands: ran })
+    for (const until = Date.now() + START_SECONDS * 1000; ;) {
+      if (started.state !== 'running')
+        throw new StepFailed(
+          `It stopped before it served: ${started.state}${started.exitCode !== null ? ` ${started.exitCode}` : ''}:\n${await tailOf(commands, started.id)}`,
+        )
+      const listening = await run(guest, LISTENING_SH, '.').then((r) => parseListening(text(r.stdout)))
+      if (listening.some((one) => one.port === plan.port && one.reachable)) break
+      if (Date.now() > until)
+        throw new StepFailed(
+          `Nothing answered on port ${plan.port} after ${START_SECONDS} s: the start command must listen on $PORT (${plan.port}) on 0.0.0.0.\n${await tailOf(commands, started.id)}`,
+        )
+      await new Promise((resolve) => setTimeout(resolve, 500))
+    }
+
+    await at('share')
+    if (!input.isCurrent()) throw new Superseded()
+    const slug = await context.share(machineId, plan.port)
+    const previous = row.machineId
+    await repo.update(row.name, { status: 'ready', step: null, error: null, slug, machineId, commands: ran })
+    if (previous && previous !== machineId)
+      await pool.stop(previous, 'requested', `replaced by a new deployment of ${row.name}`).catch(() => undefined)
+  } catch (error) {
+    if (error instanceof Superseded) {
+      if (machineId)
+        await pool.stop(machineId, 'requested', `a newer deployment of ${row.name} took over`).catch(() => undefined)
+      return
+    }
+    const message = error instanceof StepFailed ? error.message : `${(error as Error).message}`
+    await repo.update(row.name, { status: 'failed', step: now.step, error: message.slice(-4_000), commands: ran })
+    // A failed build's machine goes; one that started and failed later stays for its logs until its idle time
+    if (machineId && now.step !== 'start' && now.step !== 'share')
+      await pool.stop(machineId, 'requested', `its deployment ${row.name} failed`).catch(() => undefined)
+  }
+}

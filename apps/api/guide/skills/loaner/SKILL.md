@@ -16,6 +16,7 @@ at the deployment's address. Everything it offers is listed in `/llms.txt`.
 | know what this service can do | [find-your-way](references/find-your-way.md) |
 | run something that takes minutes (an install, a build, a test suite) and know how it ended | [follow-a-long-command](references/follow-a-long-command.md) |
 | run a web server or API in the machine and check it answers | [run-a-server](references/run-a-server.md) |
+| put a web app online at a URL (Next.js, Astro, Vite, Node, a static site) | [deploy-an-app](references/deploy-an-app.md) |
 | stop installing the same tools on every new machine | [save-a-base-machine](references/save-a-base-machine.md) |
 | try several fixes or approaches at once and keep the one that works | [try-in-parallel](references/try-in-parallel.md) |
 | change code on a machine: find it, edit it, check it | [edit-code](references/edit-code.md) |

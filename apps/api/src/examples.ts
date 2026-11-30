@@ -43,6 +43,7 @@ const REQUESTS: Record<string, unknown> = {
   'POST /api/v1/machines/{id}/ports/{port}/fetch': { method: 'GET', path: '/' },
   'POST /api/v1/machines/{id}/snapshots': { name: 'python-and-git' },
   'POST /api/v1/templates': { name: 'python', image: 'python:3.13-slim' },
+  'POST /api/v1/deployments': { name: 'docs-site', upload: true, env: { SITE_TITLE: 'Docs' } },
   'POST /api/v1/machines/{id}/apps/{app}': { wait: 25 },
   'PATCH /api/v1/updates': { check: true },
   'POST /api/v1/updates/requests': {},

@@ -151,6 +151,22 @@ const urlOf = (origin: string, slug: string, hosts: PortHosts, publicHost?: stri
   return `${protocol}//${hosts.hostOf(slug, host)}`
 }
 
+/** The share of a machine's port: the one it has, or a new one with an unguessable slug. */
+export const sharePort = async (db: Db, machineId: string, port: number) => {
+  const [existing] = await db
+    .select()
+    .from(sharedPorts)
+    .where(and(eq(sharedPorts.machineId, machineId), eq(sharedPorts.port, port)))
+  if (existing) return { row: existing, made: false }
+  const row = { slug: randomLetters(24).toLowerCase(), machineId, port, createdAt: new Date().toISOString() }
+  await db.insert(sharedPorts).values(row)
+  return { row, made: true }
+}
+
+/** The public URL of a share, as a visitor reaches it. */
+export const shareUrl = (origin: string, slug: string, hosts: PortHosts, publicHost?: string) =>
+  urlOf(origin, slug, hosts, publicHost)
+
 export const registerSharing = async (
   // oxlint-disable-next-line typescript/no-explicit-any -- the app's OpenAPIHono with its own env types
   app: any,
@@ -173,15 +189,8 @@ export const registerSharing = async (
   const share: RouteHandler<typeof shareRoute> = async (c) => {
     const { id, port } = c.req.valid('param')
     await pool.guestOf(id)
-    const origin = originOf(c)
-    const [existing] = await db
-      .select()
-      .from(sharedPorts)
-      .where(and(eq(sharedPorts.machineId, id), eq(sharedPorts.port, port)))
-    if (existing) return c.json(cardOf(origin, existing), 200)
-    const row = { slug: randomLetters(24).toLowerCase(), machineId: id, port, createdAt: new Date().toISOString() }
-    await db.insert(sharedPorts).values(row)
-    return c.json(cardOf(origin, row), 201)
+    const { row, made } = await sharePort(db, id, port)
+    return c.json(cardOf(originOf(c), row), made ? 201 : 200)
   }
   const unshare: RouteHandler<typeof unshareRoute> = async (c) => {
     const { id, port } = c.req.valid('param')
