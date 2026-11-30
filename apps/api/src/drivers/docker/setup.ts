@@ -71,6 +71,9 @@ export const ensureImage = async (docker: Docker, spec: ImageSpec) => {
     docker.modem.followProgress(stream, (error, output) => (error ? reject(error) : resolve(output ?? []))),
   )
   const failed = steps.find((step) => step.error)
+  // Another API or process on this engine may build the same tag at the same moment, and Docker answers the loser
+  // "AlreadyExists": the image is there all the same
+  if (failed && (await exists(docker, tag))) return tag
   if (failed || !(await exists(docker, tag)))
     throw new Error(
       `building ${tag} failed: ${
@@ -173,6 +176,8 @@ const buildFrom = async (docker: Docker, files: Record<string, string>, tag: str
       docker.modem.followProgress(stream, (error, output) => (error ? reject(error) : resolve(output ?? []))),
     )
     const failed = steps.find((step) => step.error)
+    // A concurrent build of the same template won: its image is the one asked for
+    if (failed && (await exists(docker, tag))) return tag
     if (failed || !(await exists(docker, tag))) {
       const said = steps
         .map((step) => step.stream ?? '')
