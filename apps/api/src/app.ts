@@ -7,6 +7,9 @@
  * @example
  * const app = await createApp({ db: await openDb('file:.state/state.sqlite'), env: process.env, address: 'socket' })
  */
+import { TELEMETRY_TAG, telemetryTools } from './kit/telemetry/index.js'
+import { callerOf } from './features/access/access.js'
+import { telemetryEnv, usageReport } from './features/usage/index.js'
 import { createUpdates, type Updates } from './features/updates/updates.js'
 import { EXAMPLES } from './examples.js'
 import BRAND from '../brand/brand.js'
@@ -62,6 +65,11 @@ export type Env = {
   PUBLIC_HOST?: string
   /** The header a trusted proxy puts the caller's address in (`cf-connecting-ip`); unset, the connection's own. */
   ADDRESS_HEADER?: string
+  /** `off` stops the daily anonymous usage report (docs/telemetry.md); DO_NOT_TRACK=1 does too. */
+  LOANER_TELEMETRY?: string
+  DO_NOT_TRACK?: string
+  /** How it was installed, for the usage report: compose, coolify, docker or source. */
+  LOANER_INSTALL?: string
   /** The daily check for a newer version (`off` stops it). */
   LOANER_UPDATE_CHECK?: string
   /** `on`: install a newer version by itself, through the updater. */
@@ -157,6 +165,7 @@ export const TOOLS = [
   ),
   // who_am_i, and making and revoking keys (the keys part), for handing an agent a key of its own
   ...keyTools(),
+  ...telemetryTools(),
 ]
 
 /** `address`: where an anonymous caller's address comes from, which only the runtime knows (server.ts, worker.ts). */
@@ -217,7 +226,7 @@ export const createApp = async ({
       '- **Auth:** `AUTH=keys` (the image’s default) asks for a key: `ADMIN_KEY` sees everything and makes keys for apps with `POST /api/keys`, each seeing only its own machines; agents can also sign in with OAuth, approved with the admin key. `AUTH=open` (local runs) lets anyone in.',
       '- **Agent guide:** [/llms.txt](/llms.txt). **MCP:** `/mcp`.',
     ].join('\n'),
-    tags: [...FEATURES.map((feature) => feature.tag), KEYS_TAG],
+    tags: [...FEATURES.map((feature) => feature.tag), KEYS_TAG, TELEMETRY_TAG],
     // AUTH=keys asks every caller for a key; otherwise (a local box, by decision) the API and MCP are open
     auth: {
       realm: 'loaner',
@@ -253,8 +262,9 @@ export const createApp = async ({
     jobs: timerJobs<DeliveryJob>((job) => webhooks.deliver(job.deliveryId)),
     enabled: () => flags.isOn('webhooks', {}, { fresh: true }),
   })
+  const driverList = drivers ?? driversFrom(env, instanceOf(stateDir))
   const machines = createPool({
-    drivers: drivers ?? driversFrom(env, instanceOf(stateDir)),
+    drivers: driverList,
     repo: machinesRepo(db),
     events,
     // Each machine's policy and refusals; its driver enforces the policy
@@ -278,6 +288,30 @@ export const createApp = async ({
   }
   // Keys made through the API (mk_…), beside the deployment's own; a made key reaches only its own machines (access)
   await registerKeys(app, { db, fixedKeys, keyPrefix: 'mk' })
+  // The daily usage report, switched like any feature (`usage-report`), its routes for whoever reaches everything
+  const usage = usageReport({
+    version: VERSION,
+    setup: {
+      install: env.LOANER_INSTALL,
+      publicHost: env.PUBLIC_HOST,
+      runtimes: driverList.map((driver) => driver.capabilities.runtime),
+      gvisor: env.DOCKER_RUNTIME === 'runsc',
+      engines: driverList.some((driver) => driver.capabilities.runtime === 'container')
+        ? Math.max(1, (env.DOCKER_ENGINES ?? '').split(',').filter(Boolean).length)
+        : 0,
+      auth: open ? 'open' : 'keys',
+      oauth: Boolean(oauth),
+    },
+    switch: {
+      isOn: () => flags.isOn('usage-report', {}, { fresh: true }),
+      set: (on, by) => flags.set({ key: 'usage-report', on, by }),
+    },
+  })
+  await usage.register(app, {
+    db,
+    isOwner: (c) => parts.access.seesAll(callerOf(c)),
+    env: () => telemetryEnv(env),
+  })
   for (const feature of FEATURES)
     await feature.register(feature.switch ? flags.gated(app, feature.switch) : app, { db, flags, env, parts })
   // guide/ as a module (`pnpm guide` writes it), so it serves the same on Workers, which can't read a folder
@@ -302,5 +336,6 @@ export const createApp = async ({
   const servePort = sharedPortServer({ db, pool: machines, domain: env.PORTS_DOMAIN })
   const api = app.fetch.bind(app)
   app.fetch = async (request, ...rest) => (await servePort(request)) ?? api(request, ...rest)
-  return app
+  // The server sends the usage report once a day (src/server.ts); this says whether it went and why not
+  return Object.assign(app, { sendUsage: () => usage.sendDaily(db, telemetryEnv(env)) })
 }

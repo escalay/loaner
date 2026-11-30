@@ -94,6 +94,7 @@ describe('the API', () => {
       get_key: { id: await made('sample-key') },
       create_key: { name: 'tool-key' },
       delete_key: { id: await made('doomed-key') },
+      get_telemetry: {},
     }
     const samples = Object.assign(
       keySamples,

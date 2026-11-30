@@ -52,4 +52,11 @@ const checkDaily = () =>
   )
 setTimeout(checkDaily, 60_000).unref()
 setInterval(checkDaily, 24 * 60 * 60 * 1000).unref()
+// The usage report (docs/telemetry.md): asked hourly, sent at most once a UTC day and never in the first 24 hours
+const reportUsage = () =>
+  app.sendUsage().then(
+    ({ sent, why }) => sent && console.log(`usage report: ${why}`),
+    (error: unknown) => console.log(`usage report: ${error instanceof Error ? error.message : String(error)}`),
+  )
+setInterval(reportUsage, 60 * 60 * 1000).unref()
 // kit:schedule

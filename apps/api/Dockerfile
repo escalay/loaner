@@ -42,7 +42,7 @@ COPY apps/api/container apps/api/container
 COPY apps/api/tsconfig.json apps/api/
 WORKDIR /repo/apps/api
 # Keys asked for unless AUTH=open: a deployed box is reachable by others
-ENV PORT=80 STATE_DIR=/state NODE_ENV=production AUTH=keys
+ENV PORT=80 STATE_DIR=/state NODE_ENV=production AUTH=keys LOANER_INSTALL=docker
 EXPOSE 80
 VOLUME /state
 HEALTHCHECK --interval=10s --start-period=30s CMD wget -qO- http://127.0.0.1/api/health || exit 1
