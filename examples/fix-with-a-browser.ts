@@ -10,7 +10,7 @@
 import { loanerClient, type LoanerClient, type MachineOptions } from 'loaner-sdk'
 import { ensureTemplate } from './data-analysis.ts'
 
-const TEMPLATES = {
+export const TEMPLATES = {
   container: {
     name: 'playwright',
     dockerfile:
@@ -27,7 +27,7 @@ const TEMPLATES = {
 } as const
 
 /** The app: the form sends `email`, but the server reads `mail`, so every sign-up is refused. */
-const SERVER = `const http = require('node:http')
+export const SERVER = `const http = require('node:http')
 const page = '<form method="post" action="/signup"><input name="email" placeholder="email"><button>Sign up</button></form>'
 http.createServer((req, res) => {
   res.setHeader('content-type', 'text/html; charset=utf-8')
@@ -43,7 +43,7 @@ http.createServer((req, res) => {
 `
 
 /** The browser test: sign up as Ada, and expect to be welcomed by name. */
-const TEST = `const { chromium } = require('playwright-core')
+export const TEST = `const { chromium } = require('playwright-core')
 ;(async () => {
   // Playwright's image brings its own browser; on wasm it is Debian's
   const browser = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM, args: ['--no-sandbox'] } : {})
@@ -60,7 +60,7 @@ const TEST = `const { chromium } = require('playwright-core')
 `
 
 /** Three ideas, as the sed that applies each. Only one reads the field the form sends. */
-const FIXES = {
+export const FIXES = {
   'trim the input': "s/.get('mail')/.get('mail')?.trim()/",
   'drop the check': 's/if (!email)/if (false)/',
   'read the right field': "s/.get('mail')/.get('email')/",

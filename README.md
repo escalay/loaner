@@ -15,7 +15,7 @@
 </p>
 
 <p align="center">
-  <img alt="A machine made in 0.3 s, forked three ways with one fix on each copy, the passing copy kept and its server shared at a public URL, then handed back" src="docs/assets/demo.gif" width="760">
+  <img alt="A machine with Node and Chromium made in 0.3 s, a sign-up bug shown in a real browser, three fixes tried on three copies in 4.8 s, the one the browser passes kept and shared at a public URL, then handed back" src="docs/assets/demo.gif" width="760">
 </p>
 
 ## Why
