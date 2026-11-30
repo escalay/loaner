@@ -34,6 +34,8 @@ const PRUNE_AFTER_MS = 30_000
 
 export interface EngineOptions {
   docker: Docker
+  /** The API this driver works for (its state folder's ID): it claims the namespace on each engine. */
+  instance?: string
   /** Prefixes every container, volume and label this driver makes, so two APIs can share an engine. */
   namespace?: string
   /** A container runtime for machines, e.g. `runsc` (gVisor) for a stronger wall than plain namespaces. */
@@ -42,7 +44,7 @@ export interface EngineOptions {
 
 const random = () => randomBytes(8).toString('hex')
 
-export const engineDriver = ({ docker, namespace = 'machines-api', runtime }: EngineOptions): Driver => {
+export const engineDriver = ({ docker, namespace = 'machines-api', runtime, instance }: EngineOptions): Driver => {
   const guestLabel = `${namespace}.guest`
   const listeners = new Map<string, (flow: RefusedFlow) => void>()
   const containers = new WeakMap<Guest, Docker.Container>()
@@ -148,7 +150,7 @@ export const engineDriver = ({ docker, namespace = 'machines-api', runtime }: En
   let setup: Promise<Gateway> | undefined
   const ready = () =>
     (setup ??= (async () => {
-      const gateway = await ensureGateway(docker, namespace, await ensureImage(docker, IMAGES.egress))
+      const gateway = await ensureGateway(docker, namespace, await ensureImage(docker, IMAGES.egress), instance)
       await followDenials(gateway)
       return gateway
     })().catch((error) => {

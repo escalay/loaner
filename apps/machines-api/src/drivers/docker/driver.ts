@@ -18,6 +18,8 @@ export interface DockerDriverOptions {
   namespace?: string
   /** A container runtime for machines, e.g. `runsc` (gVisor) for a stronger wall than plain namespaces. */
   runtime?: string
+  /** The API this driver works for: it claims the namespace on each engine, and another API is refused it. */
+  instance?: string
 }
 
 /** One engine address as dockerode's options: `unix:///var/run/docker.sock`, `tcp://host:2375`, `ssh://user@host`. */
@@ -58,8 +60,13 @@ const REST_MS = 30_000
 const savedOn = (bytes: Uint8Array) =>
   String((JSON.parse(new TextDecoder().decode(bytes)) as { engine?: string | number }).engine ?? 0)
 
-export const dockerDriver = ({ engines = [new Docker()], namespace, runtime }: DockerDriverOptions = {}): Driver => {
-  const parts = engines.map((docker) => engineDriver({ docker, namespace, runtime }))
+export const dockerDriver = ({
+  engines = [new Docker()],
+  namespace,
+  runtime,
+  instance,
+}: DockerDriverOptions = {}): Driver => {
+  const parts = engines.map((docker) => engineDriver({ docker, namespace, runtime, instance }))
   const running = parts.map(() => 0)
   /** When an engine that just failed a boot may be tried first again: until then it goes last. */
   const restingUntil = parts.map(() => 0)

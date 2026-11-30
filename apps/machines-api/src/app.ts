@@ -32,6 +32,8 @@ import {
   type Db,
 } from './kit/index.js'
 import { guideSkills, inProcess, mcpServerFactory, mountMcp } from './kit/mcp/index.js'
+import { randomBytes } from 'node:crypto'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { createRunner, type Runner } from './features/commands/runner.js'
 import { commandsRepo } from './features/commands/repo.js'
@@ -78,8 +80,21 @@ export type Env = {
   DOCKER_RUNTIME?: string
 }
 
-/** The drivers DRIVERS names, in its order: the first takes machines that don't ask for a runtime. */
-export const driversFrom = (env: Env): Driver[] =>
+/** This API's own ID, kept in its state folder from its first start: what it claims a docker namespace with. */
+export const instanceOf = (stateDir: string) => {
+  const file = join(stateDir, 'instance')
+  if (existsSync(file)) return readFileSync(file, 'utf8').trim()
+  mkdirSync(stateDir, { recursive: true })
+  const instance = randomBytes(4).toString('hex')
+  writeFileSync(file, `${instance}\n`)
+  return instance
+}
+
+/**
+ * The drivers DRIVERS names, in its order: the first takes machines that don't ask for a runtime. The docker
+ * driver's namespace is DOCKER_NAMESPACE, or this API's own (`machines-api-<instance>`).
+ */
+export const driversFrom = (env: Env, instance?: string): Driver[] =>
   (env.DRIVERS ?? 'unkernel')
     .split(',')
     .map((name) => name.trim())
@@ -89,7 +104,8 @@ export const driversFrom = (env: Env): Driver[] =>
       if (name === 'docker')
         return dockerDriver({
           engines: enginesFrom(env.DOCKER_ENGINES),
-          namespace: env.DOCKER_NAMESPACE,
+          namespace: env.DOCKER_NAMESPACE ?? (instance ? `machines-api-${instance}` : undefined),
+          instance,
           runtime: env.DOCKER_RUNTIME,
         })
       throw new Error(`DRIVERS names "${name}": the drivers are unkernel and docker`)
@@ -195,7 +211,7 @@ export const createApp = async ({
     enabled: () => flags.isOn('webhooks', {}, { fresh: true }),
   })
   const machines = createPool({
-    drivers: drivers ?? driversFrom(env),
+    drivers: drivers ?? driversFrom(env, instanceOf(stateDir)),
     repo: machinesRepo(db),
     events,
     // Each machine's policy and refusals; its driver enforces the policy

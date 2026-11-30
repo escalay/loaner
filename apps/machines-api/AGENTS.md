@@ -89,7 +89,7 @@ Two drivers today, picked by `DRIVERS` (`unkernel`, `docker`, or both; the first
 | `drivers/docker/` | `container` | a container on any Docker engine, or spread over several (`DOCKER_ENGINES`, comma-separated: a socket, `tcp://`, `ssh://`; new machines go to the least busy, forks and snapshot copies stay on their source's engine; a machine names its engine by the engine's Docker ID, so the list can be reordered or grown). Native speed; forks and snapshots are `docker commit` (files only); containers outlive the API and the next start adopts them (`adopt`, `sweep`) |
 
 How the docker driver works, so a change keeps it working:
-- It makes everything it needs on its engine on first use, named under `DOCKER_NAMESPACE` (default `machines-api`):
+- It makes everything it needs on its engine on first use, named under its namespace (below):
   the machine images (`images/`, tagged by a hash of their files, so editing one rebuilds it), the egress gateway
   container and its two volumes. `prepare` does that at startup, so the first machine doesn't wait for a build.
 - A machine has `NetworkMode: none`. A networked one mounts its own folder of the gateway's sockets volume
@@ -100,7 +100,10 @@ How the docker driver works, so a change keeps it working:
 - Programs run through `docker exec`. A spawned command is supervised by a perl one-liner (its own session, so the
   runner's group signal reaches its children, and an exact exit code or signal). A port inside is reached through a
   perl relay over an exec, so it works on a remote engine where container addresses don't route.
-- One API per namespace: a start sweeps the namespace's containers that no live machine row adopts.
+- A namespace is one API's: a start sweeps the namespace's containers that no live machine row adopts. Unset, the
+  namespace is the API's own, `machines-api-<instance>`, where `<instance>` is an ID kept in `STATE_DIR/instance` from
+  the first start (so two APIs on one engine never meet). The gateway carries that ID, and an API finding another's
+  on a namespace it was told to use (`DOCKER_NAMESPACE`) refuses it, sweeping nothing: its boots answer why.
 - The docker tests use their own namespaces (`machines-api-test`, `-e2e`, `-adopt`…) and leave each one's gateway
   running, so the next run starts fast. To clear them: `docker rm -f $(docker ps -aq --filter name=machines-api-)`
   and `docker volume rm` the matching `-sockets` and `-policies` volumes. A rebuilt image removes its older tags

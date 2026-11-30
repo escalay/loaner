@@ -39,7 +39,8 @@ services:
       DRIVERS: ${DRIVERS:-docker,unkernel}
       # Not the shell's own DOCKER_HOST, which points this box's docker CLI somewhere else
       DOCKER_ENGINES: ${MACHINE_ENGINES:-tcp://engine:2375}
-      DOCKER_NAMESPACE: ${DOCKER_NAMESPACE:-machines-api}
+      # Unset: this API's own namespace (machines-api-<its ID>, kept in the state volume)
+      DOCKER_NAMESPACE: ${DOCKER_NAMESPACE:-}
       DOCKER_RUNTIME: ${DOCKER_RUNTIME:-}
       MAX_MACHINES: ${MAX_MACHINES:-16}
       MACHINE_MEMORY_MIB: ${MACHINE_MEMORY_MIB:-1024}

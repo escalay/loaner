@@ -96,8 +96,17 @@ export interface Gateway {
   socketsVolume: string
 }
 
-/** The egress gateway container, running the current image (an older one is replaced), with its two volumes. */
-export const ensureGateway = async (docker: Docker, namespace: string, image: string): Promise<Gateway> => {
+/**
+ * The egress gateway container, running the current image (an older one is replaced), with its two volumes. It
+ * carries the ID of the API that owns the namespace (`owner`): another API finding it refuses the namespace rather
+ * than sweep that API's machines.
+ */
+export const ensureGateway = async (
+  docker: Docker,
+  namespace: string,
+  image: string,
+  owner?: string,
+): Promise<Gateway> => {
   const name = `${namespace}-egress`
   const socketsVolume = `${namespace}-sockets`
   const policiesVolume = `${namespace}-policies`
@@ -110,13 +119,18 @@ export const ensureGateway = async (docker: Docker, namespace: string, image: st
     .getContainer(name)
     .inspect()
     .catch(() => undefined)
+  const claimedBy = existing?.Config.Labels?.[`${namespace}.owner`]
+  if (owner && claimedBy && claimedBy !== owner)
+    throw new Error(
+      `the docker namespace "${namespace}" belongs to another Machines API (instance ${claimedBy}) on this engine: give this one its own DOCKER_NAMESPACE, or leave DOCKER_NAMESPACE unset for an automatic one`,
+    )
   if (existing && existing.Config.Image !== image) await docker.getContainer(name).remove({ force: true })
   if (!existing || existing.Config.Image !== image)
     await docker
       .createContainer({
         name,
         Image: image,
-        Labels: { [`${namespace}.egress`]: '1' },
+        Labels: { [`${namespace}.egress`]: '1', ...(owner ? { [`${namespace}.owner`]: owner } : {}) },
         HostConfig: {
           RestartPolicy: { Name: 'unless-stopped' },
           Mounts: [
