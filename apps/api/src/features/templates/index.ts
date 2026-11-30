@@ -11,6 +11,7 @@ import { mcpTool, type McpTool } from '../../kit/mcp/index.js'
 import { applyWait, retryAfter, waitQuery, waitSeconds } from '../../kit/streams/index.js'
 import type { Runtime } from '../../drivers/index.js'
 import type { Feature } from '../index.js'
+import { ensureBuiltins } from './builtin.js'
 import { templatesRepo } from './repo.js'
 import { TEMPLATE_STATUSES, TEMPLATES_MIGRATIONS, type TemplateRow } from './schema.js'
 
@@ -42,6 +43,9 @@ const TemplateSchema = z
       description: 'On wasm, the memory its machines run with (their disk lives in it); null on container.',
     }),
     error: z.string().nullable(),
+    builtin: z
+      .boolean()
+      .openapi({ description: 'One of Loaner\u2019s own: every key can start machines from it, none can delete it.' }),
     createdAt: z.string(),
     readyAt: z.string().nullable(),
     _links: LinksSchema,
@@ -133,7 +137,7 @@ const routes = {
     summary: 'Delete a template',
     description: 'No new machine starts from it; machines already running from it go on.',
     request: { params: z.object({ name }) },
-    responses: { 204: { description: 'Deleted.' }, ...problemResponses(401, 404) },
+    responses: { 204: { description: 'Deleted.' }, ...problemResponses(401, 404, 409) },
   }),
 }
 
@@ -147,6 +151,7 @@ const cardOf = (origin: string, row: TemplateRow) => ({
   runtime: row.runtime ?? 'container',
   memoryMiB: row.memoryMiB,
   error: row.error,
+  builtin: row.builtin,
   createdAt: row.createdAt,
   readyAt: row.readyAt,
   _links: linksOf(origin, {
@@ -156,7 +161,7 @@ const cardOf = (origin: string, row: TemplateRow) => ({
   }),
 })
 const line = (t: Card) =>
-  `${t.name} · ${t.status}${t.distro ? ` · ${t.distro}` : ''} · from ${t.image ?? 'a Dockerfile'}${t.error ? ` · ${t.error.split('\n')[0]}` : ''}`
+  `${t.name} · ${t.status}${t.builtin ? ' · built in' : ''}${t.distro ? ` · ${t.distro}` : ''} · from ${t.image ?? 'a Dockerfile'}${t.error ? ` · ${t.error.split('\n')[0]}` : ''}`
 
 const tools: McpTool[] = [
   mcpTool({
@@ -233,12 +238,12 @@ export const feature: Feature = {
   name: 'templates',
   tag: { name: TAG, description: 'What machines start from: any image or a Dockerfile, built once.' },
   migrations: TEMPLATES_MIGRATIONS,
-  register: async (app, { db, parts }) => {
+  register: async (app, { db, env, parts }) => {
     await migrate(db, 'templates', TEMPLATES_MIGRATIONS)
     const repo = templatesRepo(db)
     const visible = async (c: Parameters<typeof parts.access.canSee>[0], templateName: string) => {
       const row = await repo.get(templateName)
-      if (!row || !parts.access.canSee(c, row.owner))
+      if (!row || !(row.builtin || parts.access.canSee(c, row.owner)))
         throw new ProblemError('not_found', { detail: `No template "${templateName}". GET ${PATH} lists them.` })
       return row
     }
@@ -292,6 +297,7 @@ export const feature: Feature = {
         owner: parts.access.ownerFor(c),
         runtime,
         memoryMiB: runtime === 'wasm' ? (input.memoryMiB ?? 2048) : null,
+        builtin: false,
         createdAt: new Date().toISOString(),
         readyAt: null,
       }
@@ -329,10 +335,24 @@ export const feature: Feature = {
 
     const remove: RouteHandler<typeof routes.remove> = async (c) => {
       const { name: templateName } = c.req.valid('param')
-      await visible(c, templateName)
+      const row = await visible(c, templateName)
+      if (row.builtin)
+        throw new ProblemError('conflict', {
+          detail: `"${templateName}" is one of Loaner’s own templates: it stays while TEMPLATES_BUILTIN names it.`,
+        })
       await repo.remove(templateName)
       return c.body(null, 204)
     }
+
+    await ensureBuiltins({
+      names: (env.TEMPLATES_BUILTIN ?? '')
+        .split(',')
+        .map((one) => one.trim())
+        .filter(Boolean),
+      repo,
+      build,
+      runtime: parts.machines.templateRuntime(),
+    })
 
     app.openapi(routes.create, create)
     app.openapi(routes.list, list)

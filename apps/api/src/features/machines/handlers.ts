@@ -114,7 +114,7 @@ export const machinesHandlers = (
   /** A template this caller may start from, built: else a problem saying where it stands. */
   const templateFor = async (c: Parameters<Access['canSee']>[0], name: string) => {
     const row = await templateOf(name)
-    if (!row || !access.canSee(c, row.owner))
+    if (!row || !(row.builtin || access.canSee(c, row.owner)))
       throw new ProblemError('not_found', { detail: `No template "${name}". GET /api/v1/templates lists them.` })
     if (row.status !== 'ready')
       throw new ProblemError('conflict', {

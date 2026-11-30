@@ -267,6 +267,8 @@ export interface TemplateCard {
   runtime: 'container' | 'wasm'
   memoryMiB: number | null
   error: string | null
+  /** One of Loaner's own (TEMPLATES_BUILTIN), such as `node`: every key can use it. */
+  builtin: boolean
 }
 
 export const loanerClient = (options: ClientOptions) => {

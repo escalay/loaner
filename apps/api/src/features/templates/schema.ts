@@ -17,6 +17,8 @@ export const templates = sqliteTable('templates', {
   runtime: text('runtime'),
   /** The memory its machines run with, on wasm, where a template is a snapshot of a machine that size. */
   memoryMiB: integer('memory_mib'),
+  /** One of Loaner's own (TEMPLATES_BUILTIN): every key sees it, none deletes it. */
+  builtin: integer('builtin', { mode: 'boolean' }).notNull().default(false),
   createdAt: text('created_at').notNull(),
   readyAt: text('ready_at'),
 })
@@ -24,6 +26,7 @@ export const templates = sqliteTable('templates', {
 export const TEMPLATES_MIGRATIONS = [
   'create table if not exists templates (name text primary key, image text, dockerfile text, status text not null, error text, distro text, owner text, created_at text not null, ready_at text)',
   'alter table templates add column runtime text; alter table templates add column memory_mib integer',
+  'alter table templates add column builtin integer not null default 0',
 ] as const
 
 export type TemplateRow = typeof templates.$inferSelect

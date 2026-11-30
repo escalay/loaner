@@ -52,6 +52,8 @@ services:
       # Machines at once, and how many of them wait booted ahead (about 8.5 MB each) so a plain create answers at once
       MAX_MACHINES: ${MAX_MACHINES:-16}
       WARM_MACHINES: ${WARM_MACHINES:-10}
+      # Loaner's own templates, built at start: node (Node 26 with npm, pnpm and bun)
+      TEMPLATES_BUILTIN: ${TEMPLATES_BUILTIN:-node}
     ports:
       # This machine only by default; LOANER_BIND=0.0.0.0 opens it to the network
       - "${LOANER_BIND:-127.0.0.1}:${LOANER_PORT:-4400}:80"
