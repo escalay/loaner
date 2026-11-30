@@ -24,8 +24,15 @@ the hash). Keep both from one run: each run makes a new pair, and a key with ano
 - Node: `API_KEYS=dev:<hash> pnpm dev`, at http://localhost:4400
 - Containers too: `DRIVERS=docker,unkernel pnpm dev` runs new machines on this box's Docker engine (OrbStack or
   Docker Desktop) and keeps `runtime: "wasm"` on offer. The first start builds the machine images (about a minute).
-- The whole stack from the repository root: `docker compose up -d --build` (the API and its own Docker engine, at
-  http://localhost:4400; `PORT=` moves it). `compose.yaml` says how to point it at another engine instead.
+- The one image from the repository root: `docker compose up -d --build` (at http://localhost:4400; `PORT=` moves it,
+  `AUTH=open` drops the key). The image (`Dockerfile`, `container/start.sh`) starts its own Docker engine when it runs
+  privileged (data in `/state/docker`, cgroup v2 set up as Docker's own dind does), else serves wasm machines only;
+  on the way out it stops the API, then the engine. `README.md` has the deploy steps and every setting (Coolify).
+- Auth: the image says `AUTH=keys`. `ADMIN_KEY` is the box's key (hashed at start into the fixed keys, named
+  `admin`); with `OAUTH_SIGNING_KEY`, agents sign in by OAuth on `features/access/sign-in.ts`'s page, approved with
+  the admin key, each client filed as `agent:<client>` so it reaches only what it made.
+- Shared ports (`features/ports/share.ts`) are answered in `createApp`'s wrapped `fetch`, before auth: a host
+  `<24 letters>.<host>` is a shared port's.
 
 Start it with `pnpm dev`, never `tsx src/server.ts` alone, which reads no `.env`. Stop it with Ctrl-C, or `kill -- -<its process group>`: `tsx watch` runs the server as a child, which killing the watcher's pid alone leaves listening.
 
