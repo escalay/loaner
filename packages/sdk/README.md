@@ -4,11 +4,11 @@ The TypeScript client for [Loaner](https://github.com/escalay/loaner): disposabl
 your own server.
 
 ```sh
-npm install loaner
+npm install loaner-sdk
 ```
 
 ```ts
-import { loanerClient } from 'loaner'
+import { loanerClient } from 'loaner-sdk'
 
 const machines = loanerClient({ url: 'https://loaner.example.com', key: process.env.LOANER_KEY })
 
