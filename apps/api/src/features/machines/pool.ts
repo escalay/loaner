@@ -30,6 +30,8 @@ export interface PoolLimits {
   maxDiskMiB: number
   /** Default machines kept booted ahead, so a plain create takes one instead of booting (default 0: none). */
   warmMachines?: number
+  /** Machines kept booted ahead from container templates, by template name (WARM_TEMPLATES `node:3`). */
+  warmTemplates?: Record<string, number>
 }
 
 export const DEFAULT_LIMITS: PoolLimits = {
@@ -71,7 +73,7 @@ export interface MachineSpec {
   /** The most it may write to its disk (default the server's). */
   diskMiB?: number
   /** Start from this template (built already): its name, what it is made from, the distro and runtime it runs. */
-  template?: { name: string; source: TemplateSource; distro: string; runtime?: Runtime }
+  template?: { name: string; source: TemplateSource; distro: string; runtime?: Runtime; version?: string }
 }
 
 /** The most copies one fork makes: each decodes the whole RAM image. */
@@ -140,6 +142,9 @@ export const stopAllMachines = async (
  * Events it adds to the feed: `machine.created`, `machine.running`, `machine.stopping` (before a poweroff, so its
  * commands can end with the reason) and `machine.stopped` (`stopReason`, `endReason`), however it ended.
  */
+/** A ready template warm machines boot from; `version` changes with each build, so older warm ones aren't handed out. */
+export type WarmTemplate = NonNullable<MachineSpec['template']> & { version: string }
+
 export const createPool = ({
   drivers,
   repo,
@@ -147,6 +152,7 @@ export const createPool = ({
   network,
   limits = DEFAULT_LIMITS,
   logsDir,
+  warmTemplate,
 }: {
   /** What runs machines, one per runtime; the first is where a new machine goes. */
   drivers: readonly Driver[]
@@ -155,6 +161,8 @@ export const createPool = ({
   network: Network
   limits?: PoolLimits
   logsDir?: string
+  /** The ready build of a template WARM_TEMPLATES names, or undefined while it has none. */
+  warmTemplate?: (name: string) => Promise<WarmTemplate | undefined>
 }) => {
   if (logsDir) mkdirSync(logsDir, { recursive: true })
   const consolePath = (id: string) => (logsDir ? join(logsDir, `${id}.console.log`) : null)
@@ -177,11 +185,15 @@ export const createPool = ({
   /** Slots promised to boots in flight, so machines booting at once can't pass the limit together. */
   let reserved = 0
   /**
-   * Default machines booted ahead (WARM_MACHINES): an id and a running guest but no record, until a plain create takes
-   * one. Each holds a slot, and gives it up to a boot that needs it.
+   * Machines booted ahead: an id and a running guest but no record, until a create that fits takes one. `key` is ''
+   * for a default machine (WARM_MACHINES) and `name@version` for one from a template (WARM_TEMPLATES). Each holds a
+   * slot, and gives it up to a boot that needs it.
    */
-  const warm: { id: string; guest: Guest }[] = []
+  const warm: { id: string; guest: Guest; key: string }[] = []
+  const keyOf = (template: { name: string; version?: string }) => `${template.name}@${template.version ?? ''}`
   let warming = false
+  /** A change came while a refill ran (a template built again): run once more after it, with fresh targets. */
+  let refillAgain = false
   let closed = false
   const now = () => new Date().toISOString()
 
@@ -271,7 +283,8 @@ export const createPool = ({
    * create takes a warm machine instead, whose slot it already holds.
    */
   const create = async (spec: MachineSpec, release?: () => void): Promise<MachineRow> => {
-    const taken = !release && takesWarm(spec) ? warm.shift() : undefined
+    const index = release ? -1 : warmIndex(spec)
+    const taken = index >= 0 ? warm.splice(index, 1)[0] : undefined
     if (taken) {
       const claim = { ...taken, claimed: false }
       try {
@@ -292,21 +305,44 @@ export const createPool = ({
     }
   }
 
-  /** Whether a create can take a warm machine: the default runtime, distro and size, and rules it can apply live. */
-  const takesWarm = (spec: MachineSpec) => {
-    if (!warm.length || spec.snapshot || spec.template || spec.forkedFrom) return false
-    if ((spec.runtime ?? defaultRuntime) !== defaultRuntime || (spec.distro ?? 'debian') !== 'debian') return false
-    if ((spec.memoryMiB ?? limits.defaultMemoryMiB) !== limits.defaultMemoryMiB || (spec.cpus ?? 1) !== 1) return false
+  /**
+   * The warm machine a create can take, or -1: a default one for the default runtime, distro and size, or one from
+   * the same build of its template at the default size; either with network rules it can apply live.
+   */
+  const warmIndex = (spec: MachineSpec) => {
+    if (!warm.length || spec.snapshot || spec.forkedFrom) return -1
+    if ((spec.memoryMiB ?? limits.defaultMemoryMiB) !== limits.defaultMemoryMiB || (spec.cpus ?? 1) !== 1) return -1
+    let runtime = defaultRuntime
+    if (spec.template) {
+      if (!spec.template.version || spec.template.source.memoryMiB) return -1
+      if ((spec.runtime ?? spec.template.runtime ?? 'container') !== 'container') return -1
+      runtime = 'container'
+    } else if ((spec.runtime ?? defaultRuntime) !== defaultRuntime || (spec.distro ?? 'debian') !== 'debian') return -1
     const policy = spec.network ?? DEFAULT_NETWORK
-    return (
-      samePolicy(policy, DEFAULT_NETWORK) ||
-      (policy.mode !== 'off' && driverOf(defaultRuntime).capabilities.liveNetwork)
-    )
+    const applies =
+      samePolicy(policy, DEFAULT_NETWORK) || (policy.mode !== 'off' && driverOf(runtime).capabilities.liveNetwork)
+    if (!applies) return -1
+    const key = spec.template ? keyOf(spec.template) : ''
+    return warm.findIndex((one) => one.key === key)
   }
 
   const dropWarm = ({ id, guest }: { id: string; guest: Guest }) => {
     guest.stop()
     network.forget(id)
+  }
+
+  /** What the warm set should hold now: default machines, then each WARM_TEMPLATES template that has a ready build. */
+  const warmTargets = async () => {
+    const targets: { key: string; count: number; template?: WarmTemplate }[] = [
+      { key: '', count: limits.warmMachines ?? 0 },
+    ]
+    if (!byRuntime.has('container')) return targets
+    for (const [name, count] of Object.entries(limits.warmTemplates ?? {})) {
+      const template = await warmTemplate?.(name).catch(() => undefined)
+      if (template && (template.runtime ?? 'container') === 'container' && !template.source.memoryMiB)
+        targets.push({ key: keyOf(template), count, template })
+    }
+    return targets
   }
 
   /**
@@ -315,24 +351,37 @@ export const createPool = ({
    * refuse: when it is ready and machines have taken every slot meanwhile, it is stopped instead of kept.
    */
   const refill = async () => {
-    if (warming || closed) return
+    if (closed) return
+    if (warming) {
+      refillAgain = true
+      return
+    }
     warming = true
     try {
-      while (!closed && warm.length < (limits.warmMachines ?? 0) && free() > 0) {
+      const targets = await warmTargets()
+      // A template rebuilt or gone since: its warm machines would start from the old build
+      for (const stale of warm.filter((one) => !targets.some((target) => target.key === one.key))) {
+        warm.splice(warm.indexOf(stale), 1)
+        dropWarm(stale)
+      }
+      while (!closed && free() > 0) {
+        const target = targets.find((one) => warm.filter((held) => held.key === one.key).length < one.count)
+        if (!target) break
         const id = newId('mch')
-        const guest = await driverOf(defaultRuntime).boot({
-          distro: 'debian',
+        const guest = await driverOf(target.template ? 'container' : defaultRuntime).boot({
+          distro: target.template?.distro ?? 'debian',
           memoryMiB: limits.defaultMemoryMiB,
           cpus: 1,
           network: DEFAULT_NETWORK,
           onDenied: network.attach(id, DEFAULT_NETWORK, null),
+          ...(target.template ? { template: target.template.source } : {}),
         })
         await ready(guest)
         if (closed || free() === 0) {
           dropWarm({ id, guest })
           break
         }
-        warm.push({ id, guest })
+        warm.push({ id, guest, key: target.key })
         // One that ends while it waits leaves the set (and never reaches ended(): it has no record)
         void guest.exited.then(() => {
           const index = warm.findIndex((one) => one.guest === guest)
@@ -344,6 +393,10 @@ export const createPool = ({
       setTimeout(() => void refill(), 60_000).unref?.()
     } finally {
       warming = false
+      if (refillAgain && !closed) {
+        refillAgain = false
+        void refill()
+      }
     }
   }
 
@@ -766,6 +819,14 @@ export const createPool = ({
     /** What a runtime's machines can do; one this server no longer runs (a record from before) can do nothing. */
     /** The runtime that builds and runs templates here, if any. */
     templateRuntime,
+    /** A template was built again or deleted: its warm machines go, and the set fills from its current build. */
+    templateChanged: (name: string) => {
+      for (const stale of warm.filter((one) => one.key.startsWith(`${name}@`))) {
+        warm.splice(warm.indexOf(stale), 1)
+        dropWarm(stale)
+      }
+      void refill()
+    },
     /** Builds a template on a runtime (the first that has templates, unless named), and says which distro it runs. */
     buildTemplate: async (source: TemplateSource, runtime = templateRuntime()) => {
       if (!runtime || !driverOf(runtime).template)
