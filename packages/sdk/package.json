@@ -1,24 +1,46 @@
 {
   "name": "loaner-sdk",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "TypeScript client for Loaner: disposable Linux machines for AI agents, on your own server",
   "license": "MIT",
   "type": "module",
-  "keywords": ["sandbox", "ai-agents", "mcp", "linux", "containers", "e2b", "self-hosted", "loaner"],
+  "keywords": [
+    "sandbox",
+    "ai-agents",
+    "mcp",
+    "linux",
+    "containers",
+    "e2b",
+    "self-hosted",
+    "loaner"
+  ],
   "homepage": "https://github.com/escalay/loaner/tree/main/packages/sdk#readme",
-  "repository": { "type": "git", "url": "git+https://github.com/escalay/loaner.git", "directory": "packages/sdk" },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/escalay/loaner.git",
+    "directory": "packages/sdk"
+  },
   "bugs": "https://github.com/escalay/loaner/issues",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "sideEffects": false,
   "exports": {
     ".": "./src/index.ts"
   },
-  "files": ["dist", "README.md", "LICENSE"],
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
   "publishConfig": {
     "access": "public",
     "provenance": true,
     "exports": {
-      ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" }
+      ".": {
+        "types": "./dist/index.d.ts",
+        "import": "./dist/index.js"
+      }
     },
     "types": "./dist/index.d.ts"
   },

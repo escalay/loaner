@@ -21,10 +21,10 @@ provenance and an SBOM. Check one before you run it:
 
 <!-- x-release-please-start-version -->
 ```sh
-cosign verify ghcr.io/escalay/loaner:0.1.0 \
+cosign verify ghcr.io/escalay/loaner:0.2.0 \
   --certificate-identity https://github.com/escalay/loaner/.github/workflows/release.yml@refs/heads/main \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
-gh attestation verify oci://ghcr.io/escalay/loaner:0.1.0 --repo escalay/loaner
+gh attestation verify oci://ghcr.io/escalay/loaner:0.2.0 --repo escalay/loaner
 ```
 <!-- x-release-please-end -->
 
