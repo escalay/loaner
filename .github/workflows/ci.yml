@@ -1,5 +1,6 @@
-# Every change, in parallel jobs: the checks (`pnpm check`) and the tests (`pnpm test`), together `pnpm gate`, which the
-# pre-push hook runs too; the workflows themselves, a secrets scan, and on pull requests the title and, once the
+# Every change, in parallel jobs: the API's checks and tests (`pnpm -C apps/api gate`, which its pre-push hook runs too;
+# the container tests use the runner's Docker), the packages and the desktop demo, the image through the self-hosting
+# path (scripts/smoke.sh), the workflows themselves, a secrets scan, and on pull requests the title and, once the
 # repository is public, a review of new dependencies. A new push to a pull request cancels the run it replaces; a push
 # to main always finishes. codeql.yml and scorecard.yml add code scanning once the repository is public.
 name: CI
@@ -34,13 +35,14 @@ jobs:
           node-version-file: .node-version
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      # Types, lint, format, migrations/ and the build, exactly as `pnpm check` runs them locally (`pnpm format` fixes
-      # formatting, `pnpm migrations` writes what is missing)
-      - run: pnpm check
+      # The API's types, lint and format, exactly as `pnpm check` runs them locally (`pnpm format` fixes formatting),
+      # then the packages' and the desktop demo's types
+      - run: pnpm -C apps/api check
+      - run: pnpm typecheck
 
   test:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -51,7 +53,23 @@ jobs:
           node-version-file: .node-version
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # The packages, then the API with real machines: wasm kernels in-process, containers on the runner's Docker
       - run: pnpm test
+      - run: pnpm -C apps/api test
+
+  # The image as people run it: built, then started from deploy/compose with keys it made itself, a machine made and
+  # a command run in it over the API
+  image:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: docker build -f apps/api/Dockerfile -t loaner:ci .
+      - run: bash scripts/smoke.sh
+        env:
+          APP_IMAGE: loaner:ci
 
   # workflows, secrets and title call escalay/.github's shared workflows, so each check is named "<job> / <its job>"
   # (workflows / lint, secrets / gitleaks, title / conventional); Dependabot moves the pin.

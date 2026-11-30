@@ -1,0 +1,7 @@
+#!/bin/sh
+# What CI runs, before anything leaves this machine (`git push --no-verify` skips it once): the API's gate, the
+# packages' tests and every typecheck. `pnpm install` points git here (the root `prepare` script).
+set -e
+pnpm -C apps/api gate
+pnpm test
+pnpm typecheck
