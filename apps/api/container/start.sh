@@ -3,6 +3,8 @@
 # it can (the container is privileged), its data in /state/docker, and runs container machines there; without
 # privilege it serves wasm machines only, and says so. Then the API. On the way out: the API first, then the engine.
 set -u
+# `keys`: print a new ADMIN_KEY and OAUTH_SIGNING_KEY as .env lines, and start nothing
+if [ "${1:-}" = keys ]; then exec node_modules/.bin/tsx src/keys.ts; fi
 SOCKET=unix:///run/machines-docker.sock
 engine=
 if [ -z "${DOCKER_ENGINES:-}" ] && [ "${DRIVERS:-}" != unkernel ]; then

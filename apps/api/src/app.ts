@@ -195,7 +195,10 @@ export const createApp = async ({
         store: await dbOAuthStore(db),
         owner,
         reuseGraceSeconds: 30,
-        ...(env.PUBLIC_HOST ? { publicOrigin: `https://${env.PUBLIC_HOST}` } : {}),
+        // A real host only: on localhost the origin is the request's own (http, with its port)
+        ...(env.PUBLIC_HOST && !/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(env.PUBLIC_HOST)
+          ? { publicOrigin: `https://${env.PUBLIC_HOST}` }
+          : {}),
         limits: { store: await dbGuardStore(db), ...(address ? { address } : {}) },
         // No single sign-on on a self-hosted box: the admin key approves, on the app's own page
         approve: askForAdminKey,
