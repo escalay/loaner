@@ -5,7 +5,7 @@
 # More room: more engines, each its own Docker in Docker, with new machines going to the least busy:
 #   MACHINE_ENGINES=tcp://machines-engine-1:2375,tcp://machines-engine-2:2375,tcp://machines-engine-3:2375 \
 #     docker compose up -d --scale engine=3
-# Keep the list's order as it is once machines run: a machine's engine is its place in the list.
+# The list can be reordered or grown later: each machine knows its engine by the engine's own ID.
 #
 # Other engines instead of the bundled ones (bigger boxes, fleet members): list them in MACHINE_ENGINES, e.g.
 #   MACHINE_ENGINES=tcp://10.0.0.5:2375,tcp://10.0.0.6:2375 docker compose up -d api --no-deps

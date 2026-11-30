@@ -1,7 +1,8 @@
 /**
  * The docker driver: machines as containers, on one Docker engine or spread over several (`DOCKER_ENGINES`).
  * A new machine goes to the engine running the fewest, trying the next when one fails (which then rests a while); a
- * copy of a snapshot or a fork stays on its source's engine, where its image is. Each engine is its own `engine.ts`,
+ * copy of a snapshot or a fork stays on its source's engine, where its image is. A machine's handle names its engine
+ * by the engine's own ID (`docker info`), so the list can be reordered or grown. Each engine is its own `engine.ts`,
  * with its own gateway.
  */
 import Docker from 'dockerode'
@@ -11,7 +12,7 @@ import { CAPABILITIES, DISTROS, engineDriver } from './engine.js'
 export { DISTROS }
 
 export interface DockerDriverOptions {
-  /** The engines, in a fixed order (a machine's handle names its engine by place; default: this box's). */
+  /** The engines, in any order (default: this box's). */
   engines?: Docker[]
   /** Prefixes every container, volume and label this driver makes, so two APIs can share an engine. */
   namespace?: string
@@ -42,16 +43,20 @@ export const enginesFrom = (hosts: string | undefined) => {
   return list.length ? list.map(engineAt) : [new Docker()]
 }
 
-/** `2.ab12…` is engine 2's guest `ab12…`; a bare id is engine 0's (handles from before there were several). */
+/**
+ * `<engine id>.<guest>`. A number in place of the engine id is a place in the list, and a bare guest is the first
+ * engine's: handles from before engines were named.
+ */
 const parseHandle = (handle: string) => {
   const dot = handle.indexOf('.')
-  return dot < 0 ? { engine: 0, id: handle } : { engine: Number(handle.slice(0, dot)), id: handle.slice(dot + 1) }
+  return dot < 0 ? { engine: '0', id: handle } : { engine: handle.slice(0, dot), id: handle.slice(dot + 1) }
 }
 
 /** How long an engine that failed a boot goes to the back of the line. */
 const REST_MS = 30_000
 
-const savedOn = (bytes: Uint8Array) => (JSON.parse(new TextDecoder().decode(bytes)) as { engine?: number }).engine ?? 0
+const savedOn = (bytes: Uint8Array) =>
+  String((JSON.parse(new TextDecoder().decode(bytes)) as { engine?: string | number }).engine ?? 0)
 
 export const dockerDriver = ({ engines = [new Docker()], namespace, runtime }: DockerDriverOptions = {}): Driver => {
   const parts = engines.map((docker) => engineDriver({ docker, namespace, runtime }))
@@ -59,19 +64,38 @@ export const dockerDriver = ({ engines = [new Docker()], namespace, runtime }: D
   /** When an engine that just failed a boot may be tried first again: until then it goes last. */
   const restingUntil = parts.map(() => 0)
   const engineOf = new WeakMap<Guest, number>()
+  /** Each engine's own ID, asked once it answers (one that can't be asked now is asked again next time). */
+  const ids: (string | undefined)[] = parts.map(() => undefined)
+  const idOf = async (index: number) =>
+    (ids[index] ??= ((await engines[index]!.info()) as { ID: string }).ID.replaceAll('.', '-'))
 
-  /** A guest of engine `index` (already counted), uncounted when it ends, its handle naming the engine. */
-  const own = (index: number, guest: Guest) => {
+  /** The engine a handle or a saved snapshot names: by its ID, or by its place for older ones (-1: none here). */
+  const engineNamed = async (name: string) => {
+    if (/^\d+$/.test(name)) return Number(name) < parts.length ? Number(name) : -1
+    const found = await Promise.all(
+      parts.map((_, index) =>
+        idOf(index).then(
+          (id) => (id === name ? index : -1),
+          () => -1,
+        ),
+      ),
+    )
+    return found.find((index) => index >= 0) ?? -1
+  }
+
+  /** A guest of engine `index` (already counted), uncounted when it ends, its handle naming the engine by ID. */
+  const own = async (index: number, guest: Guest) => {
     void guest.exited.then(() => running[index]!--)
     engineOf.set(guest, index)
-    return Object.assign(guest, { handle: `${index}.${guest.handle}` })
+    const engine = await idOf(index).catch(() => String(index))
+    return Object.assign(guest, { handle: `${engine}.${guest.handle}` })
   }
 
   /** Boots on engine `index`, counted from the moment it is picked, so machines made at once spread out. */
   const bootOn = async (index: number, spec: Parameters<Driver['boot']>[0]) => {
     running[index]!++
     try {
-      return own(index, await partOf(index).boot(spec))
+      return await own(index, await partOf(index).boot(spec))
     } catch (error) {
       running[index]!--
       restingUntil[index] = Date.now() + REST_MS
@@ -99,7 +123,9 @@ export const dockerDriver = ({ engines = [new Docker()], namespace, runtime }: D
     },
     boot: async (spec) => {
       if (spec.snapshot) {
-        return bootOn(savedOn(spec.snapshot), spec)
+        const index = await engineNamed(savedOn(spec.snapshot))
+        if (index < 0) throw new Error('the engine this snapshot was saved on is not in DOCKER_ENGINES any more')
+        return bootOn(index, spec)
       }
       // The least busy first; an engine that fails (down, full) gives the machine to the next
       const resting = (index: number) => (restingUntil[index]! > Date.now() ? 1 : 0)
@@ -117,26 +143,32 @@ export const dockerDriver = ({ engines = [new Docker()], namespace, runtime }: D
     },
     adopt: async (handle, spec) => {
       const { engine, id } = parseHandle(handle)
-      const guest = await parts[engine]?.adopt!(id, spec)
+      const index = await engineNamed(engine)
+      const guest = index < 0 ? undefined : await parts[index]!.adopt!(id, spec)
       if (!guest) return undefined
-      running[engine]!++
-      return own(engine, guest)
+      running[index]!++
+      return own(index, guest)
     },
     sweep: async (keep) => {
       // An engine that can't be reached now is swept on a later start
+      const handles = await Promise.all(
+        keep.map(async (handle) => ({ ...parseHandle(handle), index: await engineNamed(parseHandle(handle).engine) })),
+      )
       await Promise.allSettled(
         parts.map((part, index) =>
-          part.sweep!(keep.map(parseHandle).flatMap((handle) => (handle.engine === index ? [handle.id] : []))),
+          part.sweep!(handles.flatMap((handle) => (handle.index === index ? [handle.id] : []))),
         ),
       )
     },
     usage: async () => {
       // One call per engine; an engine that can't answer now is checked next time
-      const used = await Promise.allSettled(parts.map((part) => part.usage!()))
+      const used = await Promise.allSettled(
+        parts.map(async (part, index) => ({ engine: await idOf(index), bytes: await part.usage!() })),
+      )
       return Object.fromEntries(
-        used.flatMap((result, index) =>
+        used.flatMap((result) =>
           result.status === 'fulfilled'
-            ? Object.entries(result.value).map(([id, bytes]) => [`${index}.${id}`, bytes] as const)
+            ? Object.entries(result.value.bytes).map(([id, bytes]) => [`${result.value.engine}.${id}`, bytes] as const)
             : [],
         ),
       )
@@ -144,9 +176,12 @@ export const dockerDriver = ({ engines = [new Docker()], namespace, runtime }: D
     save: async (guest) => {
       const index = engineOf.get(guest) ?? 0
       const saved = JSON.parse(new TextDecoder().decode(await partOf(index).save!(guest))) as object
-      return new TextEncoder().encode(JSON.stringify({ ...saved, engine: index }))
+      return new TextEncoder().encode(JSON.stringify({ ...saved, engine: await idOf(index) }))
     },
-    discard: async (bytes) => partOf(savedOn(bytes)).discard!(bytes),
+    discard: async (bytes) => {
+      const index = await engineNamed(savedOn(bytes))
+      if (index >= 0) await parts[index]!.discard!(bytes)
+    },
     stop: async () => {
       await Promise.all(parts.map((part) => part.stop()))
     },

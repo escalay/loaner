@@ -86,7 +86,7 @@ Two drivers today, picked by `DRIVERS` (`unkernel`, `docker`, or both; the first
 | Driver | Runtime | What it is |
 |---|---|---|
 | `drivers/unkernel/` | `wasm` | a Linux kernel compiled to wasm, in a worker thread of this process; its network goes through its own Wisp server (`wisp.ts`), which applies each machine's policy. Memory forks and snapshots |
-| `drivers/docker/` | `container` | a container on any Docker engine, or spread over several (`DOCKER_ENGINES`, comma-separated: a socket, `tcp://`, `ssh://`; new machines go to the least busy, forks and snapshot copies stay on their source's engine). Native speed; forks and snapshots are `docker commit` (files only); containers outlive the API and the next start adopts them (`adopt`, `sweep`) |
+| `drivers/docker/` | `container` | a container on any Docker engine, or spread over several (`DOCKER_ENGINES`, comma-separated: a socket, `tcp://`, `ssh://`; new machines go to the least busy, forks and snapshot copies stay on their source's engine; a machine names its engine by the engine's Docker ID, so the list can be reordered or grown). Native speed; forks and snapshots are `docker commit` (files only); containers outlive the API and the next start adopts them (`adopt`, `sweep`) |
 
 How the docker driver works, so a change keeps it working:
 - It makes everything it needs on its engine on first use, named under `DOCKER_NAMESPACE` (default `machines-api`):

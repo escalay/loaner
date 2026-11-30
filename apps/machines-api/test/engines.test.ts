@@ -1,7 +1,7 @@
 /**
  * Machines over two engines: this box's and the one MULTI_ENGINE names (`tcp://127.0.0.1:23750`, a docker:dind, say).
- * New machines spread over both, a fork stays on its source's engine, a dead engine's turn goes to the other, and a
- * restart adopts each machine on its own engine. Opt-in, since a fresh engine builds the images first (a minute).
+ * New machines spread over both, a fork stays on its source's engine, a restart adopts each machine on its own engine
+ * however the list is ordered, and a dead engine's machines are lost while new ones go to the other. Opt-in, since a fresh engine builds the images first (a minute).
  */
 import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -72,6 +72,19 @@ describe.skipIf(!SECOND)('two engines', () => {
     })
     expect(forked.forks[0].command.output.tail).toBe('engine two\n')
     expect(await engineRunning(db, engines, forked.forks[0].machine)).toBe(1)
+
+    await stopAllMachines('the server stopped', { keepAdoptable: true })
+    // The same engines, listed the other way round: each machine is still found on its own
+    const reordered = await server(db, stateDir, `${SECOND},unix:///var/run/docker.sock`)
+    for (const machine of made) expect((await reordered(`/api/v1/machines/${machine.id}`)).status).toBe('running')
+    expect(
+      (
+        await reordered(`/api/v1/machines/${source.id}/commands`, {
+          method: 'POST',
+          body: { cmd: 'cat ~/where.txt', wait: 25 },
+        })
+      ).output.tail,
+    ).toBe('engine two\n')
 
     await stopAllMachines('the server stopped', { keepAdoptable: true })
     // Engine two's address now points at nothing: its machines can't be adopted, and new ones all go to engine one
