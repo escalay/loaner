@@ -157,7 +157,7 @@ export type Parts = {
 }
 
 // kit:module
-export const VERSION = '0.1.0' // x-release-please-version
+export const VERSION = '0.2.0' // x-release-please-version
 // A switchable feature's tools name their switch, so a 403 from one names a switch an agent can find
 export const TOOLS = [
   ...FEATURES.flatMap((feature) =>
