@@ -1,46 +1,20 @@
-# The Machines API with its own Docker engine: `docker compose up -d`, then http://localhost:4400 (/llms.txt, /mcp).
-# Machines run as containers inside the `engine` service (Docker in Docker), so they never touch this box's Docker;
-# `wasm` machines (unkernel) run inside the API itself. Everything it keeps lives in the two volumes.
-#
-# More room: more engines, each its own Docker in Docker, with new machines going to the least busy:
-#   MACHINE_ENGINES=tcp://machines-engine-1:2375,tcp://machines-engine-2:2375,tcp://machines-engine-3:2375 \
-#     docker compose up -d --scale engine=3
-# The list can be reordered or grown later: each machine knows its engine by the engine's own ID.
-#
-# Other engines instead of the bundled ones (bigger boxes, fleet members): list them in MACHINE_ENGINES, e.g.
-#   MACHINE_ENGINES=tcp://10.0.0.5:2375,tcp://10.0.0.6:2375 docker compose up -d api --no-deps
-# This box's own engine: docker compose -f compose.yaml -f compose.host-engine.yaml up -d api --no-deps
+# The Machines API in one container, with its own Docker engine for container machines and wasm machines beside:
+#   docker compose up -d --build      then http://localhost:4400 (/llms.txt, /docs, /mcp)
+# On Coolify: deploy the image from apps/machines-api/Dockerfile (or this file), add --privileged to its Custom
+# Docker Options, mount a volume at /state and set ADMIN_KEY. Without --privileged it serves wasm machines only.
+# More engines (bigger boxes, or several on one): compose.engines.yaml.
 name: machines
 
 services:
-  engine:
-    image: docker:29-dind
-    privileged: true
-    environment:
-      # Plain TCP on the stack's own network only: it is never published to the host
-      DOCKER_TLS_CERTDIR: ""
-    command: ["--host=tcp://0.0.0.0:2375", "--host=unix:///var/run/docker.sock"]
-    volumes:
-      # Each engine its own (an anonymous volume per replica, kept across restarts and `up`)
-      - /var/lib/docker
-    healthcheck:
-      test: ["CMD", "docker", "info"]
-      interval: 3s
-      timeout: 5s
-      retries: 40
-    restart: unless-stopped
-
   api:
     build:
       context: .
       dockerfile: apps/machines-api/Dockerfile
     image: machines-api:latest
+    # Its own Docker engine runs inside: machines never touch this box's Docker
+    privileged: true
     environment:
       DRIVERS: ${DRIVERS:-docker,unkernel}
-      # Not the shell's own DOCKER_HOST, which points this box's docker CLI somewhere else
-      DOCKER_ENGINES: ${MACHINE_ENGINES:-tcp://engine:2375}
-      # Unset: this API's own namespace (machines-api-<its ID>, kept in the state volume)
-      DOCKER_NAMESPACE: ${DOCKER_NAMESPACE:-}
       DOCKER_RUNTIME: ${DOCKER_RUNTIME:-}
       MAX_MACHINES: ${MAX_MACHINES:-16}
       MACHINE_MEMORY_MIB: ${MACHINE_MEMORY_MIB:-1024}
@@ -52,10 +26,8 @@ services:
     ports:
       - "${PORT:-4400}:80"
     volumes:
+      # Everything it keeps: machine records, logs, snapshots and its engine's data (images, containers)
       - state:/state
-    depends_on:
-      engine:
-        condition: service_healthy
     restart: unless-stopped
 
 volumes:
