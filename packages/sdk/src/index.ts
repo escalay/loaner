@@ -303,4 +303,4 @@ export const loanerClient = (options: ClientOptions) => {
   }
 }
 
-export type MachinesClient = ReturnType<typeof loanerClient>
+export type LoanerClient = ReturnType<typeof loanerClient>
