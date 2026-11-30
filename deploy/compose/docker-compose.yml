@@ -1,0 +1,92 @@
+# Loaner on any Docker host: disposable Linux machines for AI agents (REST, MCP at /mcp, docs at /docs) and, with
+# `--profile https`, Caddy in front for automatic certificates. In short:
+#
+#   docker compose run --rm loaner keys > .env      # an ADMIN_KEY and OAUTH_SIGNING_KEY, once
+#   docker compose up -d                            # http://localhost:4400/docs
+#   docker compose --profile https up -d            # with PUBLIC_HOST set: https://<host>/docs
+#
+# Settings live in .env (see .env.example). Nothing here needs editing.
+name: loaner
+
+x-logging: &logging
+  logging:
+    driver: json-file
+    options:
+      max-size: 10m
+      max-file: "3"
+
+services:
+  loaner:
+    # The release this file came with; LOANER_IMAGE picks another (or one you built: compose.build.yml)
+    image: ${LOANER_IMAGE:-ghcr.io/escalay/loaner:0.1.0} # x-release-please-version
+    # It runs its own Docker engine for the machines, which needs privilege; the host's Docker is never touched.
+    # Without it Loaner still starts, with wasm machines only, and says so in its log
+    privileged: true
+    init: false # the image's own tini starts the engine and the API, and stops them in order
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      # The host people and agents reach it at, without https://. From .env; else localhost
+      PUBLIC_HOST: ${PUBLIC_HOST:-localhost}
+      # How it was installed, for the usage report (docs/telemetry.md)
+      LOANER_INSTALL: ${LOANER_INSTALL:-compose}
+    ports:
+      # This machine only by default; LOANER_BIND=0.0.0.0 opens it to the network
+      - "${LOANER_BIND:-127.0.0.1}:${LOANER_PORT:-4400}:80"
+    volumes:
+      # Everything worth keeping: the database, logs, snapshots, templates, and the engine's images and containers
+      - loaner-state:/state
+    restart: unless-stopped
+    stop_grace_period: 60s
+    <<: *logging
+
+  # Carries out an update asked for at POST /api/v1/updates/requests: verifies the signed release, starts it, and puts
+  # the old version and data back if the new one doesn't come up. It needs the Docker socket, which is as good as
+  # root on this machine; Loaner itself has no such access. LOANER_UPDATER=0 in .env removes it (docs/updates.md).
+  updater:
+    image: ghcr.io/escalay/updater:1.2.1
+    deploy:
+      replicas: ${LOANER_UPDATER:-1}
+    environment:
+      UPDATER_REPO: escalay/loaner
+      UPDATER_IMAGE: ghcr.io/escalay/loaner
+      UPDATER_SERVICE: loaner
+    volumes:
+      - loaner-state:/state
+      - .:/project
+      - /var/run/docker.sock:/var/run/docker.sock
+    restart: unless-stopped
+    init: true
+    cap_drop:
+      - ALL
+    cap_add:
+      - DAC_OVERRIDE # reads .env whoever owns it
+    security_opt:
+      - no-new-privileges:true
+    <<: *logging
+
+  # HTTPS with automatic certificates for PUBLIC_HOST (its DNS must point here, ports 80 and 443 open)
+  caddy:
+    image: caddy:2.10-alpine
+    profiles: [https]
+    command: caddy reverse-proxy --from ${PUBLIC_HOST:-localhost} --to loaner:80
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      loaner:
+        condition: service_healthy
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    <<: *logging
+
+volumes:
+  loaner-state:
+  caddy-data:
+  caddy-config:

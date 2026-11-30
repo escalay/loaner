@@ -1,0 +1,8 @@
+# The image built from this checkout instead of the release's:
+#   docker compose -f docker-compose.yml -f compose.build.yml up -d --build
+services:
+  loaner:
+    image: loaner:local
+    build:
+      context: ../..
+      dockerfile: apps/api/Dockerfile
