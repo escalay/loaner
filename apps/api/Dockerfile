@@ -1,9 +1,9 @@
 # The Loaner in one image, with its own Docker engine for container machines, built from the repository root
 # (it uses the workspace's packages/machine):
 #   docker build -f apps/api/Dockerfile -t loaner .
-#   docker run -d --privileged -p 4400:80 -v machines:/state -e ADMIN_KEY=… loaner
+#   docker run -d --privileged -p 4400:80 -v loaner:/state -e ADMIN_KEY=… loaner
 # Without --privileged it serves wasm machines only. With DOCKER_ENGINES set it uses those engines instead of its own
-# (compose.yaml at the root does).
+# (compose.engines.yaml at the root does). `docker run --rm loaner keys` prints new keys as .env lines.
 FROM node:24-alpine AS deps
 WORKDIR /repo
 RUN corepack enable
@@ -12,7 +12,7 @@ COPY packages/machine/package.json packages/machine/
 COPY apps/api/package.json apps/api/
 # Only the packages this image holds: vendor/ is the desktop's, not the API's
 RUN sed -i '/^  - vendor\//d' pnpm-workspace.yaml \
-  && pnpm install --prod --ignore-scripts --filter loaner...
+  && pnpm install --prod --ignore-scripts --filter @loaner/api...
 
 FROM node:24-alpine
 # gVisor, pinned: a release of google/gvisor (its tags are release-<date>.<n>), checked against its own checksum
