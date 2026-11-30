@@ -7,6 +7,7 @@
  * @example
  * const app = await createApp({ db: await openDb('file:.state/state.sqlite'), env: process.env, address: 'socket' })
  */
+import { EXAMPLES } from './examples.js'
 import BRAND from '../brand/brand.js'
 import { BRAND_ASSETS } from './brand.gen.js'
 import { CATALOG } from './features/catalog.js'
@@ -191,6 +192,7 @@ export const createApp = async ({
     : undefined
   const app = createAgentApi({
     title: 'Machines API',
+    examples: EXAMPLES,
     version: VERSION,
     description: [
       'Linux machines for agents: make one in half a second, run commands (long ones too), read and write its files, reach its servers, save it as a snapshot.',

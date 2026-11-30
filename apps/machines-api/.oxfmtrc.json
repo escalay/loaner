@@ -9,6 +9,7 @@
     "src/guide.gen.ts",
     "src/features/apps/catalog.gen.ts",
     "src/brand.gen.ts",
+    "src/examples.gen.json",
     "web/routeTree.gen.ts",
     "migrations/**",
     "dist/**",

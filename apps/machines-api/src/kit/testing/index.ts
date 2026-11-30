@@ -331,3 +331,4 @@ export const callMcp = async (app: RequestableApp, method: string, { path = '/mc
 
 export { softAuthenticator } from './authenticator.js'
 export { cliGaps, cliSnapshot, flagsOf, type CliFlag, type CliJobLike, type CliSnapshot, type CliSnapshotCommand } from './cli.js'
+export { examplesCheck, examplesRun, schemaGaps } from './examples.js'

@@ -1,0 +1,169 @@
+/**
+ * Every operation in /openapi.json works sent as the docs show it: its request example as it is, a 2xx answer that
+ * fits its schema, and an example for every body and answer, so the docs client never makes one up.
+ */
+import { mkdtempSync, writeFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterAll, describe, expect, it } from 'vitest'
+import type { Driver } from '../src/drivers/index.js'
+import { unkernelDriver } from '../src/drivers/unkernel/driver.js'
+import { createApp } from '../src/app.js'
+import { stopAllMachines } from '../src/features/machines/pool.js'
+import { SAMPLE_SERVER } from '../src/features/ports/index.js'
+import { hashApiKey, testDb } from '../src/kit/index.js'
+import { examplesCheck, examplesRun } from '../src/kit/testing/index.js'
+
+const KEY = 'example-key'
+const headers = { authorization: `Bearer ${KEY}` }
+/** A container runtime that builds templates at once and boots nothing: the template examples need one. */
+const templatesOnly: Driver = {
+  name: 'templates-only',
+  capabilities: {
+    runtime: 'container',
+    fork: 'none',
+    snapshots: 'none',
+    liveNetwork: false,
+    console: false,
+    egress: 'proxy',
+    diskQuota: false,
+    templates: true,
+  },
+  distros: ['debian'],
+  template: async () => ({ distro: 'debian' }),
+  boot: async () => {
+    throw new Error('this stand-in boots no machines')
+  },
+  stop: async () => undefined,
+}
+const app = await createApp({
+  drivers: [unkernelDriver(), templatesOnly],
+  db: await testDb(),
+  env: {
+    API_KEYS: `tester:${hashApiKey(KEY)}`,
+    STATE_DIR: mkdtempSync(join(tmpdir(), 'machines-examples-')),
+    MACHINE_MEMORY_MIB: '256',
+    MAX_MACHINES: '20',
+    AUTH: 'keys',
+  },
+})
+afterAll(() => stopAllMachines('the test ended'), 60_000)
+
+const call = async <T = Record<string, unknown>>(method: string, path: string, body?: unknown) => {
+  const response = await app.request(path, {
+    method,
+    headers: { ...headers, 'content-type': 'application/json' },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+  })
+  if (!response.ok) throw new Error(`${method} ${path}: ${response.status} ${await response.text()}`)
+  return (await response.json()) as T
+}
+/** The machine's ~/app as a tar.gz, what a person uploads back. */
+const archiveOf = async (id: string) =>
+  new Uint8Array(
+    await (
+      await app.request(`/api/v1/machines/${id}/archive?path=${encodeURIComponent('~/app')}`, { headers })
+    ).arrayBuffer(),
+  )
+const doc = async () => (await app.request('/openapi.json', { headers })).json()
+
+describe('the OpenAPI examples', () => {
+  it('give every request body and every answer an example that fits its schema', async () => {
+    const gaps = examplesCheck(await doc())
+    if (process.env.SHOW) console.log(gaps.join('\n'))
+    expect(gaps).toEqual([])
+  })
+
+  it('work as they are: every operation answers 2xx with an answer that fits its schema', async () => {
+    // What the path parameters point at, made the way a person would before trying the docs
+    const machine = await call<{ id: string }>('POST', '/api/v1/machines', { name: 'examples', memoryMiB: 256 })
+    const doomed = await call<{ id: string }>('POST', '/api/v1/machines', { name: 'examples-doomed', memoryMiB: 256 })
+    const run = (cmd: string, more: Record<string, unknown> = {}) =>
+      call<{ id: string }>('POST', `/api/v1/machines/${machine.id}/commands`, { cmd, ...more })
+    await run(SAMPLE_SERVER, { timeoutSeconds: 0, wait: 0 })
+    const reading = await run('cat', { interactive: true, wait: 0 })
+    const sleeping = await run('sleep 600', { wait: 0 })
+    const ended = await run('echo done', { wait: 25 })
+    await call('PUT', `/api/v1/machines/${machine.id}/files?path=${encodeURIComponent('~/app/main.py')}`, {
+      content: "print('hello')\n",
+    })
+    await call('POST', `/api/v1/machines/${machine.id}/ports/8000/wait`, {}).catch(() => undefined)
+    const snapshot = await call<{ id: string }>('POST', `/api/v1/machines/${machine.id}/snapshots`, {
+      name: 'examples-snapshot',
+    })
+    await call('POST', '/api/keys', { name: 'examples-key' })
+    const key = await call<{ id: string }>('POST', '/api/keys', { name: 'examples-doomed-key' })
+    const webhook = await call<{ id: string }>('POST', '/api/v1/webhooks', { url: 'https://example.com/hooks/setup' })
+    const doomedHook = await call<{ id: string }>('POST', '/api/v1/webhooks', { url: 'https://example.com/hooks/gone' })
+    const doomedSnapshot = await call<{ id: string }>('POST', `/api/v1/machines/${machine.id}/snapshots`, {
+      name: 'examples-doomed-snapshot',
+    })
+
+    const answers: Record<string, Record<string, unknown>> = {}
+    const failures = await examplesRun(app, await doc(), {
+      headers,
+      params: { id: machine.id, port: '8000', app: 'python', key: 'webhooks', name: 'examples-key' },
+      paramsFor: {
+        '/api/v1/machines/{id}': { id: doomed.id },
+        '/api/v1/commands/{id}': { id: ended.id },
+        '/api/v1/commands/{id}/output': { id: ended.id },
+        '/api/v1/commands/{id}/input': { id: reading.id },
+        '/api/v1/commands/{id}/signal': { id: sleeping.id },
+        '/api/v1/snapshots/{id}': { id: doomedSnapshot.id },
+        '/api/keys/{id}': { id: key.id },
+        '/api/v1/webhooks/{id}': { id: doomedHook.id },
+        '/api/v1/webhooks/{id}/deliveries': { id: webhook.id },
+        '/api/v1/webhooks/{id}/test': { id: webhook.id },
+        '/api/v1/templates/{name}': { name: 'python' },
+      },
+      bodies: { 'PUT /api/v1/machines/{id}/archive': { type: 'application/gzip', body: await archiveOf(machine.id) } },
+      onAnswer: (operation, status, body) => ((answers[operation] ??= {})[status] ??= body),
+    })
+    if (process.env.SHOW) console.log(failures.join('\n'))
+    expect(failures).toEqual([])
+    void snapshot
+    void doomed
+    if (!process.env.UPDATE_EXAMPLES) return
+    // The statuses one pass doesn't reach, each made happen the way a caller meets it
+    const keep = async (operation: string, status: number, method: string, path: string, body?: unknown) => {
+      const response = await app.request(path, {
+        method,
+        headers: { ...headers, 'content-type': 'application/json' },
+        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+      })
+      expect(response.status, `${operation}: ${await response.clone().text()}`).toBe(status)
+      ;(answers[operation] ??= {})[status] = await response.json()
+    }
+    const made = (await doc()).paths['/api/v1/machines'].post.requestBody.content['application/json'].example
+    await keep('POST /api/v1/machines', 200, 'POST', '/api/v1/machines', made)
+    await keep('POST /api/v1/machines/{id}/commands', 202, 'POST', `/api/v1/machines/${machine.id}/commands`, {
+      cmd: 'sleep 30 && echo done',
+      wait: 0,
+    })
+    await keep('POST /api/v1/machines/{id}/scripts', 202, 'POST', `/api/v1/machines/${machine.id}/scripts`, {
+      script: 'sleep 30\necho done',
+      wait: 0,
+    })
+    await call('POST', `/api/v1/machines/${machine.id}/ports/8000/share`)
+    await keep(
+      'POST /api/v1/machines/{id}/ports/{port}/share',
+      200,
+      'POST',
+      `/api/v1/machines/${machine.id}/ports/8000/share`,
+    )
+    // An install answers 201 with the command it ran once it ends: the 202's command, followed to its end
+    const installing = answers['POST /api/v1/machines/{id}/apps/{app}']?.[202] as { id: string } | undefined
+    if (installing) {
+      let installed: { status: string } = { status: 'running' }
+      while (installed.status === 'running') installed = await call('GET', `/api/v1/commands/${installing.id}?wait=25`)
+      ;(answers['POST /api/v1/machines/{id}/apps/{app}'] ??= {})[201] = installed
+    }
+    writeFileSync(
+      fileURLToPath(new URL('../src/examples.gen.json', import.meta.url)),
+      `${JSON.stringify(answers, null, 2)
+        .replace(/http:\/\/([a-z0-9]{24})\.localhost/g, 'https://$1.machines.example.com')
+        .replaceAll('http://localhost', 'https://machines.example.com')}\n`,
+    )
+  }, 300_000)
+})
