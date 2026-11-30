@@ -1,7 +1,7 @@
 # Loaner
 
 Disposable Linux machines for AI agents, self-hosted: the API (`apps/api`, one Docker image with its own engine), its
-TypeScript SDK (`packages/sdk`, npm `loaner`), and a demo (`apps/desktop`): unkernel's browser desktop with an agent
+TypeScript SDK (`packages/sdk`, npm `loaner-sdk`), and a demo (`apps/desktop`): unkernel's browser desktop with an agent
 chat docked on the left, whose agent types its commands into a visible `agent` terminal tab.
 
 ## Commands

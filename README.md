@@ -152,7 +152,7 @@ pnpm desktop               # the demo below
 ```
 
 [AGENTS.md](AGENTS.md) is the map of the repository for people and coding agents, and
-[CONTRIBUTING.md](CONTRIBUTING.md) says how changes come in.
+[CONTRIBUTING.md](CONTRIBUTING.md) says how changes come in, and [docs/roadmap.md](docs/roadmap.md) what comes next.
 
 ### The demo
 
