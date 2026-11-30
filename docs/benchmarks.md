@@ -107,8 +107,8 @@ its analysis took 9.3 s where a container takes well under one. Data work belong
   saved through Docker, which waits on the disk for each. A local NVMe disk (dedicated servers, most bare-metal hosts)
   makes these several times faster than a network or shared VPS disk. `dd if=/dev/zero of=t bs=4k count=500
   oflag=dsync` shows it: under a second is good, the VPS above took 3.2 s.
-- **Keep machines warm** (`WARM_MACHINES`) when agents make machines one at a time: they get one in tens of
-  milliseconds. Each costs its memory while it waits.
+- **Keep machines warm** (`WARM_MACHINES`, 10 in the release's compose file) when agents make machines one at a time:
+  they get one in tens of milliseconds. Each costs its memory while it waits.
 - **Set `MAX_MACHINES` from the box, not from caution.** On 3 vCPU and 3 GB: hundreds of waiting container machines,
   and 10 to 15 agents doing data work at once (about 3 per vCPU and 150 MB each while they compute) before the work
   itself slows past 20 s.

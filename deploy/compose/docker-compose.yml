@@ -49,6 +49,9 @@ services:
       PUBLIC_HOST: ${PUBLIC_HOST:-localhost}
       # How it was installed, for the usage report (docs/telemetry.md)
       LOANER_INSTALL: ${LOANER_INSTALL:-compose}
+      # Machines at once, and how many of them wait booted ahead (about 8.5 MB each) so a plain create answers at once
+      MAX_MACHINES: ${MAX_MACHINES:-16}
+      WARM_MACHINES: ${WARM_MACHINES:-10}
     ports:
       # This machine only by default; LOANER_BIND=0.0.0.0 opens it to the network
       - "${LOANER_BIND:-127.0.0.1}:${LOANER_PORT:-4400}:80"
