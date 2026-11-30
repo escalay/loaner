@@ -17,30 +17,30 @@
     "recipes": "tsx scripts/recipes.ts"
   },
   "dependencies": {
-    "@hono/node-server": "^2.1.8",
+    "@hono/node-server": "^2.1.11",
     "@hono/zod-openapi": "^1.6.3",
     "@loaner/machine": "workspace:*",
     "@modelcontextprotocol/server": "^2.4.0",
-    "@scalar/hono-api-reference": "^0.12.20",
-    "dockerode": "^4.0.12",
+    "@scalar/hono-api-reference": "^0.12.26",
+    "dockerode": "^5.0.1",
     "drizzle-orm": "^0.45.4",
-    "hono": "^4.13.18",
-    "jose": "^6.2.17",
+    "hono": "^4.13.23",
+    "jose": "^6.2.18",
     "tsx": "^4.23.15",
-    "unkernel": "0.2.0-261128-df6d726",
-    "ws": "8.18.3",
+    "unkernel": "0.3.0-261129-61519ce",
+    "ws": "8.23.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@resvg/resvg-js": "^2.6.2",
     "@types/dockerode": "^4.0.2",
-    "@types/node": "^26.6.6",
-    "@types/ws": "8.18.1",
+    "@types/node": "^26.6.11",
+    "@types/ws": "8.18.2",
     "loaner": "workspace:*",
-    "oxfmt": "0.78.0",
-    "oxlint": "^1.93.0",
+    "oxfmt": "0.80.0",
+    "oxlint": "^1.95.0",
     "typescript": "^7.0.2",
-    "vitest": "^5.1.0"
+    "vitest": "^5.1.2"
   },
   "engines": {
     "node": ">=22.16.0"

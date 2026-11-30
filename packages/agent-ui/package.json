@@ -2,13 +2,22 @@
   "name": "@loaner/agent-ui",
   "private": true,
   "type": "module",
-  "exports": { ".": "./src/index.ts" },
-  "scripts": { "typecheck": "tsc -p ." },
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p ."
+  },
   "dependencies": {
     "@loaner/agent": "workspace:*",
     "@loaner/machine": "workspace:*",
     "agentak": "workspace:*"
   },
-  "peerDependencies": { "react": ">=19" },
-  "devDependencies": { "@types/react": "19.3.0", "react": "19.3.1" }
+  "peerDependencies": {
+    "react": ">=19"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.3",
+    "react": "19.3.1"
+  }
 }

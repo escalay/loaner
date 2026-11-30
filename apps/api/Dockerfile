@@ -4,9 +4,10 @@
 #   docker run -d --privileged -p 4400:80 -v loaner:/state -e ADMIN_KEY=… loaner
 # Without --privileged it serves wasm machines only. With DOCKER_ENGINES set it uses those engines instead of its own
 # (compose.engines.yaml at the root does). `docker run --rm loaner keys` prints new keys as .env lines.
-FROM node:24-alpine AS deps
+FROM node:26-alpine AS deps
 WORKDIR /repo
-RUN corepack enable
+# Node 25+ no longer ships corepack: it comes from npm, then installs the pnpm package.json names
+RUN npm install -g corepack@0.36.0 && corepack enable
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY packages/machine/package.json packages/machine/
 COPY apps/api/package.json apps/api/
@@ -14,7 +15,7 @@ COPY apps/api/package.json apps/api/
 RUN sed -i '/^  - vendor\//d' pnpm-workspace.yaml \
   && pnpm install --prod --ignore-scripts --filter @loaner/api...
 
-FROM node:24-alpine
+FROM node:26-alpine
 # gVisor, pinned: a release of google/gvisor (its tags are release-<date>.<n>), checked against its own checksum
 ARG GVISOR_RELEASE=20261123.2
 # Its own engine (dockerd, containerd, runc), tini to reap and pass signals, and gVisor's runsc for DOCKER_RUNTIME=runsc

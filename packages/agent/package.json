@@ -2,10 +2,14 @@
   "name": "@loaner/agent",
   "private": true,
   "type": "module",
-  "exports": { ".": "./src/index.ts" },
-  "scripts": { "typecheck": "tsc -p ." },
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p ."
+  },
   "dependencies": {
     "@loaner/machine": "workspace:*",
-    "zod": "^4.1.12"
+    "zod": "^4.6.7"
   }
 }
