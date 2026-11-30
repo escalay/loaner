@@ -1,11 +1,16 @@
-# @loaner/sdk
+# loaner
 
-A TypeScript client for the Loaner: disposable Linux machines from code.
+The TypeScript client for [Loaner](https://github.com/escalay/loaner): disposable Linux machines for AI agents, on
+your own server.
+
+```sh
+npm install loaner
+```
 
 ```ts
-import { loanerClient } from '@loaner/sdk'
+import { loanerClient } from 'loaner'
 
-const machines = loanerClient({ url: 'https://machines.example.com', key: process.env.MACHINES_KEY })
+const machines = loanerClient({ url: 'https://loaner.example.com', key: process.env.LOANER_KEY })
 
 await machines.templates.create({ name: 'py', image: 'python:3.13-slim' })   // once: waits until it is built
 const machine = await machines.create({ template: 'py', network: { mode: 'allowlist', allow: ['pypi.org'] } })
@@ -24,3 +29,6 @@ await machine.delete()
   printed with its `exitCode`. `start` answers at once for servers and watchers (`wait`, `kill`, `send`).
 - A refused call throws `LoanerError` with the API's `status`, `code` and `detail` (which says what to change).
 - `fetch` in the options takes any fetch: tests pass an app's own (`apps/api/test/sdk.test.ts`).
+
+
+It needs only `fetch` (Node 20 or newer). MIT licensed.
