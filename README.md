@@ -188,7 +188,8 @@ Loaner stands on other people's work:
 - [api-kit](https://github.com/escalay/api-kit) is the standard the API is built on, with [Hono](https://hono.dev),
   [zod-openapi](https://github.com/honojs/middleware/tree/main/packages/zod-openapi), [Drizzle](https://orm.drizzle.team),
   [dockerode](https://github.com/apocas/dockerode) and [Scalar](https://scalar.com) for the docs.
-- [selfhost-kit](https://github.com/escalay/selfhost-kit)'s updater carries out updates.
+- [selfhost-kit](https://github.com/escalay/selfhost-kit)'s updater carries out updates, and [Caddy](https://caddyserver.com)
+  serves the compose install over HTTPS, shared ports included.
 
 ## License
 

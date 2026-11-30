@@ -31,8 +31,12 @@ the hash). Keep both from one run: each run makes a new pair, and a key with ano
 - Auth: the image says `AUTH=keys`. `ADMIN_KEY` is the box's key (hashed at start into the fixed keys, named
   `admin`); with `OAUTH_SIGNING_KEY`, agents sign in by OAuth on `features/access/sign-in.ts`'s page, approved with
   the admin key, each client filed as `agent:<client>` so it reaches only what it made.
-- Shared ports (`features/ports/share.ts`) are answered in `createApp`'s wrapped `fetch`, before auth: a host
-  `<24 letters>.<host>` is a shared port's.
+- Shared ports (`features/ports/share.ts`) are answered in `createApp`'s wrapped `fetch`, before auth. Where they
+  live is one host template, read both ways by `portHosts` (URLs and routing can't disagree): `PORTS_HOST`
+  (`{slug}-ports.example.com`), else `{slug}.<PORTS_DOMAIN>`, else `{slug}.` and the API's host. With a real
+  `PUBLIC_HOST` a share is always `https://` under it, whichever way the API was called. `GET /api/ports/tls-ask?domain=`
+  (also before auth, outside OpenAPI and MCP) answers 200 only for a host shared now: the compose file's Caddy asks it
+  before every on-demand certificate. `scripts/smoke.sh` proves that path through the shipped Caddyfile.
 
 Start it with `pnpm dev`, never `tsx src/server.ts` alone, which reads no `.env`. Stop it with Ctrl-C, or `kill -- -<its process group>`: `tsx watch` runs the server as a child, which killing the watcher's pid alone leaves listening.
 
