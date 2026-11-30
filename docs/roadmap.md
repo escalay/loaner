@@ -17,6 +17,9 @@ What comes next, in order. Each item becomes issues and pull requests when it st
 
 ## 0.4.0: meet agents where they are
 
+- **Fast on a small server.** Done: warm machines (`WARM_MACHINES`) hand a machine out in about 50 ms, and the
+  database no longer waits on the disk. Next: forks on slow disks (#33), and why Loaner's own engine starts and
+  commits containers slower than a fresh engine on the same box ([benchmarks](benchmarks.md)).
 - **Docker Hub.** Every release also at `escalay/loaner`, the same image and signature as on GHCR. The release
   workflow has the job; it starts once the Docker Hub namespace exists.
 - **E2B compatible.** Code written for E2B's SDK runs against your Loaner by changing its domain.
