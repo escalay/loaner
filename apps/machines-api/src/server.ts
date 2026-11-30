@@ -11,9 +11,9 @@ const stateDir = process.env.STATE_DIR ?? '.state'
 mkdirSync(stateDir, { recursive: true })
 // A node:sqlite file by default; to move to Turso or D1, open its Drizzle database here and pass it in
 const db = await openDb(process.env.DATABASE_FILE ?? `file:${join(stateDir, 'state.sqlite')}`)
-// The connection itself: nothing stands in front of the app. Behind a proxy that appends the caller to X-Forwarded-For,
-// and with the app reachable only through it, `{ header: 'x-forwarded-for' }` instead (src/kit/core/README.md)
-const app = await createApp({ db, env: process.env, address: 'socket' })
+// The connection itself, unless ADDRESS_HEADER names the header a proxy the app is reachable only through sets
+const header = process.env.ADDRESS_HEADER
+const app = await createApp({ db, env: process.env, address: header ? { header } : 'socket' })
 const port = Number(process.env.PORT ?? 4400)
 // OAuth is off without its key, so a start says so rather than leave agents a bare 404
 if (!process.env.OAUTH_SIGNING_KEY)

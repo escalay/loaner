@@ -37,6 +37,7 @@ On Coolify:
 |---|---|
 | `ADMIN_KEY` | The box's key: sees everything, makes keys for apps (`POST /api/keys`), approves agents' sign-ins. Required: the image asks for keys (`AUTH=keys`). |
 | `PUBLIC_HOST` | The box's own host name (`machines.example.com`): MCP answers only there and on localhost. |
+| `ADDRESS_HEADER` | The header your proxy puts the caller's address in (`cf-connecting-ip` behind Cloudflare), so sign-in limits count each caller, not the proxy. Only when the box is reachable through that proxy alone. |
 | `OAUTH_SIGNING_KEY` | Lets MCP clients (Claude, ChatGPT…) sign in by themselves, each approved with the admin key. `npx @escalay/kit env` makes one. |
 | `PORTS_DOMAIN` | Where shared ports live: `<slug>.<PORTS_DOMAIN>`. Needs a wildcard DNS record `*.<PORTS_DOMAIN>` to the box, on the app's domains in Coolify (`https://*.machines.example.com`), with a certificate for it (DNS challenge, or Cloudflare's proxy). Unset: the box's own host. |
 | `MAX_MACHINES`, `MACHINE_MEMORY_MIB`, `MACHINE_DISK_MIB` | How many machines at once (16 in the image's compose), and each one's default memory and disk. |

@@ -58,6 +58,8 @@ export type Env = {
   ACCESS_TEAM?: string
   ACCESS_AUD?: string
   PUBLIC_HOST?: string
+  /** The header a trusted proxy puts the caller's address in (`cf-connecting-ip`); unset, the connection's own. */
+  ADDRESS_HEADER?: string
   FEATURES_OFF?: string
   /** Where command logs and snapshots are kept (default .state, beside the database). */
   STATE_DIR?: string
@@ -181,6 +183,8 @@ export const createApp = async ({
         store: await dbOAuthStore(db),
         owner,
         reuseGraceSeconds: 30,
+        ...(env.PUBLIC_HOST ? { publicOrigin: `https://${env.PUBLIC_HOST}` } : {}),
+        limits: { store: await dbGuardStore(db), ...(address ? { address } : {}) },
         // No single sign-on on a self-hosted box: the admin key approves, on the app's own page
         approve: askForAdminKey,
       })
