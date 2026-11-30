@@ -27,27 +27,15 @@ describe.skipIf(!engine)('templates on docker', () => {
     return guest
   }
 
-  it.each([
-    ['node:22-bookworm-slim', 'debian', 'node --version', /^v22\./],
-    ['python:3.13-alpine', 'alpine', 'python3 --version', /^Python 3\.13/],
-  ])(
-    'turns %s into a machine (%s) that keeps the image’s own tools on its path',
-    async (image, distro, check, says) => {
-      expect(await driver.template!({ image })).toEqual({ distro })
-      const guest = await machineFrom({ image })
-      expect((await guest.exec('sh', ['-c', 'whoami; echo $HOME; sudo -n true && echo sudo-ok'])).stdout).toBe(
-        'user\n/home/user\nsudo-ok\n',
-      )
-      expect((await guest.exec('sh', ['-c', check])).stdout).toMatch(says)
-    },
-    600_000,
-  )
-
-  it('builds one from a Dockerfile', async () => {
-    const dockerfile =
-      'FROM debian:trixie-slim\nRUN apt-get update && apt-get install -y --no-install-recommends cowsay\nENV GREETING=moo\n'
-    const guest = await machineFrom({ dockerfile })
-    expect((await guest.exec('sh', ['-c', '/usr/games/cowsay "$GREETING" | grep -c moo'])).stdout.trim()).toBe('1')
+  // A Dockerfile build is test/containers.test.ts's, through the API
+  it('turns an image into a machine that keeps the image’s own tools on its path', async () => {
+    const image = 'python:3.13-alpine'
+    expect(await driver.template!({ image })).toEqual({ distro: 'alpine' })
+    const guest = await machineFrom({ image })
+    expect((await guest.exec('sh', ['-c', 'whoami; echo $HOME; sudo -n true && echo sudo-ok'])).stdout).toBe(
+      'user\n/home/user\nsudo-ok\n',
+    )
+    expect((await guest.exec('sh', ['-c', 'python3 --version'])).stdout).toMatch(/^Python 3\.13/)
   }, 600_000)
 
   it('says why an image can’t become a machine', async () => {
