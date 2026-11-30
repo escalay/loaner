@@ -14,6 +14,10 @@
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue"></a>
 </p>
 
+<p align="center">
+  <img alt="A machine made in 0.3 s, forked three ways with one fix on each copy, the passing copy kept and its server shared at a public URL, then handed back" src="docs/assets/demo.gif" width="760">
+</p>
+
 ## Why
 
 An agent that writes code needs somewhere to run it: install a package, start a server, run the tests, try three
