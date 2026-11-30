@@ -18,8 +18,19 @@ Loaner's, under which licence, and where its source is.
 | The [`unkernel`](https://www.npmjs.com/package/unkernel) npm package: runs wasm machines as a separate program. It carries a Linux kernel and BusyBox | MIT AND GPL-2.0-only | <https://github.com/pithings/unkernel>, and `vendor/unkernel` here |
 | [gVisor](https://gvisor.dev)'s `runsc` (a pinned release, `GVISOR_RELEASE` in `apps/api/Dockerfile`) | Apache-2.0 | <https://github.com/google/gvisor> |
 | Docker engine, containerd and runc, from Alpine's packages | Apache-2.0 | <https://github.com/moby/moby>, <https://github.com/containerd/containerd>, <https://github.com/opencontainers/runc> |
-| Node.js and Alpine Linux (the base image `node:24-alpine`) and tini | MIT and the licences of Alpine's packages | <https://github.com/nodejs/docker-node> |
+| Node.js and Alpine Linux (the base image `node:26-alpine`) and tini | MIT and the licences of Alpine's packages | <https://github.com/nodejs/docker-node> |
 | The API's npm dependencies (Hono, zod-openapi, Drizzle, dockerode, Scalar and theirs) | each package's own, listed in its `package.json` under `node_modules` | npm |
+
+## Beside the image (`deploy/compose/docker-compose.yml`)
+
+| What | Licence | Source |
+|---|---|---|
+| [Caddy](https://caddyserver.com) (`caddy:2.11-alpine`), in front for HTTPS and shared ports | Apache-2.0 | <https://github.com/caddyserver/caddy> |
+| [caddy-dns/cloudflare](https://github.com/caddy-dns/cloudflare), built into Caddy on your machine for `--profile https-wildcard` | Apache-2.0 | <https://github.com/caddy-dns/cloudflare> |
+| The updater (`ghcr.io/escalay/updater`), from [selfhost-kit](https://github.com/escalay/selfhost-kit) | MIT | <https://github.com/escalay/selfhost-kit> |
+
+The README's recording is made with [VHS](https://github.com/charmbracelet/vhs) (MIT), run in Docker by
+`docs/assets/demo/record.sh`; nothing of it is shipped.
 
 Each release's image also carries an SBOM (`docker buildx imagetools inspect ghcr.io/escalay/loaner:<version>
 --format '{{ json .SBOM }}'`) listing every package in it.

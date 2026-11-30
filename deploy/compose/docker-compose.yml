@@ -86,7 +86,8 @@ services:
 
   # HTTPS with automatic certificates for PUBLIC_HOST and, the first time each is visited, for every shared port's
   # host, after Loaner confirms the port is shared. DNS: PUBLIC_HOST and *.PUBLIC_HOST (or *.PORTS_DOMAIN) point here;
-  # ports 80 and 443 open. Let's Encrypt allows 50 new certificates a week per domain: past that, use https-wildcard
+  # ports 80 and 443 open. Let's Encrypt issues up to 50 certificates per registered domain every 7 days
+  # (letsencrypt.org/docs/rate-limits): a box sharing more than that uses https-wildcard
   caddy:
     image: caddy:2.11-alpine
     profiles: [https]

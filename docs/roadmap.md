@@ -3,14 +3,13 @@
 What comes next, in order. Each item becomes issues and pull requests when it starts; ideas and votes are welcome in
 [Discussions](https://github.com/escalay/loaner/discussions).
 
-## 0.3.0: share it, mirror it, explain it
+## 0.3.0: share it, explain it (released)
 
 - **Shared ports on every install.** A machine's port at `https://<slug>.<PORTS_DOMAIN>`: the compose file's Caddy
   gets a certificate for each shared host the first time it is visited, and only for hosts Loaner says are shared.
   With a Cloudflare token it takes one wildcard certificate instead. Hosts that can't nest names under the server's
   own get a flat form (`PORTS_HOST={slug}-ports.example.com`). Shares stay on their own hosts, never under a path of
   the API's, so code running in a machine can't reach the API's cookies or sign-in pages.
-- **Docker Hub.** Every release also at `escalay/loaner`, the same image and signature as on GHCR.
 - **Architecture page.** How the layers fit together, the driver seam, one command through the stack, and where
   network rules are enforced.
 - **Easier to start and to help.** A recording of what it does, runnable examples, a one-block quickstart, issue
@@ -18,6 +17,8 @@ What comes next, in order. Each item becomes issues and pull requests when it st
 
 ## 0.4.0: meet agents where they are
 
+- **Docker Hub.** Every release also at `escalay/loaner`, the same image and signature as on GHCR. The release
+  workflow has the job; it starts once the Docker Hub namespace exists.
 - **E2B compatible.** Code written for E2B's SDK runs against your Loaner by changing its domain.
 - **Python SDK.** `pip install loaner-sdk`, generated from the same OpenAPI document as the docs.
 
