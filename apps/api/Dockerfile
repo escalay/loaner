@@ -15,11 +15,13 @@ RUN sed -i '/^  - vendor\//d' pnpm-workspace.yaml \
   && pnpm install --prod --ignore-scripts --filter loaner...
 
 FROM node:24-alpine
+# gVisor, pinned: a release of google/gvisor (its tags are release-<date>.<n>), checked against its own checksum
+ARG GVISOR_RELEASE=20261123.2
 # Its own engine (dockerd, containerd, runc), tini to reap and pass signals, and gVisor's runsc for DOCKER_RUNTIME=runsc
 # (allowed to open host sockets, a machine's way out; to run setuid programs, sudo; and writing to disk, not memory)
 RUN apk add --no-cache docker-engine docker-cli iptables ip6tables tini \
   && apk add --no-cache --virtual .gvisor zstd \
-  && arch="$(uname -m)" && base="https://storage.googleapis.com/gvisor/releases/release/latest/$arch" \
+  && arch="$(uname -m)" && base="https://storage.googleapis.com/gvisor/releases/release/${GVISOR_RELEASE}/$arch" \
   && mkdir -p /opt/gvisor && cd /opt/gvisor \
   && wget -q "$base/gvisor.tar.zstd" "$base/gvisor.tar.zstd.sha512" \
   && [ "$(cut -d' ' -f1 gvisor.tar.zstd.sha512)" = "$(sha512sum gvisor.tar.zstd | cut -d' ' -f1)" ] \
