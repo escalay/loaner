@@ -287,6 +287,16 @@ export const machinesHandlers = (
         ),
         created,
         failed: forks.length - created,
+        // The copies whose command exited 0, so the one that worked is one read away
+        ...(spec.commands
+          ? {
+              passed: forks.flatMap((slot) =>
+                'machine' in slot && (commands[slot.index] as { exitCode?: number } | undefined)?.exitCode === 0
+                  ? [slot.machine.id]
+                  : [],
+              ),
+            }
+          : {}),
         _links: linksOf(origin, { source: `${PATH}/${id}`, list: `${PATH}?status=running` }),
       },
       201,

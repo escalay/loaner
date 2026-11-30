@@ -226,6 +226,10 @@ const ForkResultSchema = z
     source: MachineSchema,
     forks: z.array(ForkSlotSchema),
     created: z.number().int(),
+    passed: z
+      .array(z.string())
+      .optional()
+      .openapi({ description: 'With `commands`: the copies whose command exited 0, in order.' }),
     failed: z.number().int(),
     _links: LinksSchema,
   })

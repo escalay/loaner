@@ -269,6 +269,7 @@ export const machinesTools: McpTool[] = [
     summarize: (r: {
       created: number
       failed: number
+      passed?: string[]
       forks: {
         index: number
         machine?: Card
@@ -283,6 +284,7 @@ export const machinesTools: McpTool[] = [
             ? [`${slot.index + 1}. ${line(slot.machine)}`, ...(slot.command ? [commandLine(slot.command)] : [])]
             : [`${slot.index + 1}. failed: ${slot.problem?.detail ?? slot.problem?.code}`],
         ),
+        ...(r.passed ? [`Exited 0: ${r.passed.length ? r.passed.join(', ') : 'none of them'}`] : []),
         r.forks.some((slot) => slot.command)
           ? 'Keep the copy whose command did what you wanted; delete_machine the rest (list_machines forkedFrom finds them).'
           : 'Next: run_command on each copy; delete_machine the ones you don’t keep.',

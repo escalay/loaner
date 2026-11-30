@@ -26,7 +26,8 @@ A machine's card says what runs it (`runtime`) and what it can do (`capabilities
    one running machine at a time; stopped ones don't count).
 2. `POST /api/v1/machines/{id}/commands` (run_command) with `{"cmd": "…"}`. It waits up to `wait` seconds (default
    20, at most 25: past that it answers 202 and you follow it; every `wait` here is capped at 25).
-   - Finished by then: `201`, with `exitCode` and the end of its output in `output.tail`.
+   - Finished by then: `201`, with `exitCode` and the end of its output in `output.tail`. `exitCode` is the last
+     command's: `tests; echo done` exits 0 even when the tests failed, so join steps with `&&` (or use run_script).
    - Still running: `202` with `Location: /api/v1/commands/{id}`. It keeps running in the background.
    - Many steps at once: `POST /api/v1/machines/{id}/scripts` (run_script) runs a whole bash, sh, python3 or node
      script as one command, stopping at the first failing line (`failFast`, default true).
@@ -58,7 +59,8 @@ A machine that ended says why in `stopReason`: `requested`, `idle`, `boot_failed
 
 - A server or watcher: `timeoutSeconds: 0`, `wait: 0`; it runs until you `POST /api/v1/commands/{id}/signal`.
   `GET /api/v1/machines/{id}/ports/{port}?wait=25` (wait_for_port) answers the moment it listens; then reach it
-  from outside with `POST /api/v1/machines/{id}/ports/{port}/fetch` (fetch_port). `GET /api/v1/machines/{id}/ports`
+  from outside with `POST /api/v1/machines/{id}/ports/{port}/fetch` (fetch_port) and a body like
+  `{"path": "/calc.py", "method": "GET"}` (it answers the server's `status`, `headers` and `body`). `GET /api/v1/machines/{id}/ports`
   (list_ports) shows what listens, and warns when a server is bound where fetch_port can't reach (use 0.0.0.0).
 - A program that asks questions: start it with `interactive: true` and answer with
   `POST /api/v1/commands/{id}/input` (send_input, `"y\n"`). Better: pass flags like `-y` so it never asks.
@@ -87,7 +89,9 @@ machine slots is a `429` saying how many do.
 A different fix on each copy, in one call: `{"commands": ["…fix 1… && python3 -m unittest", "…fix 2… && …"], "cwd":
 "~/app"}` makes one copy per command and runs it there; each slot's `command` has its `exitCode` and `output.tail`
 (one still running after `wait` says `status: running`: follow it with get_command). Keep the copy whose command
-passed; `GET /api/v1/machines?forkedFrom={id}&status=running` lists the copies to delete.
+passed (`passed` lists them); `GET /api/v1/machines?forkedFrom={id}&status=running` lists the copies to delete. The
+source keeps running after a fork: delete it too when you are done with it. Set its network rules before forking,
+since the copies keep them.
 
 ## Files
 

@@ -116,6 +116,7 @@ describe('machines', () => {
     })
     const { res, body } = await call<{
       created: number
+      passed: string[]
       forks: { id: string; command: { status: string; exitCode: number; output: { tail: string } } }[]
     }>(`/api/v1/machines/${source.id}/fork`, {
       method: 'POST',
@@ -130,6 +131,7 @@ describe('machines', () => {
       }),
     })
     expect([res.status, body.created]).toEqual([201, 3])
+    expect(body.passed).toEqual([body.forks[0]!.id, body.forks[1]!.id])
     expect(body.forks.map((slot) => [slot.command.status, slot.command.exitCode, slot.command.output.tail])).toEqual([
       ['done', 0, '5\n'],
       ['done', 0, '1\n'],
