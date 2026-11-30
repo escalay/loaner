@@ -1,5 +1,5 @@
 # A machine: Alpine with the user "user" (passwordless sudo) and the same base tools as the Debian one.
-FROM alpine:3.22
+FROM alpine:3.24
 RUN apk add --no-cache bash ca-certificates curl perl procps socat sudo tini util-linux-misc \
   && adduser -D -s /bin/bash -u 1000 user \
   && mkdir -p /etc/sudoers.d && printf 'user ALL=(ALL) NOPASSWD:ALL\n' >/etc/sudoers.d/90user && chmod 440 /etc/sudoers.d/90user \
