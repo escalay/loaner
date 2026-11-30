@@ -64,6 +64,12 @@ jobs:
           node-version-file: .node-version
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # unkernel's distro images, fetched from its GitHub release once per lockfile: runners are refused there at times
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/unkernel
+          key: unkernel-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: unkernel-
       - if: matrix.shard == 1
         run: pnpm test
       - run: pnpm -C apps/api test --shard="$SHARD/3"

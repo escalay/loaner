@@ -76,8 +76,23 @@ export const unkernelDriver = ({ templatesDir }: { templatesDir?: string } = {})
         .slice(0, 16)}.snapshot`,
     )
   const images = new Map<string, Promise<string>>()
+  /** A distro's image, fetched with three tries; a fetch that still fails is forgotten, so the next boot tries again. */
   const imageOf = (distro: string) => {
-    if (!images.has(distro)) images.set(distro, fetchDistro(distro))
+    if (!images.has(distro)) {
+      const fetching = (async () => {
+        for (let attempt = 1; ; attempt++) {
+          try {
+            return await fetchDistro(distro)
+          } catch (error) {
+            if (attempt === 3) throw error
+            await new Promise((resolve) => setTimeout(resolve, 2_000 * attempt))
+          }
+        }
+      })()
+      // Kept failing: forgotten, and never an unhandled rejection while nobody waits on it
+      fetching.catch(() => images.delete(distro))
+      images.set(distro, fetching)
+    }
     return images.get(distro)!
   }
   const paths = new Map<string, { policy: NetworkPolicy; token: string; onDenied?: (flow: RefusedFlow) => void }>()
