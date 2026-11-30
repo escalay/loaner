@@ -128,6 +128,10 @@ export const machinesTools: McpTool[] = [
           'What it may reach: {"mode":"open"} (default: the internet, not the LAN), {"mode":"allowlist","allow":["*.github.com"]}, or {"mode":"off"}.',
         ),
       distro: z.enum(['debian', 'alpine']).optional().describe('debian (default, apt) or alpine (apk).'),
+      template: z
+        .string()
+        .optional()
+        .describe('Start from this template (list_templates): an image or Dockerfile with its tools installed once.'),
       runtime: z
         .enum(['wasm', 'container', 'vm'])
         .optional()

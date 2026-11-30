@@ -41,6 +41,9 @@ export const CapabilitiesSchema = z
     snapshots: z.enum(['memory', 'files', 'none']).openapi({ description: 'What a snapshot keeps, the same way.' }),
     liveNetwork: z.boolean().openapi({ description: 'Whether its network rules change while it runs.' }),
     console: z.boolean().openapi({ description: 'Whether read_console has its boot and kernel messages.' }),
+    templates: z
+      .boolean()
+      .openapi({ description: 'Whether machines can start from a template (`template` on create).' }),
     diskQuota: z
       .boolean()
       .openapi({ description: 'Whether its disk use is tracked and held to `diskMiB` (it stops past it).' }),
@@ -75,6 +78,7 @@ export const MachineSchema = z
     }),
     fromSnapshot: z.string().nullable().openapi({ description: 'The snapshot it started from, if any.' }),
     forkedFrom: z.string().nullable().openapi({ description: 'The machine it is a copy of, if it is a fork.' }),
+    template: z.string().nullable().openapi({ description: 'The template it started from, if any.' }),
     runtime: z.enum(RUNTIMES).openapi({
       description:
         'What runs it: `wasm` (Linux compiled to wasm, in the API’s own process), later `container` or `vm`.',
@@ -134,6 +138,11 @@ const MachineInputSchema = z
       .enum(['debian', 'alpine'])
       .optional()
       .openapi({ description: 'Debian 13 (default; apt) or Alpine (apk, smaller).' }),
+    template: z.string().optional().openapi({
+      description:
+        'Start from this template (GET /api/v1/templates): an image or Dockerfile built once, with its tools ready. Container runtime only.',
+      example: 'python-ml',
+    }),
     runtime: z.enum(RUNTIMES).optional().openapi({
       description:
         'What runs it, among the ones this server has (GET /api/v1/runtimes): `wasm` (Linux compiled to wasm, memory forks) or `container` (a Docker container: native speed, file-only forks). Default: the server’s first. A snapshot always boots on its own runtime.',

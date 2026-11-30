@@ -3,6 +3,7 @@ import { z, type RouteHandler } from '@hono/zod-openapi'
 import type { Context } from 'hono'
 import { decodeCursor, linksOf, originOf, pageOf, PROBLEMS, ProblemError } from '../../kit/index.js'
 import type { Access } from '../access/access.js'
+import type { TemplateRow } from '../templates/schema.js'
 import { expiryOf, nameTaken, type MachinePool } from './pool.js'
 import type { MachinesRepo } from './repo.js'
 import { PATH, type routes } from './routes.js'
@@ -108,7 +109,26 @@ export const machinesHandlers = (
   snapshotOf: SnapshotSource,
   access: Access,
   runOn: RunOn,
+  templateOf: (name: string) => Promise<TemplateRow | undefined>,
 ) => {
+  /** A template this caller may start from, built: else a problem saying where it stands. */
+  const templateFor = async (c: Parameters<Access['canSee']>[0], name: string) => {
+    const row = await templateOf(name)
+    if (!row || !access.canSee(c, row.owner))
+      throw new ProblemError('not_found', { detail: `No template "${name}". GET /api/v1/templates lists them.` })
+    if (row.status !== 'ready')
+      throw new ProblemError('conflict', {
+        detail:
+          row.status === 'building'
+            ? `Template "${name}" is still building: GET /api/v1/templates/${name}?wait=25 until its status is ready.`
+            : `Template "${name}" failed to build: ${row.error?.split('\n')[0] ?? 'see its error'}. Fix it and make it again.`,
+      })
+    return {
+      name,
+      source: { ...(row.image ? { image: row.image } : {}), ...(row.dockerfile ? { dockerfile: row.dockerfile } : {}) },
+      distro: row.distro ?? 'debian',
+    }
+  }
   /** A live machine with this name: one the caller may see is answered as it is; another's name is just taken. */
   const holderOfName = async (c: Parameters<Access['canSee']>[0], name: string) => {
     const holder = await repo.liveNamed(name)
@@ -196,12 +216,13 @@ export const machinesHandlers = (
       ...(name ? { name } : {}),
       ...(rules ? { network: { mode: rules.mode, allow: rules.allow ?? [], deny: rules.deny ?? [] } } : {}),
     }
+    const template = input.template ? await templateFor(c, input.template) : undefined
     const snapshot = input.fromSnapshot ? await snapshotOf(input.fromSnapshot) : undefined
     if (snapshot && !access.canSee(c, snapshot.owner))
       throw new ProblemError('not_found', {
         detail: `No snapshot ${input.fromSnapshot}. GET /api/v1/snapshots lists yours.`,
       })
-    const row = await pool.create({ ...input, snapshot, owner: access.ownerFor(c) })
+    const row = await pool.create({ ...input, snapshot, template, owner: access.ownerFor(c) })
     return c.json(card(originOf(c), row), 201, { location: `${PATH}/${row.id}` })
   }
 

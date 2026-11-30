@@ -133,6 +133,27 @@ describe.skipIf(!engine)('the container runtime, end to end', () => {
     expect((await call(`/api/v1/snapshots/${saved.id}`, { method: 'DELETE' })).status).toBe(204)
   }, 120_000)
 
+  it('builds a template in the background and starts machines from it', async () => {
+    const made = await call('/api/v1/templates', {
+      method: 'POST',
+      body: { name: 'e2e-jq', dockerfile: 'FROM alpine:3.24\nRUN apk add --no-cache jq\nENV TOOL=jq\n' },
+    })
+    expect([made.status, made.body.status]).toEqual([202, 'building'])
+    // While it builds, a machine from it is told to wait
+    const early = await call('/api/v1/machines', { method: 'POST', body: { template: 'e2e-jq' } })
+    expect([early.status, early.body.detail]).toEqual([409, expect.stringContaining('still building')])
+    let template = made.body
+    while (template.status === 'building') template = (await call('/api/v1/templates/e2e-jq?wait=25')).body
+    expect(template).toMatchObject({ status: 'ready', distro: 'alpine' })
+    const { status, body: box } = await call('/api/v1/machines', { method: 'POST', body: { template: 'e2e-jq' } })
+    expect([status, box.template, box.distro]).toEqual([201, 'e2e-jq', 'alpine'])
+    expect(await run(box.id, 'echo \'{"a": 1}\' | $TOOL .a; whoami')).toMatchObject({ output: { tail: '1\nuser\n' } })
+    const wasm = await call('/api/v1/machines', { method: 'POST', body: { template: 'e2e-jq', runtime: 'wasm' } })
+    expect([wasm.status, wasm.body.detail]).toEqual([409, expect.stringContaining('can’t start from a template')])
+    await call(`/api/v1/machines/${box.id}`, { method: 'DELETE' })
+    expect((await call('/api/v1/templates/e2e-jq', { method: 'DELETE' })).status).toBe(204)
+  }, 600_000)
+
   it('reports its own memory and CPUs, warns when its disk fills, and stops it past its limit', async () => {
     const { body: box } = await call('/api/v1/machines', {
       method: 'POST',

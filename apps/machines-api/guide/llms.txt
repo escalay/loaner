@@ -141,6 +141,15 @@ and apt never leaves it: `["deb.debian.org"]` is the whole list for installing p
   (an out-of-memory kill shows here). Read it when a machine or command ended as `lost`. A container has none
   (`capabilities.console: false`).
 
+## Templates: tools installed once
+
+On a container runtime, `POST /api/v1/templates` (create_template) with `{"name": "py", "image": "python:3.13-slim"}`
+or `{"name": "py", "dockerfile": "FROM python:3.13-slim\nRUN pip install numpy\n"}` builds a template in the
+background (a minute or so): `GET /api/v1/templates/py?wait=25` (get_template) until `status` is `ready`, then
+`POST /api/v1/machines {"template": "py"}` starts machines with everything installed, in about a second. The image
+must be Debian, Ubuntu or Alpine based; a Dockerfile has FROM, RUN and ENV but no COPY. A failed build's `error`
+holds its last lines.
+
 ## Snapshots and keys
 
 - Installed what you need? `POST /api/v1/machines/{id}/snapshots` (save_snapshot), then start ready copies with

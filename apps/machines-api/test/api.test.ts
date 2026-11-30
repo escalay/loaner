@@ -1,4 +1,6 @@
 import { mkdtempSync, readFileSync } from 'node:fs'
+import type { Driver } from '../src/drivers/index.js'
+import { unkernelDriver } from '../src/drivers/unkernel/driver.js'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -17,7 +19,31 @@ const KEY = 'test-key'
 const headers = { authorization: `Bearer ${KEY}` }
 // One app for these checks: each reads the whole app (its document, tools, guide) and none counts rows. A test that
 // counts what it made gets an app of its own, as a feature's test does
+/**
+ * A container runtime that builds templates and boots nothing, so the template tools have one to answer from here.
+ * Real builds run in the docker tests.
+ */
+const templatesOnly: Driver = {
+  name: 'templates-only',
+  capabilities: {
+    runtime: 'container',
+    fork: 'none',
+    snapshots: 'none',
+    liveNetwork: false,
+    console: false,
+    egress: 'proxy',
+    diskQuota: false,
+    templates: true,
+  },
+  distros: ['debian'],
+  template: async () => ({ distro: 'debian' }),
+  boot: async () => {
+    throw new Error('this stand-in boots no machines')
+  },
+  stop: async () => undefined,
+}
 const app = await createApp({
+  drivers: [unkernelDriver(), templatesOnly],
   db: await testDb(),
   env: {
     API_KEYS: `tester:${hashApiKey(KEY)}`,

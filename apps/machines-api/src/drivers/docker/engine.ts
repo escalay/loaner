@@ -11,7 +11,7 @@ import type Docker from 'dockerode'
 import type { Driver, Guest, RefusedFlow } from '../index.js'
 import type { NetworkPolicy } from '../policy.js'
 import { dockerGuest } from './guest.js'
-import { ensureGateway, ensureImage, IMAGES, type Distro, type Gateway } from './setup.js'
+import { distroOf, ensureGateway, ensureImage, ensureTemplate, IMAGES, type Distro, type Gateway } from './setup.js'
 
 export const DISTROS = ['debian', 'alpine'] as const satisfies readonly Distro[]
 
@@ -23,6 +23,7 @@ export const CAPABILITIES = {
   console: false,
   egress: 'proxy',
   diskQuota: true,
+  templates: true,
 } as const satisfies Driver['capabilities']
 
 /** The proxy settings every tool reads; `NODE_USE_ENV_PROXY` makes Node's own fetch use them too. */
@@ -211,10 +212,12 @@ export const engineDriver = ({ docker, namespace = 'machines-api', runtime, inst
     prepare: async () => {
       await Promise.all([ready(), ...DISTROS.map((distro) => imageOf(distro))])
     },
-    boot: async ({ distro, memoryMiB, cpus, snapshot, network, onDenied }) => {
+    template: async (source) => ({ distro: await distroOf(docker, await ensureTemplate(docker, source)) }),
+    boot: async ({ distro, memoryMiB, cpus, snapshot, network, onDenied, template }) => {
       const gateway = await ready()
       const saved = snapshot ? (JSON.parse(new TextDecoder().decode(snapshot)) as { image: string }) : undefined
-      const image = saved?.image ?? (await imageOf(distro as Distro))
+      const image =
+        saved?.image ?? (template ? await ensureTemplate(docker, template) : await imageOf(distro as Distro))
       await sweeping.catch(() => undefined)
       const id = random()
       ours.add(id)

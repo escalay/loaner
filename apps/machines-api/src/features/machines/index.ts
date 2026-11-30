@@ -1,6 +1,7 @@
 /** Machines: make, list, inspect and delete Linux machines. The pool itself is made in app.ts and shared as a part. */
 import { HAL_JSON, migrate } from '../../kit/index.js'
 import type { Feature } from '../index.js'
+import { templatesRepo } from '../templates/repo.js'
 import { machinesHandlers, type RunOn } from './handlers.js'
 import { machinesRepo } from './repo.js'
 import { PATH, routes, TAG } from './routes.js'
@@ -29,6 +30,7 @@ export const feature: Feature = {
       (id) => parts.snapshots.source(id),
       parts.access,
       runOn,
+      (name) => templatesRepo(db).get(name),
     )
     app.openapi(routes.runtimes, handle.runtimes)
     app.openapi(routes.list, handle.list)

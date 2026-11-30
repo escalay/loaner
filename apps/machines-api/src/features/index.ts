@@ -25,6 +25,7 @@ import { feature as apps } from './apps/index.js'
 import { feature as events } from './events/index.js'
 import { feature as webhooks } from './webhooks/index.js'
 import { feature as network } from './network/index.js'
+import { feature as templates } from './templates/index.js'
 // kit:imports
 
 export type Feature = {
@@ -55,6 +56,7 @@ export const FEATURES: Feature[] = [
   files,
   ports,
   snapshots,
+  templates,
   monitor,
   apps,
   events,

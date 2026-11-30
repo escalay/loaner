@@ -12,7 +12,7 @@ import { nodeLogFile, nodeLogFileReader } from '../../kit/streams/node-file.js'
 import type { Events } from '../../kit/events/index.js'
 import type { Network } from '../network/network.js'
 import { DEFAULT_NETWORK, type NetworkPolicy } from '../../drivers/policy.js'
-import type { Capabilities, Driver, Guest, Runtime } from '../../drivers/index.js'
+import type { Capabilities, Driver, Guest, Runtime, TemplateSource } from '../../drivers/index.js'
 import type { MachinesRepo } from './repo.js'
 import { CGROUP_SH, contained, parseCgroup, type CgroupSample } from './contained.js'
 import { labelsOf, type Labels, type MachineRow, type StopReason } from './schema.js'
@@ -68,6 +68,8 @@ export interface MachineSpec {
   runtime?: Runtime
   /** The most it may write to its disk (default the server's). */
   diskMiB?: number
+  /** Start from this template (built already): its name, what it is made from, and the distro it runs. */
+  template?: { name: string; source: TemplateSource; distro: string }
 }
 
 /** The most copies one fork makes: each decodes the whole RAM image. */
@@ -201,6 +203,7 @@ export const createPool = ({
   for (const driver of drivers)
     void driver.prepare?.().catch((error: Error) => console.error(`${driver.name} is not ready: ${error.message}`))
   const defaultRuntime = drivers[0]!.capabilities.runtime
+  const templateRuntime = () => drivers.find((driver) => driver.capabilities.templates)?.capabilities.runtime
   const driverOf = (runtime: Runtime) => {
     const driver = byRuntime.get(runtime)
     if (!driver)
@@ -264,9 +267,17 @@ export const createPool = ({
       throw new ProblemError('bad_request', {
         detail: `This snapshot was saved on ${spec.snapshot.runtime}, so its copies run there: leave runtime out or set it to ${spec.snapshot.runtime}.`,
       })
-    const driver = driverOf(spec.snapshot?.runtime ?? spec.runtime ?? defaultRuntime)
-    const distro = spec.snapshot?.distro ?? spec.distro ?? 'debian'
-    if (!driver.distros.includes(distro))
+    const driver = driverOf(
+      spec.snapshot?.runtime ??
+        spec.runtime ??
+        (spec.template ? (templateRuntime() ?? defaultRuntime) : defaultRuntime),
+    )
+    if (spec.template && !driver.capabilities.templates)
+      throw new ProblemError('conflict', {
+        detail: `A ${driver.capabilities.runtime} machine can’t start from a template: leave runtime out, or make it container.`,
+      })
+    const distro = spec.snapshot?.distro ?? spec.template?.distro ?? spec.distro ?? 'debian'
+    if (!spec.template && !driver.distros.includes(distro))
       throw new ProblemError('bad_request', {
         detail: `No distro "${distro}". Pick one of: ${driver.distros.join(', ')}.`,
       })
@@ -308,6 +319,7 @@ export const createPool = ({
       runtime: driver.capabilities.runtime,
       handle: null,
       diskMiB,
+      template: spec.template?.name ?? null,
       ttlMinutes: spec.ttlMinutes ?? limits.defaultTtlMinutes,
       createdAt: at,
       lastActiveAt: at,
@@ -332,6 +344,7 @@ export const createPool = ({
         snapshot: spec.snapshot?.bytes,
         network: policy,
         onDenied: network.attach(row.id, policy, row.owner),
+        ...(spec.template ? { template: spec.template.source } : {}),
       })
       // The guest answers exec only once its user space runs: wait for that before calling it running
       await ready(guest)
@@ -629,6 +642,14 @@ export const createPool = ({
     limits,
     save,
     /** What a runtime's machines can do; one this server no longer runs (a record from before) can do nothing. */
+    /** The runtime that builds and runs templates here, if any. */
+    templateRuntime,
+    /** Builds a template on the runtime that has them, and says which distro its machines run. */
+    buildTemplate: async (source: TemplateSource) => {
+      const runtime = templateRuntime()
+      if (!runtime) throw new Error('no runtime here starts machines from templates')
+      return driverOf(runtime).template!(source)
+    },
     capabilitiesOf: (runtime: Runtime): Capabilities =>
       byRuntime.get(runtime)?.capabilities ?? {
         runtime,
@@ -638,6 +659,7 @@ export const createPool = ({
         console: false,
         egress: 'packets',
         diskQuota: false,
+        templates: false,
       },
     /** Saved bytes nothing will boot from again. */
     discard: async (runtime: Runtime, bytes: Uint8Array) => {

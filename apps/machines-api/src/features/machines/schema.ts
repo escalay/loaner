@@ -48,6 +48,8 @@ export const machines = sqliteTable('machines', {
   handle: text('handle'),
   /** The most it may write to its disk, where its runtime can tell (`capabilities.diskQuota`). */
   diskMiB: integer('disk_mib').notNull().default(10240),
+  /** The template it started from, if any. */
+  template: text('template'),
 })
 
 export const MACHINES_MIGRATIONS = [
@@ -61,6 +63,7 @@ export const MACHINES_MIGRATIONS = [
   "alter table machines add column runtime text not null default 'wasm'",
   'alter table machines add column handle text',
   'alter table machines add column disk_mib integer not null default 10240',
+  'alter table machines add column template text',
 ] as const
 
 export type MachineRow = typeof machines.$inferSelect

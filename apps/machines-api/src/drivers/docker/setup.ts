@@ -4,7 +4,9 @@
  * the gateway's two volumes. Everything is made on first use, so any Docker engine works with no setup of its own.
  */
 import { createHash } from 'node:crypto'
-import { readFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type Docker from 'dockerode'
 
@@ -146,4 +148,95 @@ export const ensureGateway = async (
   const container = docker.getContainer(name)
   if (!(await container.inspect()).State.Running) await container.start().catch(() => undefined)
   return { container, socketsVolume }
+}
+
+/** The machine layer's own files, whose hash is part of every template's tag (editing them rebuilds templates). */
+const LAYER_FILES = ['machine-init.sh', 'proxy.sh', 'poweroff.sh', 'machine-layer.sh']
+const layerDockerfile = (base: string) => `FROM ${base}
+USER root
+COPY ${LAYER_FILES.join(' ')} /usr/local/lib/machine/
+RUN sh /usr/local/lib/machine/machine-layer.sh
+ENV PATH=/home/user/.local/bin:/usr/local/sbin:$PATH LANG=C.UTF-8 DEBIAN_FRONTEND=noninteractive
+WORKDIR /home/user
+LABEL machines-api.image=template
+ENTRYPOINT ["/usr/local/lib/machine/tini", "--", "/usr/local/lib/machine/machine-init.sh"]
+CMD []
+`
+
+/** Builds `files` (name → content) as a context into `tag`, failing with the build's own last words. */
+const buildFrom = async (docker: Docker, files: Record<string, string>, tag: string) => {
+  const dir = mkdtempSync(join(tmpdir(), 'machines-build-'))
+  try {
+    for (const [name, content] of Object.entries(files)) writeFileSync(join(dir, name), content)
+    const stream = await docker.buildImage({ context: dir, src: Object.keys(files) }, { t: tag })
+    const steps = await new Promise<{ error?: string; stream?: string }[]>((resolve, reject) =>
+      docker.modem.followProgress(stream, (error, output) => (error ? reject(error) : resolve(output ?? []))),
+    )
+    const failed = steps.find((step) => step.error)
+    if (failed || !(await exists(docker, tag))) {
+      const said = steps
+        .map((step) => step.stream ?? '')
+        .join('')
+        .trim()
+        .split('\n')
+        .slice(-12)
+        .join('\n')
+      throw new Error(`${failed?.error ?? 'the build made no image'}\n${said}`)
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+}
+
+/** What a template is made from: an image to start from, or a Dockerfile (FROM, RUN, ENV: no files to COPY). */
+export interface TemplateSource {
+  image?: string
+  dockerfile?: string
+}
+
+/** A template's tag: the hash of what it is made from and of the machine layer. */
+export const templateTag = (source: TemplateSource) => {
+  const hash = createHash('sha256').update(JSON.stringify([source.image ?? null, source.dockerfile ?? null]))
+  for (const file of LAYER_FILES) hash.update(file).update(readFileSync(here(`./images/${file}`)))
+  return `machines-api/template:${hash.digest('hex').slice(0, 16)}`
+}
+
+/** The template's image on this engine, built now (its base, then the machine layer) unless it has it already. */
+export const ensureTemplate = async (docker: Docker, source: TemplateSource) => {
+  const tag = templateTag(source)
+  if (await exists(docker, tag)) return tag
+  let base = source.image
+  if (source.dockerfile) {
+    base = tag.replace('machines-api/template:', 'machines-api/template-base:')
+    await buildFrom(docker, { Dockerfile: source.dockerfile }, base)
+  }
+  if (!base) throw new Error('a template is made from an image or a Dockerfile')
+  await buildFrom(
+    docker,
+    {
+      Dockerfile: layerDockerfile(base),
+      ...Object.fromEntries(LAYER_FILES.map((file) => [file, readFileSync(here(`./images/${file}`), 'utf8')])),
+    },
+    tag,
+  )
+  return tag
+}
+
+/** Which distro a template's machines run (`debian` for Debian and Ubuntu, `alpine`), as its layer noted. */
+export const distroOf = async (docker: Docker, tag: string) => {
+  const container = await docker.createContainer({
+    Image: tag,
+    Entrypoint: ['cat'],
+    Cmd: ['/usr/local/lib/machine/distro'],
+    HostConfig: { NetworkMode: 'none' },
+  })
+  try {
+    await container.start()
+    await container.wait()
+    const logs = (await container.logs({ stdout: true })) as unknown as Buffer
+    // The log is framed (8-byte headers): the distro name is the only word in it
+    return /\b(debian|alpine)\b/.exec(logs.toString('latin1'))?.[1] ?? 'debian'
+  } finally {
+    await container.remove({ force: true }).catch(() => undefined)
+  }
 }

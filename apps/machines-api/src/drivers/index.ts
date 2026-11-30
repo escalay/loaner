@@ -74,6 +74,8 @@ export interface BootSpec {
   network: NetworkPolicy
   /** Hears each connection the policy refused (inside the guest it looks like a reset). */
   onDenied?: (flow: RefusedFlow) => void
+  /** Start from this template rather than the distro's own image (drivers with `capabilities.templates`). */
+  template?: TemplateSource
 }
 
 /** Where a `proxy`-egress guest's proxy listens inside it: the driver's own plumbing, not the caller's server. */
@@ -101,6 +103,14 @@ export interface Capabilities {
   egress: 'packets' | 'proxy'
   /** Whether a machine's disk use is known (`Driver.usage`), so its `diskMiB` holds: past it, it is stopped. */
   diskQuota: boolean
+  /** Whether machines can start from a template: an image or a Dockerfile (`Driver.template`). */
+  templates: boolean
+}
+
+/** What a template is made from: an image to start from, or a Dockerfile (FROM, RUN, ENV: no files to COPY). */
+export interface TemplateSource {
+  image?: string
+  dockerfile?: string
 }
 
 export interface Driver {
@@ -118,6 +128,8 @@ export interface Driver {
   adopt?(handle: string, spec: Pick<BootSpec, 'network' | 'onDenied'>): Promise<Guest | undefined>
   /** Ends what an earlier run of the API left that nobody adopted (every guest but `keep`'s handles). */
   sweep?(keep: string[]): Promise<void>
+  /** Builds a template ahead of its first machine, and says which distro its machines run. */
+  template?(source: TemplateSource): Promise<{ distro: string }>
   /** How many bytes each running guest has written to its disk, by handle (drivers that can tell). */
   usage?(): Promise<Record<string, number>>
   /** Gets ready for the first machine ahead of time (docker: builds its images, starts its gateway). */

@@ -44,6 +44,7 @@ export const unkernelDriver = (): Driver => {
       console: true,
       egress: 'packets',
       diskQuota: false,
+      templates: false,
     },
     distros: DISTROS,
     boot: async ({ distro, memoryMiB, cpus, snapshot, network, onDenied }) => {

@@ -167,6 +167,13 @@ export const dockerDriver = ({
         ),
       )
     },
+    template: async (source) => {
+      // Every engine gets it now, so a machine from it boots at once wherever it goes
+      const built = await Promise.allSettled(parts.map((part) => part.template!(source)))
+      const first = built.find((result) => result.status === 'fulfilled')
+      if (!first) throw (built[0] as PromiseRejectedResult).reason
+      return first.value
+    },
     usage: async () => {
       // One call per engine; an engine that can't answer now is checked next time
       const used = await Promise.allSettled(
