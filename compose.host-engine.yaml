@@ -3,6 +3,6 @@
 services:
   api:
     environment:
-      DOCKER_HOST: unix:///var/run/docker.sock
+      DOCKER_ENGINES: unix:///var/run/docker.sock
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock

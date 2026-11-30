@@ -1,5 +1,5 @@
 /**
- * The docker driver: machines as containers, on one Docker engine or spread over several (`DOCKER_HOST` with commas).
+ * The docker driver: machines as containers, on one Docker engine or spread over several (`DOCKER_ENGINES`).
  * A new machine goes to the engine running the fewest, trying the next when one fails (which then rests a while); a
  * copy of a snapshot or a fork stays on its source's engine, where its image is. Each engine is its own `engine.ts`,
  * with its own gateway.
@@ -33,7 +33,7 @@ const engineAt = (host: string) => {
   return new Docker({ protocol: 'http', host: url.hostname, port: Number(url.port || 2375) })
 }
 
-/** The engines `DOCKER_HOST` names, comma-separated, or this box's when it names none. */
+/** The engines a comma-separated list names (`DOCKER_ENGINES`), or the default one (Docker's `DOCKER_HOST`, or this box's). */
 export const enginesFrom = (hosts: string | undefined) => {
   const list = (hosts ?? '')
     .split(',')
@@ -81,7 +81,7 @@ export const dockerDriver = ({ engines = [new Docker()], namespace, runtime }: D
 
   const partOf = (index: number) => {
     const part = parts[index]
-    if (!part) throw new Error(`no docker engine ${index}: DOCKER_HOST names ${parts.length}`)
+    if (!part) throw new Error(`no docker engine ${index}: DOCKER_ENGINES names ${parts.length}`)
     return part
   }
 

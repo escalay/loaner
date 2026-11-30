@@ -2,8 +2,13 @@
 # Machines run as containers inside the `engine` service (Docker in Docker), so they never touch this box's Docker;
 # `wasm` machines (unkernel) run inside the API itself. Everything it keeps lives in the two volumes.
 #
-# Another engine instead of the bundled one (a bigger box, a fleet member): set DOCKER_HOST, e.g.
-#   DOCKER_HOST=tcp://10.0.0.5:2375 docker compose up -d api --no-deps
+# More room: more engines, each its own Docker in Docker, with new machines going to the least busy:
+#   MACHINE_ENGINES=tcp://machines-engine-1:2375,tcp://machines-engine-2:2375,tcp://machines-engine-3:2375 \
+#     docker compose up -d --scale engine=3
+# Keep the list's order as it is once machines run: a machine's engine is its place in the list.
+#
+# Other engines instead of the bundled ones (bigger boxes, fleet members): list them in MACHINE_ENGINES, e.g.
+#   MACHINE_ENGINES=tcp://10.0.0.5:2375,tcp://10.0.0.6:2375 docker compose up -d api --no-deps
 # This box's own engine: docker compose -f compose.yaml -f compose.host-engine.yaml up -d api --no-deps
 name: machines
 
@@ -16,7 +21,8 @@ services:
       DOCKER_TLS_CERTDIR: ""
     command: ["--host=tcp://0.0.0.0:2375", "--host=unix:///var/run/docker.sock"]
     volumes:
-      - engine:/var/lib/docker
+      # Each engine its own (an anonymous volume per replica, kept across restarts and `up`)
+      - /var/lib/docker
     healthcheck:
       test: ["CMD", "docker", "info"]
       interval: 3s
@@ -31,7 +37,8 @@ services:
     image: machines-api:latest
     environment:
       DRIVERS: ${DRIVERS:-docker,unkernel}
-      DOCKER_HOST: ${DOCKER_HOST:-tcp://engine:2375}
+      # Not the shell's own DOCKER_HOST, which points this box's docker CLI somewhere else
+      DOCKER_ENGINES: ${MACHINE_ENGINES:-tcp://engine:2375}
       DOCKER_NAMESPACE: ${DOCKER_NAMESPACE:-machines-api}
       DOCKER_RUNTIME: ${DOCKER_RUNTIME:-}
       MAX_MACHINES: ${MAX_MACHINES:-16}
@@ -50,5 +57,4 @@ services:
     restart: unless-stopped
 
 volumes:
-  engine:
   state:

@@ -1,7 +1,7 @@
 /**
  * The whole API on the container runtime, the way an agent uses it: one server with both drivers, a machine on each,
  * commands, scripts, files, a server inside, forks with a command each, a snapshot, and network rules through the
- * egress gateway. Needs a Docker engine (DOCKER_HOST or this box's) and the internet; skipped without an engine.
+ * egress gateway. Needs a Docker engine (the one Docker's DOCKER_HOST names, or this box's) and the internet; skipped without an engine.
  */
 import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'

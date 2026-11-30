@@ -66,9 +66,10 @@ export type Env = {
   DRIVERS?: string
   /**
    * The Docker engines for the docker driver, comma-separated in a fixed order: `unix:///var/run/docker.sock`,
-   * `tcp://engine:2375`, `ssh://user@box`. New machines go to the least busy. Default: this box's.
+   * `tcp://engine:2375`, `ssh://user@box`. New machines go to the least busy. Default: the one Docker's own
+   * `DOCKER_HOST` names, or this box's.
    */
-  DOCKER_HOST?: string
+  DOCKER_ENGINES?: string
   /** Prefixes everything the docker driver makes on its engine (default machines-api): one API per namespace. */
   DOCKER_NAMESPACE?: string
   /** A container runtime for docker machines, such as `runsc` (gVisor). */
@@ -85,7 +86,7 @@ export const driversFrom = (env: Env): Driver[] =>
       if (name === 'unkernel') return unkernelDriver()
       if (name === 'docker')
         return dockerDriver({
-          engines: enginesFrom(env.DOCKER_HOST),
+          engines: enginesFrom(env.DOCKER_ENGINES),
           namespace: env.DOCKER_NAMESPACE,
           runtime: env.DOCKER_RUNTIME,
         })
