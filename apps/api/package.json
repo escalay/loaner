@@ -28,16 +28,16 @@
     "jose": "^6.2.17",
     "tsx": "^4.23.15",
     "unkernel": "0.2.0-261128-df6d726",
-    "ws": "8.18.3",
+    "ws": "8.23.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@resvg/resvg-js": "^2.6.2",
     "@types/dockerode": "^4.0.2",
     "@types/node": "^26.6.6",
-    "@types/ws": "8.18.1",
+    "@types/ws": "8.18.2",
     "loaner": "workspace:*",
-    "oxfmt": "0.78.0",
+    "oxfmt": "0.79.0",
     "oxlint": "^1.93.0",
     "typescript": "^7.0.2",
     "vitest": "^5.1.0"
