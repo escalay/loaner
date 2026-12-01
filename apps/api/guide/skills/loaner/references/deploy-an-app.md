@@ -66,7 +66,7 @@ deploy, check, then report.
    it (or add the loaner.json), and deploy that folder with `machine` and `path`. Then deploy_app again with the
    same name.
 6. **Check it before you say it works:** open the `url` (curl it, or fetch_port on its `machine` and `port`) and look
-   for the page or answer you expect, not only a 200; a page that doesn't exist should answer 404. deployment_logs with `of` "app" shows what the running app
+   for the page or answer you expect, not only a 200; a site with its own `404.html` answers missing pages with it and a 404; one without (a single-page app) answers them with its home page, so its routes work. deployment_logs with `of` "app" shows what the running app
    printed; read_output on the command it names reads on from there.
 7. **Tell the user:** its URL, its name and kind, what you passed in `env` (names only), and what you changed in
    their code. A change later is deploy_app again with the same name: the version that serves keeps serving until
