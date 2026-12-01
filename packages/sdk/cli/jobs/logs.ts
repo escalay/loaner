@@ -1,7 +1,13 @@
 /** `loaner logs <name>`: a deployment's build log and its app's log, or the app's followed as it prints. */
 import { defineJob } from '../engine/job.js'
 
-type Part = { command: string; state: string; exitCode: number | null; lines: string; _links: { follow?: { href: string } } }
+type Part = {
+  command: string
+  state: string
+  exitCode: number | null
+  lines: string
+  _links: { follow?: { href: string } }
+}
 
 const headOf = (label: string, part: Part) =>
   `== ${label}: ${part.state}${part.exitCode !== null ? ` ${part.exitCode}` : ''} (${part.command})`
@@ -44,7 +50,11 @@ export const logs = defineJob({
         const event = events.slice(0, end)
         events = events.slice(end + 2)
         const kind = /^event: (\w+)/m.exec(event)?.[1]
-        const data = JSON.parse(/^data: (.*)$/m.exec(event)?.[1] ?? '{}') as { text?: string; state?: string; exitCode?: number | null }
+        const data = JSON.parse(/^data: (.*)$/m.exec(event)?.[1] ?? '{}') as {
+          text?: string
+          state?: string
+          exitCode?: number | null
+        }
         if (kind === 'output' && data.text) {
           // Whole lines only, so a line split across events prints once
           const text = line + data.text

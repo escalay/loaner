@@ -44,6 +44,8 @@ const LogSchema = z.object({
   _links: LinksSchema,
 })
 const PREVIEW_TTL_MINUTES = 120
+/** A deployment's machine memory by default: enough for a Next.js or Astro build with images to optimise. */
+const DEFAULT_DEPLOY_MEMORY_MIB = 2048
 
 const NAME_RULE =
   'a name is 3 to 40 lower-case letters, digits and dashes (24 or more need a dash), not a reserved word like "api" or "www", e.g. "docs-site"'
@@ -75,6 +77,7 @@ const DeploymentSchema = z
       .openapi({ description: 'Where its code came from: an upload, a git URL and ref, or a machine’s folder.' }),
     env: z.array(z.string()).openapi({ description: 'The names of its environment variables (never their values).' }),
     ttlMinutes: z.number().int().nullable(),
+    memoryMiB: z.number().int().openapi({ description: 'The memory its machine has, for its build and its app.' }),
     createdAt: z.string(),
     updatedAt: z.string(),
     _links: LinksSchema,
@@ -134,6 +137,10 @@ const CreateSchema = z
       .openapi({
         description: `A preview stops after this long idle (default ${PREVIEW_TTL_MINUTES}); visits to its URL count as use.`,
       }),
+    memoryMiB: z.number().int().min(256).optional().openapi({
+      description:
+        'Its machine’s memory, for a build that needs more (default: the server’s DEPLOY_MEMORY_MIB, 2048; at most its largest machine). Kept for the next deploys of the name.',
+    }),
   })
   .refine((input) => [input.git, input.machine, input.upload].filter(Boolean).length === 1, {
     message: 'Give one source: git, machine, or upload: true.',
@@ -310,6 +317,11 @@ const tools: McpTool[] = [
         .enum(DEPLOYMENT_KINDS)
         .optional()
         .describe('preview (the default): stops after 2 idle hours. app: keeps running until delete_deployment.'),
+      memoryMiB: z
+        .number()
+        .int()
+        .optional()
+        .describe('Its machine’s memory, when a build ran out (the failure says what to ask for). Default 2048.'),
     }),
     annotations: { openWorldHint: true },
     cli: {
@@ -319,7 +331,7 @@ const tools: McpTool[] = [
         { run: 'deployment create --name focus --machine <machine> --path ~/app', about: 'From a machine' },
       ],
     },
-    call: ({ name: deploymentName, machine, path, git, ref, env, kind }) => ({
+    call: ({ name: deploymentName, machine, path, git, ref, env, kind, memoryMiB }) => ({
       method: 'POST',
       path: PATH,
       body: {
@@ -328,6 +340,7 @@ const tools: McpTool[] = [
         ...(machine ? { machine: { id: machine, path: path ?? '~/app' } } : {}),
         ...(env ? { env } : {}),
         ...(kind ? { kind } : {}),
+        ...(memoryMiB ? { memoryMiB } : {}),
       },
     }),
     summarize: (d: Card) => `${line(d)}\nget_deployment "${d.name}" with wait 25 until it is ready or failed.`,
@@ -420,6 +433,9 @@ export const feature: Feature = {
     const repo = deploymentsRepo(db)
     const templates = templatesRepo(db)
     const hosts = portHosts({ template: env.PORTS_HOST, domain: env.PORTS_DOMAIN })
+    const { maxMemoryMiB } = parts.machines.limits
+    /** What a deployment's machine gets unless it asks: builds need more than a plain machine's default. */
+    const deployMemory = Math.min(Number(env.DEPLOY_MEMORY_MIB ?? DEFAULT_DEPLOY_MEMORY_MIB), maxMemoryMiB)
     superviseDeployments({ repo, pool: parts.machines, commands: parts.commands, records: commandsRepo(db) })
     /** Each name's newest deploy: an older one still building stops at its next step. */
     const generations = new Map<string, number>()
@@ -444,6 +460,7 @@ export const feature: Feature = {
       source: sourceOf(row.source),
       env: Object.keys(row.env),
       ttlMinutes: row.ttlMinutes,
+      memoryMiB: row.memoryMiB ?? deployMemory,
       createdAt: row.createdAt,
       updatedAt: row.updatedAt,
       _links: linksOf(origin, {
@@ -468,6 +485,8 @@ export const feature: Feature = {
       generations.set(row.name, generation)
       void runPipeline(
         {
+          memoryMiB: deployMemory,
+          maxMemoryMiB,
           pool: parts.machines,
           commands: parts.commands,
           repo,
@@ -482,6 +501,10 @@ export const feature: Feature = {
     const create: RouteHandler<typeof routes.create> = async (c) => {
       const input = c.req.valid('json')
       const owner = parts.access.ownerFor(c)
+      if (input.memoryMiB && input.memoryMiB > maxMemoryMiB)
+        throw new ProblemError('bad_request', {
+          detail: `memoryMiB ${input.memoryMiB} is more than this server gives a machine (${maxMemoryMiB}).`,
+        })
       const existing = await repo.get(input.name)
       if (existing && !parts.access.canSee(c, existing.owner))
         throw new ProblemError('conflict', { detail: `"${input.name}" is taken. Pick another name.` })
@@ -519,6 +542,7 @@ export const feature: Feature = {
         source,
         env: input.env ?? {},
         ttlMinutes: input.kind === 'preview' ? (input.ttlMinutes ?? PREVIEW_TTL_MINUTES) : null,
+        memoryMiB: input.memoryMiB ?? existing?.memoryMiB ?? null,
         // The serving version's app stays supervised, and its log readable, until the new one takes over
         commands: serving ? { start: serving } : {},
         startCmd: existing?.startCmd ?? null,

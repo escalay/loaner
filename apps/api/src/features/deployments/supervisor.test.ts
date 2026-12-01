@@ -22,6 +22,7 @@ const deployment = (change: Partial<DeploymentRow> = {}): DeploymentRow => ({
   source: { type: 'archive' },
   env: { GREETING: 'hi' },
   ttlMinutes: null,
+  memoryMiB: null,
   startCmd: 'npm run start',
   commands: { start: 'cmd_0' },
   createdAt: '',

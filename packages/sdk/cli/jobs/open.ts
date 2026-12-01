@@ -16,6 +16,9 @@ export const open = defineJob({
     if (!card.url) ctx.fail({ title: `${name} has no URL yet: it is ${card.status}`, status: 409 })
     if (ctx.jsonMode) return ctx.json(card)
     ctx.print(card.url!)
-    if (ctx.interactive) spawn(OPENER, [card.url!], { detached: true, stdio: 'ignore' }).on('error', () => {}).unref()
+    if (ctx.interactive)
+      spawn(OPENER, [card.url!], { detached: true, stdio: 'ignore' })
+        .on('error', () => {})
+        .unref()
   },
 })

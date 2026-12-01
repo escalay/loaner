@@ -158,7 +158,8 @@ What to run comes from `loaner.json` (`install`, `build`, `start`, or `static` f
 `port`), else from package.json: Next.js, Astro and Vite need nothing; any other app a `"start"` script that listens
 on `$PORT` on `$HOST` (`0.0.0.0`; both are set for it); a plain `index.html` is served as it is. It installs with its lockfile's manager (pnpm, bun,
 npm; a `yarn.lock` is ignored). `env` gives its build and start the variables it reads (their names are shown, the
-values never).
+values never). Its machine has 2048 MiB unless it asks for `memoryMiB` (a build killed with exit 137 ran out:
+its error names what to ask for), and a built folder with a `404.html` shows it for missing pages.
 
 It answers 202: `GET /api/v1/deployments/{name}?wait=25` (get_deployment) until `status` is `ready` (its `url`) or
 `failed`: `step` (source, detect, install, build, start) and `error`, with the end of that step's output.

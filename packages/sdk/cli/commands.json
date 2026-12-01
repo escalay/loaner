@@ -52,6 +52,14 @@
           "description": "KEY=value for its build and start; give it again for more.",
           "required": false,
           "multiple": true
+        },
+        {
+          "name": "memory",
+          "key": "memory",
+          "type": "number",
+          "description": "Its machine’s memory in MiB, when a build ran out (the failure says how much to ask for).",
+          "required": false,
+          "multiple": false
         }
       ],
       "examples": [
@@ -703,6 +711,14 @@
             "app"
           ],
           "description": "preview (the default): stops after 2 idle hours. app: keeps running until delete_deployment.",
+          "required": false
+        },
+        {
+          "name": "memory-mi-b",
+          "key": "memoryMiB",
+          "type": "integer",
+          "multiple": false,
+          "description": "Its machine’s memory, when a build ran out (the failure says what to ask for). Default 2048.",
           "required": false
         }
       ],

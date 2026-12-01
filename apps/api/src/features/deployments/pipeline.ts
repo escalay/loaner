@@ -41,7 +41,19 @@ class StepFailed extends Error {}
 /** A newer deploy of the same name took over: this one stops quietly. */
 class Superseded extends Error {}
 
+/**
+ * Why a step's command was killed with exit 137: almost always the machine running out of memory (a build's image
+ * optimisation, a big bundle). Names the memory to ask for next, or what to do when this is already the most.
+ */
+export const ranOutOfMemory = (step: string, memoryMiB: number, maxMemoryMiB: number) =>
+  memoryMiB >= maxMemoryMiB
+    ? `${step} was killed (exit 137): it ran out of memory with ${memoryMiB} MiB, the most this server gives a machine. Make the ${step} lighter (fewer or smaller images to optimise, less at once), or build elsewhere and deploy the built folder with "static" in a loaner.json.`
+    : `${step} was killed (exit 137): it ran out of memory with ${memoryMiB} MiB. Deploy it again with memoryMiB ${Math.min(memoryMiB * 2, maxMemoryMiB)} (up to ${maxMemoryMiB} on this server).`
+
 export interface PipelineContext {
+  /** The memory a deployment's machine gets unless it asks for its own, and the most a machine may have. */
+  memoryMiB: number
+  maxMemoryMiB: number
   pool: MachinePool
   commands: Runner
   repo: DeploymentsRepo
@@ -112,6 +124,7 @@ const startOf = (plan: { start: string | null; staticDir: string | null }) =>
 export const runPipeline = async (context: PipelineContext, input: PipelineInput) => {
   const { pool, commands, repo, templates } = context
   const { row } = input
+  const memoryMiB = row.memoryMiB ?? context.memoryMiB
   // Starts with the serving version's app, if any: its log stays readable until the new one starts
   const ran: Record<string, string> = { ...row.commands }
   const serving = row.commands.start
@@ -130,6 +143,10 @@ export const runPipeline = async (context: PipelineContext, input: PipelineInput
     ran[name] = started.id
     await repo.update(row.name, { commands: ran })
     await commands.waitEnd(started.id, STEP_SECONDS + 5)
+    if (started.exitCode === 137)
+      throw new StepFailed(
+        `${ranOutOfMemory(name, memoryMiB, context.maxMemoryMiB)}\n${await tailOf(commands, started.id)}`,
+      )
     if (started.state !== 'exited' || started.exitCode !== 0)
       throw new StepFailed(
         `${name} (${cmd}) ${started.state === 'exited' ? `exited ${started.exitCode}` : started.state}:\n${await tailOf(commands, started.id)}`,
@@ -156,6 +173,7 @@ export const runPipeline = async (context: PipelineContext, input: PipelineInput
       },
       labels: { deployment: row.name },
       owner: row.owner,
+      memoryMiB,
       ...(row.ttlMinutes ? { ttlMinutes: row.ttlMinutes } : {}),
     })
     machineId = machine.id
