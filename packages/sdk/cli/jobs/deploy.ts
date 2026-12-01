@@ -6,7 +6,7 @@ import { defineJob, type JobContext } from '../engine/job.js'
 
 const DEPLOYMENTS = '/api/v1/deployments'
 
-/** A deployment name from the folder: its package.json name (no scope), else the folder's own. */
+/** A deployment name from the folder: its package.json name (`@shop/api` is `shop-api`), else the folder's own. */
 export const nameOf = (folder: string) => {
   let name = basename(resolve(folder))
   try {
@@ -16,7 +16,7 @@ export const nameOf = (folder: string) => {
   }
   return name
     .toLowerCase()
-    .replace(/^@[^/]+\//, '')
+    .replace(/^@/, '')
     .replace(/[^a-z0-9-]+/g, '-')
     .replace(/^-+|-+$/g, '')
     .slice(0, 40)
@@ -50,7 +50,7 @@ export const deploy = defineJob({
   name: 'deploy',
   summary: 'Put a folder online at a URL of its name, built and kept running',
   description:
-    'Packs the folder (inside a git repository what git keeps; never node_modules, .git or .env files), uploads it, and waits while Loaner builds and starts it. Prints its URL, which stays the same when you deploy the same name again. Next.js, Astro, Vite and any app with a "start" script need nothing else; a loaner.json says what to run otherwise.',
+    'Packs the folder (inside a git repository what git keeps; never node_modules, .git or .env files), uploads it, and waits while Loaner builds and starts it. Prints its URL, which stays the same when you deploy the same name again. Next.js, Astro, Vite and any app with a "start" script listening on $PORT need nothing else; a loaner.json says what to run otherwise. In a monorepo, give the app’s own folder: a lockfile at the top isn’t in it, so it installs with npm install.',
   args: {
     folder: { type: 'string', description: 'The app’s folder.', positional: true, default: '.' },
     name: {
@@ -90,7 +90,7 @@ export const deploy = defineJob({
     )
     let said = ''
     while (card.status === 'building' || card.status === 'waiting') {
-      if (card.step && card.step !== said) ctx.progress(`  ${(said = card.step)}`)
+      if (card.step && card.step !== said) ctx.progress(`Building: ${(said = card.step)}`)
       if (ctx.signal.aborted) ctx.fail({ title: `Stopped waiting; ${name} goes on building`, status: 408 })
       card = await answerOf<Card>(ctx, await ctx.api('GET', `${DEPLOYMENTS}/${name}?wait=25`))
     }
@@ -100,6 +100,7 @@ export const deploy = defineJob({
         status: 422,
         detail: `${card.error ?? ''}\nloaner logs ${name} --of build shows each step.`,
       })
+    ctx.progress(`Ready: ${name} is served, and kept up${args.preview ? ' until it idles for 2 hours' : ' until deleted'}`)
     if (ctx.jsonMode) ctx.json(card)
     else ctx.print(card.url ?? '')
   },

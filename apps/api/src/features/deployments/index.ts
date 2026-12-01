@@ -286,14 +286,14 @@ const sourceOf = (source: DeploymentSource) =>
 type Card = z.infer<typeof DeploymentSchema>
 
 const line = (d: Card) =>
-  `${d.name} · ${d.status}${d.step && d.status !== 'ready' ? ` at ${d.step}` : ''}${d.framework ? ` · ${d.framework}` : ''}${d.url ? ` · ${d.url}` : ''}`
+  `${d.name} · ${d.kind} · ${d.status}${d.step && d.status !== 'ready' ? ` at ${d.step}` : ''}${d.framework ? ` · ${d.framework}` : ''}${d.url ? ` · ${d.url}` : ''}${d.env.length ? ` · env ${d.env.join(', ')}` : ''}`
 
 const tools: McpTool[] = [
   mcpTool({
     name: 'deploy_app',
     title: 'Deploy an app',
     description:
-      'Puts a web app online at a public URL, from a git repository or a folder on one of your machines (write the app there first, e.g. ~/app). Loaner reads what to run from its files (loaner.json, else package.json: Next.js, Astro, Vite, or a "start" script that listens on $PORT; a plain index.html is served as it is), installs, builds and starts it on a machine of its own, at a URL of its name. The same name again deploys a new version at the same URL. Answers at once: get_deployment with wait 25 until ready (its url) or failed (step and error say why).',
+      'Puts a web app or repository online at a URL of its name, built, started and kept running on a machine of its own. Code from a git repository (git: url, ref, path for a monorepo folder, token for a private one) or a folder on one of your machines (write the app there first, e.g. ~/app). What runs comes from its files: loaner.json (install, build, start or static, port), else package.json (Next.js, Astro and Vite need nothing; otherwise a "start" script that listens on $PORT on 0.0.0.0); a plain index.html is served as it is. Pass the variables it reads in env. kind "app" keeps it online until deleted; a preview (the default) stops after 2 idle hours. The same name again deploys a new version at the same URL. Answers at once: get_deployment with wait 25 until ready (its url) or failed (step and error say why; deployment_logs has each step). The deploy-an-app prompt walks through it.',
     input: z.object({
       name: z.string().describe('Its name, and its URL’s: 3 to 40 lower-case letters, digits and dashes.'),
       machine: z.string().optional().describe('A machine of yours with the app’s folder on it.'),

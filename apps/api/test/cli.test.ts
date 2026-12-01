@@ -69,7 +69,7 @@ describe('loaner deploy, logs and open', () => {
     const folder = mkdtempSync(join(tmpdir(), 'My Site-'))
     expect(nameOf(folder)).toMatch(/^my-site-/)
     writeFileSync(join(folder, 'package.json'), '{"name":"@acme/Docs_Site"}')
-    expect(nameOf(folder)).toBe('docs-site')
+    expect(nameOf(folder)).toBe('acme-docs-site')
     expect(envOf('# keys\nexport API_URL="https://a.b"\nEMPTY=\nTOKEN=\'x=y\'\nnot a pair\n')).toEqual({
       API_URL: 'https://a.b',
       EMPTY: '',
@@ -88,6 +88,9 @@ describe('loaner deploy, logs and open', () => {
     expect(deployed.err).toContain('loaner logs site --of build')
     const card = await loaner(['deployment', 'view', 'site', '--json'])
     expect(JSON.parse(card.out)).toMatchObject({ name: 'site', kind: 'app', env: ['GREETING'] })
+    expect((await loaner(['deployment', 'view', 'site'])).out).toContain(
+      'site · app · failed at machine · env GREETING',
+    )
     expect((await loaner(['logs', 'site'])).code).toBe(0)
     const opened = await loaner(['open', 'site'])
     expect([opened.code, opened.err]).toEqual([4, expect.stringContaining('has no URL yet')])
