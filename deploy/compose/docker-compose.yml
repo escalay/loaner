@@ -36,7 +36,7 @@ x-caddy: &caddy
 services:
   loaner:
     # The release this file came with; LOANER_IMAGE picks another (or one you built: compose.build.yml)
-    image: ${LOANER_IMAGE:-ghcr.io/escalay/loaner:0.6.0} # x-release-please-version
+    image: ${LOANER_IMAGE:-ghcr.io/escalay/loaner:0.6.1} # x-release-please-version
     # It runs its own Docker engine for the machines, which needs privilege; the host's Docker is never touched.
     # Without it Loaner still starts, with wasm machines only, and says so in its log
     privileged: true
