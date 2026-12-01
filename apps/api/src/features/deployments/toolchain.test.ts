@@ -89,12 +89,17 @@ describe('the script that sets the Node up', () => {
         { version: 'v19.0.0', files: ['win-x64'], lts: false },
       ]),
     )
+    // Only the files above, by their exact paths
+    const served = new Map(
+      ['/index.json', `/v20.0.0/${file}`, '/v20.0.0/SHASUMS256.txt'].map((path) => [
+        path,
+        readFileSync(join(dist, path)),
+      ]),
+    )
     server.it = createServer((req, res) => {
-      try {
-        res.end(readFileSync(join(dist, req.url!)))
-      } catch {
-        res.writeHead(404).end()
-      }
+      const body = served.get(req.url ?? '')
+      if (body) res.end(body)
+      else res.writeHead(404).end()
     })
     await new Promise<void>((resolve) => server.it!.listen(0, '127.0.0.1', resolve))
     const address = server.it.address() as { port: number }
