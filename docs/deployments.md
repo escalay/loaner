@@ -51,8 +51,8 @@ With a deployment the same app is `deploy_app` and one `get_deployment` call.
   on one of the caller's machines (for an agent that wrote the app there), or a `.tar.gz` upload (the CLI and SDK
   pack a folder, respecting `.gitignore`).
 - **CLI and MCP ship together**, both thin over the same routes.
-- **The CLI is the kit's engine**, as decided in escalay/api-kit's decision 0003: `kit cli` copies it into
-  `packages/sdk`, the command is `loaner` (a bin of `loaner-sdk`), and its sign-in verbs, environment names
+- **The CLI is the kit's engine**, as decided in escalay/api-kit's decision 0003: `kit cli --sdk packages/sdk`
+  puts it into `packages/sdk`, the command is `loaner` (a bin of `loaner-sdk`), and its sign-in verbs, environment names
   (`LOANER_URL`, `LOANER_API_KEY`) and exit codes are the engine's. Loaner adds `deploy`, `logs` and `open` as
   hand-written commands (the engine's jobs).
 - **One machine per deployment.** It builds where it runs; there is no separate build machine.
@@ -195,9 +195,9 @@ deleted. On the maintainers' server, contabo-1's `loaner-forward.yaml` and conta
 
 ### 7. The CLI and the SDK
 
-- The kit's engine (1.45.0) sits in `packages/sdk/cli/engine`, copied by hand: `kit cli` expects the SDK inside the
-  app (`apps/api/sdk`), and Loaner's is its own package. `kit cli --update` doesn't apply either; a newer engine is
-  copied the same way. `pnpm -C apps/api commands` writes `commands.json` with `cliSnapshot`, so `loaner help` works
+- The kit's engine sits in `packages/sdk/cli/engine`. A newer one is one command from the repository's top:
+  `npx @escalay/kit@latest cli --sdk packages/sdk --update` (kit 1.46.0 or later; `--sdk` because Loaner's SDK is its
+  own package, not `apps/api/sdk`), then `apps/api/test/cli.test.ts` must pass. `pnpm -C apps/api commands` writes `commands.json` with `cliSnapshot`, so `loaner help` works
   signed out, and `apps/api/test/cli.test.ts` fails when it is out of date.
 - `loaner deploy` makes an `app` (kept running); `--preview` makes a preview. Its name defaults to package.json's
   `name` without its scope, else the folder's.
