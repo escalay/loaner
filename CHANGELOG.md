@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.2](https://github.com/escalay/loaner/compare/v0.6.1...v0.6.2) (2026-12-01)
+
+
+### Fixes
+
+* **deployments:** put an upload link on the server's public address ([#80](https://github.com/escalay/loaner/issues/80)) ([f5bf41a](https://github.com/escalay/loaner/commit/f5bf41ad3f7111716e942e5cd75e1765c0b1f50c))
+
 ## [0.6.1](https://github.com/escalay/loaner/compare/v0.6.0...v0.6.1) (2026-12-01)
 
 
