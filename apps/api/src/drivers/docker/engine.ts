@@ -215,6 +215,9 @@ export const engineDriver = ({ docker, namespace = 'loaner', runtime, instance }
     return Object.assign(guest, {
       handle: id,
       setNetwork: (policy: NetworkPolicy) => writePolicy(gateway, id, policy),
+      // Swap stays twice the memory, as Docker sets it at create
+      setMemory: async (memoryMiB: number) =>
+        void (await container.update({ Memory: memoryMiB * 1024 * 1024, MemorySwap: memoryMiB * 2 * 1024 * 1024 })),
     })
   }
 
