@@ -1,6 +1,6 @@
 {
   "name": "loaner-sdk",
-  "version": "0.6.2",
+  "version": "0.6.3",
   "description": "TypeScript client and `loaner` command for Loaner: disposable Linux machines for AI agents, on your own server",
   "license": "MIT",
   "type": "module",
