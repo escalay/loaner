@@ -46,6 +46,50 @@ const answerOf = async <T>(ctx: JobContext, response: Response) => {
 
 type Card = { name: string; status: string; step: string | null; error: string | null; url: string | null }
 
+/** Follows a deploy until it is served (prints its URL) or failed (stops with its step and error). */
+const followed = async (ctx: JobContext, first: Card, next: () => Promise<Card>, ready: string) => {
+  let card = first
+  let said = ''
+  while (card.status === 'building' || card.status === 'waiting') {
+    if (card.step && card.step !== said) ctx.progress(`Building: ${(said = card.step)}`)
+    if (ctx.signal.aborted) ctx.fail({ title: `Stopped waiting; ${card.name} goes on building`, status: 408 })
+    card = await next()
+  }
+  if (card.status === 'failed')
+    ctx.fail({
+      title: `${card.name} failed at ${card.step}`,
+      status: 422,
+      detail: `${card.error ?? ''}\nloaner logs ${card.name} --of build shows each step.`,
+    })
+  ctx.progress(ready)
+  if (ctx.jsonMode) ctx.json(card)
+  else ctx.print(card.url ?? '')
+}
+
+/** Sends a folder to an upload link and follows the deploy, needing no sign-in: the link is the key. */
+const toLink = async (ctx: JobContext, folder: string, link: string) => {
+  const url = new URL(link)
+  if (!/^\/api\/v1\/uploads\/[^/]+$/.test(url.pathname))
+    ctx.fail({ title: `${link} is not an upload link (…/api/v1/uploads/<token>)`, status: 400 })
+  ctx.progress(`Packing ${resolve(folder)}`)
+  const archive = await packFolder(folder)
+  ctx.progress(`Uploading ${Math.ceil(archive.length / 1024)} KB`)
+  const read = async (response: Response) => {
+    const json = (await response.json().catch(() => ({}))) as Card & Record<string, unknown>
+    if (!response.ok) ctx.fail({ title: response.statusText || 'refused', ...json, status: response.status })
+    return json
+  }
+  const sent = await read(
+    await fetch(url, { method: 'PUT', body: archive, headers: { 'content-type': 'application/gzip' }, signal: ctx.signal }),
+  )
+  await followed(
+    ctx,
+    sent,
+    async () => read(await fetch(`${url}?wait=25`, { headers: { accept: 'application/json' }, signal: ctx.signal })),
+    `Ready: ${sent.name} is served`,
+  )
+}
+
 export const deploy = defineJob({
   name: 'deploy',
   summary: 'Put a folder online at a URL of its name, built and kept running',
@@ -64,6 +108,11 @@ export const deploy = defineJob({
     },
     'env-file': { type: 'string', description: 'A .env file whose values its build and start get.' },
     env: { type: 'string', description: 'KEY=value for its build and start; give it again for more.', multiple: true },
+    upload: {
+      type: 'string',
+      description:
+        'An upload link from a deploy made elsewhere (deploy_app with upload, an agent): sends the folder there, with no sign-in.',
+    },
     memory: {
       type: 'number',
       description: 'Its machine’s memory in MiB, when a build ran out (the failure says how much to ask for).',
@@ -73,8 +122,10 @@ export const deploy = defineJob({
     { run: 'deploy', about: 'This folder, named after its package.json' },
     { run: 'deploy ./site --name docs-site --env-file .env.production', about: 'A folder, a name, its secrets' },
     { run: 'deploy --preview', about: 'A preview that stops when idle' },
+    { run: "deploy ./site --upload 'https://loaner.example.com/api/v1/uploads/…'", about: 'To a link, signed out' },
   ],
   run: async (ctx, args) => {
+    if (args.upload) return toLink(ctx, args.folder, args.upload)
     const name = args.name ?? nameOf(args.folder)
     if (name.length < 3) ctx.fail({ title: `No name to deploy ${args.folder} as: give --name`, status: 400 })
     const env = {
@@ -94,26 +145,15 @@ export const deploy = defineJob({
       }),
     )
     ctx.progress(`Uploading ${Math.ceil(archive.length / 1024)} KB as ${name}`)
-    let card = await answerOf<Card>(
+    const sent = await answerOf<Card>(
       ctx,
       await ctx.api('PUT', `${DEPLOYMENTS}/${name}/archive`, archive, { 'content-type': 'application/gzip' }),
     )
-    let said = ''
-    while (card.status === 'building' || card.status === 'waiting') {
-      if (card.step && card.step !== said) ctx.progress(`Building: ${(said = card.step)}`)
-      if (ctx.signal.aborted) ctx.fail({ title: `Stopped waiting; ${name} goes on building`, status: 408 })
-      card = await answerOf<Card>(ctx, await ctx.api('GET', `${DEPLOYMENTS}/${name}?wait=25`))
-    }
-    if (card.status === 'failed')
-      ctx.fail({
-        title: `${name} failed at ${card.step}`,
-        status: 422,
-        detail: `${card.error ?? ''}\nloaner logs ${name} --of build shows each step.`,
-      })
-    ctx.progress(
+    await followed(
+      ctx,
+      sent,
+      async () => answerOf<Card>(ctx, await ctx.api('GET', `${DEPLOYMENTS}/${name}?wait=25`)),
       `Ready: ${name} is served, and kept up${args.preview ? ' until it idles for 2 hours' : ' until deleted'}`,
     )
-    if (ctx.jsonMode) ctx.json(card)
-    else ctx.print(card.url ?? '')
   },
 })

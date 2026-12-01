@@ -111,6 +111,11 @@ describe('the OpenAPI examples', () => {
       name: 'examples-doomed-snapshot',
     })
     await call('POST', '/api/v1/deployments', { name: 'examples-site', upload: true })
+    const linked = await call<{ upload: { url: string } }>('POST', '/api/v1/deployments', {
+      name: 'examples-linked',
+      upload: true,
+    })
+    const token = linked.upload.url.split('/').at(-1)!
 
     updaterRuns()
     const answers: Record<string, Record<string, unknown>> = {}
@@ -132,10 +137,12 @@ describe('the OpenAPI examples', () => {
         '/api/v1/deployments/{name}': { name: 'examples-site' },
         '/api/v1/deployments/{name}/archive': { name: 'examples-site' },
         '/api/v1/deployments/{name}/logs': { name: 'examples-site' },
+        '/api/v1/uploads/{token}': { token },
       },
       bodies: {
         'PUT /api/v1/machines/{id}/archive': { type: 'application/gzip', body: await archiveOf(machine.id) },
         'PUT /api/v1/deployments/{name}/archive': { type: 'application/gzip', body: await archiveOf(machine.id) },
+        'PUT /api/v1/uploads/{token}': { type: 'application/gzip', body: await archiveOf(machine.id) },
       },
       onAnswer: (operation, status, body) => ((answers[operation] ??= {})[status] ??= body),
     })

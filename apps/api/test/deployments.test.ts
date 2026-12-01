@@ -46,6 +46,8 @@ describe('a new version by upload', () => {
       env: {},
       ttlMinutes: null,
       memoryMiB: null,
+      uploadToken: null,
+      uploadExpires: null,
       startCmd: 'npm run start',
       commands: { install: 'cmd_install', start: 'cmd_serving' },
       createdAt: at,
@@ -66,5 +68,52 @@ describe('a new version by upload', () => {
       machineId: 'mch_serving',
       commands: { start: 'cmd_serving' },
     })
+  })
+})
+
+describe('an upload link', () => {
+  it('takes code and answers the deployment without a key, for an hour, and nothing else', async () => {
+    const db = await testDb()
+    const admin = 'admin-key-for-the-upload-link-test'
+    const app = await createApp({
+      db,
+      env: { AUTH: 'keys', ADMIN_KEY: admin, STATE_DIR: mkdtempSync(join(tmpdir(), 'upload-link-')) },
+    })
+    const made = await app.request('/api/v1/deployments', {
+      method: 'POST',
+      headers: { authorization: `Bearer ${admin}`, 'content-type': 'application/json' },
+      body: JSON.stringify({ name: 'linked-site', upload: true }),
+    })
+    const card = (await made.json()) as { upload: { url: string; expiresAt: string; send: string } }
+    expect(made.status).toBe(202)
+    expect(card.upload.url).toMatch(/^http:\/\/localhost\/api\/v1\/uploads\/[A-Za-z0-9]{32}$/)
+    expect(card.upload.send).toContain(`npx -y loaner-sdk deploy <folder> --upload '${card.upload.url}'`)
+    // Only its hash is kept, and a later answer never shows it again
+    expect(JSON.stringify(await deploymentsRepo(db).get('linked-site'))).not.toContain(
+      card.upload.url.split('/').at(-1),
+    )
+    const fetched = await app.request('/api/v1/deployments/linked-site', {
+      headers: { authorization: `Bearer ${admin}` },
+    })
+    expect(((await fetched.json()) as { upload?: unknown }).upload).toBeUndefined()
+
+    const sent = await app.request(card.upload.url, {
+      method: 'PUT',
+      headers: { 'content-type': 'application/gzip' },
+      body: gzipSync(new Uint8Array([0])),
+    })
+    expect([sent.status, ((await sent.json()) as { name: string }).name]).toEqual([202, 'linked-site'])
+    const followed = await app.request(card.upload.url)
+    expect([followed.status, ((await followed.json()) as { name: string }).name]).toEqual([200, 'linked-site'])
+
+    // The link reaches its own deployment only, and nothing of the API
+    expect((await app.request(`${card.upload.url}x`)).status).toBe(404)
+    expect((await app.request('/api/v1/deployments/linked-site')).status).toBe(401)
+    await deploymentsRepo(db).update('linked-site', { uploadExpires: new Date(Date.now() - 1000).toISOString() })
+    const expired = await app.request(card.upload.url)
+    expect([expired.status, ((await expired.json()) as { detail: string }).detail]).toEqual([
+      404,
+      expect.stringContaining('expired'),
+    ])
   })
 })

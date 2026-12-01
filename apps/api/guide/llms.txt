@@ -150,9 +150,12 @@ from the `node` template (Node 26, npm, pnpm, bun) and kept running. Its code co
 - a git repository: `{"name": "docs-site", "git": {"url": "https://…", "ref": "main", "path": "apps/web"}}`; a
   private one takes `git.token`, used for the clone and never kept;
 - a folder you wrote on a machine: `{"name": "focus", "machine": {"id": "mch_…", "path": "~/app"}}`;
-- an upload: `{"name": "…", "upload": true}`, then a tar.gz PUT to `_links.upload`. From a computer with a shell,
-  `npx loaner-sdk deploy <folder>` (the npm package `loaner-sdk`, whose command is `loaner`) does that in one step (it packs what git keeps, never `.env` files, and prints
-  the URL); it signs in with `LOANER_URL` (the server's address, e.g. `https://loaner.example.com`) and `LOANER_API_KEY`, or once with `npx loaner-sdk auth login <url>`.
+- an upload: `{"name": "…", "upload": true}`. Its answer's `upload.url` takes a tar.gz PUT with no key (the link is
+  the key, for an hour; `GET` on it follows the deploy), and `upload.send` is the command that sends a folder there
+  from any computer: `npx -y loaner-sdk deploy <folder> --upload '<url>'`. That is how an agent connected over MCP
+  deploys a folder on the user's computer, private repositories included, with no git token. Signed in on that
+  computer (`LOANER_URL`, the server's address, and `LOANER_API_KEY`, or once `npx loaner-sdk auth login <url>`),
+  `npx loaner-sdk deploy <folder>` does the whole of it in one step. Never print a token or key to pass it on.
 
 What to run comes from `loaner.json` (`install`, `build`, `start`, or `static` for a folder served as files, and
 `port`), else from package.json: Next.js, Astro and Vite need nothing; any other app a `"start"` script that listens

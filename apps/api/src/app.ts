@@ -42,6 +42,7 @@ import { randomBytes } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { APPROVE_PATH, askForAdminKey, registerSignIn } from './features/access/sign-in.js'
+import { UPLOADS } from './features/deployments/index.js'
 import { portHosts, sharedPortServer, tlsAsk } from './features/ports/share.js'
 import { createRunner, type Runner } from './features/commands/runner.js'
 import { commandsRepo } from './features/commands/repo.js'
@@ -260,7 +261,8 @@ export const createApp = async ({
       keys: apiKeys,
       storedKeys: storedKeysOf(db),
       access,
-      open: [APPROVE_PATH, ...(open ? ['/api/*', '/mcp'] : [])],
+      // An upload link is its own key (features/deployments)
+      open: [APPROVE_PATH, `${UPLOADS}/*`, ...(open ? ['/api/*', '/mcp'] : [])],
     },
     oauth,
     // brand/ (`npx @escalay/kit brand` renders it): the favicon and icons, and the name MCP, the docs and the guide show
@@ -365,7 +367,7 @@ export const createApp = async ({
   const factory = mcpServerFactory({
     info: { name: 'loaner', version: VERSION },
     instructions:
-      'Linux machines for you to use. create_machine (name or labels it), then run_command, or run_script for many steps. A long command keeps running: follow it with get_command (wait 25) and read_output from the offset you have. Change files with edit_file, find code with search_files, try several fixes at once with fork_machine. To put a repository or web app online at a URL that stays, deploy_app (the deploy-an-app prompt walks through it). A "connection reset" may be the network rules: get_network says. The guide: /llms.txt.',
+      'Linux machines for you to use. create_machine (name or labels it), then run_command, or run_script for many steps. A long command keeps running: follow it with get_command (wait 25) and read_output from the offset you have. Change files with edit_file, find code with search_files, try several fixes at once with fork_machine. To put a repository or web app online at a URL that stays, deploy_app (the deploy-an-app prompt walks through it; a folder on the user’s computer goes up with upload: true and the command it answers, no token needed). A "connection reset" may be the network rules: get_network says. The guide: /llms.txt.',
     tools: TOOLS,
     prompts,
     skills,

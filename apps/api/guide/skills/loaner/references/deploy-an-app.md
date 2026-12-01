@@ -5,18 +5,23 @@ folder with an index.html. Loaner builds it on a machine of its own, starts it, 
 URL of its name. Aim to finish without asking the user anything they didn't already tell you: read the code, decide,
 deploy, check, then report.
 
-1. **Find where the code is, and pick the way in:**
+1. **Find where the code is, and pick the way in.** A folder the user already has is the first choice, even for a
+   private repository: it needs no git token at all.
 
    | The code is… | Deploy it with |
    |---|---|
-   | in a git repository you have the URL of | deploy_app with `git` (`ref` for a branch or tag, `path` for an app inside a monorepo, e.g. `apps/web`) |
-   | in a private repository | the same, with `git.token`: a token that reads it (with a shell and `gh`, `gh auth token`); it is used for the clone and never kept |
-   | in a folder on the computer you run on, with a shell | `npx loaner-sdk deploy <folder>` (the npm package `loaner-sdk`, whose command is `loaner`; below): it packs what git keeps, never `.env` files |
+   | in a folder on the computer you or the user work on (a checked-out repository too) | deploy_app with `upload: true`; its answer has a link and one command (`npx -y loaner-sdk deploy <folder> --upload '<link>'`): run it where the folder is. It packs what git keeps (never `.env` files or `node_modules`), sends it, waits and prints the URL. No key, no sign-in: the link is the key, for an hour |
+   | the same, and the `loaner` command is signed in there | `npx loaner-sdk deploy <folder>` (the npm package `loaner-sdk`, whose command is `loaner`) |
+   | in a public git repository you have the URL of | deploy_app with `git` (`ref` for a branch or tag, `path` for an app inside a monorepo, e.g. `apps/web`) |
+   | in a private git repository that isn't on this computer | over HTTP, `git.token` with a token that reads it, put into the request inside the same command (`"token": "'"$(gh auth token)"'"`) so it never prints; it is used for the clone and never kept. Over MCP, ask the user to check it out, then upload the folder |
    | only in this conversation, or on one of your machines | write the files on a machine (write_files to `~/app/…`), then deploy_app with `machine` and `path` |
 
-   The `loaner` command signs in by itself when `LOANER_URL` (the server's address, e.g. `https://loaner.example.com`) and `LOANER_API_KEY` are set. Its name is package.json's (`@shop/api` becomes `shop-api`) unless you give `--name`. Otherwise
-   `npx loaner-sdk auth login <url>` opens the user's browser once to approve it (`--device` prints a code for any
-   device; `--with-token` reads a key from stdin). That approval is the one step a person may have to take.
+   **Never print a secret** (a git token, an API key, a `.env` value): no `gh auth token`, `cat .env` or `echo $KEY` on
+   its own line, since whatever a command prints stays in the conversation. Read it into the command that uses it.
+   The `loaner` command signs in with `LOANER_URL` (the server's address, e.g. `https://loaner.example.com`) and
+   `LOANER_API_KEY`, or once with `npx loaner-sdk auth login <url>` (the user approves it in the browser; `--device`
+   prints a code for any device). A deployment's name is package.json's (`@shop/api` becomes `shop-api`) unless you
+   give `--name`.
 2. **Read the app before you deploy it**, so it doesn't fail on something you could have seen:
    - **What runs:** Next.js, Astro and Vite need nothing. Any other Node app needs a `"start"` script that listens on
      `$PORT` (3000 by default) on `$HOST` (`0.0.0.0`; both are set for it). Read its server file for a hard-coded
@@ -61,7 +66,7 @@ deploy, check, then report.
    it (or add the loaner.json), and deploy that folder with `machine` and `path`. Then deploy_app again with the
    same name.
 6. **Check it before you say it works:** open the `url` (curl it, or fetch_port on its `machine` and `port`) and look
-   for the page or answer you expect, not only a 200. deployment_logs with `of` "app" shows what the running app
+   for the page or answer you expect, not only a 200; a page that doesn't exist should answer 404. deployment_logs with `of` "app" shows what the running app
    printed; read_output on the command it names reads on from there.
 7. **Tell the user:** its URL, its name and kind, what you passed in `env` (names only), and what you changed in
    their code. A change later is deploy_app again with the same name: the version that serves keeps serving until
