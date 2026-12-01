@@ -496,7 +496,8 @@ const tools: McpTool[] = [
     annotations: { destructiveHint: true, idempotentHint: true, openWorldHint: false },
     cli: { name: 'deployment delete', examples: [{ run: 'deployment delete docs-site', about: 'Take it down' }] },
     call: ({ name: deploymentName }) => ({ method: 'DELETE', path: `${PATH}/${encodeURIComponent(deploymentName)}` }),
-    summarize: () => 'Taken down.',
+    summarize: () =>
+      'Taken down: its URL answers 404 now, and its machine is stopped (list_machines shows it as stopped; nothing else to delete).',
   }),
 ]
 
