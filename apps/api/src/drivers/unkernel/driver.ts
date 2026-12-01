@@ -123,7 +123,14 @@ export const unkernelDriver = ({ templatesDir }: { templatesDir?: string } = {})
         ...(network.mode === 'off'
           ? {}
           : { net: { kind: 'net', backend: { kind: 'wisp', servers: [(await wispOf()).url(path, token)] } } }),
-        ...(snapshot ? { restore: decodeSnapshot(snapshot) } : {}),
+        // The kernel keeps its options for the guest's life: hand the decoded memory over, and decode from a plain
+        // view so the saved input is a copy, not a view that keeps the whole file
+        ...(snapshot
+          ? {
+              restore: decodeSnapshot(new Uint8Array(snapshot.buffer, snapshot.byteOffset, snapshot.byteLength)),
+              transferRestore: true,
+            }
+          : {}),
       })) as unknown as Guest
       void guest.exited.then(() => paths.delete(path))
       return Object.assign(guest, {
