@@ -5,8 +5,7 @@ a git repository, a folder already on a machine, or an upload. Loaner builds it 
 and shares its port at a URL. Next.js, Astro, Vite, Hono, any Node app with a `start` script and plain static sites
 need no settings; anything else says what to run in a `loaner.json`.
 
-Decided on 2026-11-30. Deployments, their supervision and their stable names are built; the CLI is next (Status,
-below).
+Decided on 2026-11-30, shipped in 0.5.0 on 2026-12-01 and live at `loaner.escalay.space`.
 
 ## Status
 
@@ -18,7 +17,7 @@ below).
 | 4 | Deployments as previews: the routes, MCP tools, pipeline and logs | merged, #55, #56 |
 | 5 | Supervision: an app kept running, and deployments of kind `app` | merged, #58 |
 | 6 | Stable names that survive a redeploy | merged, #60 |
-| 7 | The `loaner` CLI, the SDK methods and the examples | SDK #62, CLI #63 merged; examples in review |
+| 7 | The `loaner` CLI, the SDK methods and the examples | merged, #62, #63, #64; the guide #66 |
 
 Each step is its own pull request and leaves Loaner working.
 
@@ -190,8 +189,9 @@ Supervision is internal: public service routes and tools for any machine are a f
 ### 6. Stable names: rollout
 
 Built: a deployment's port is shared under its name, moved to the new machine at the swap, and unshared when it is
-deleted. On the maintainers' server, contabo-1's `loaner-forward.yaml` and contabo-2's `loaner-ports` router still
-pass only 24-character slugs; with the release that carries names they accept `^[a-z0-9-]+-loaner\.escalay\.space$`.
+deleted. On the maintainers' server, contabo-1's `loaner-forward.yaml` and contabo-2's `loaner-ports` router accept
+`^[a-z0-9-]+-loaner\.escalay\.space$` since 0.5.0: the Hono example deployed there from npm answered at
+`https://hono-check-loaner.escalay.space` and kept answering through a redeploy.
 
 ### 7. The CLI and the SDK
 
