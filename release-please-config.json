@@ -26,7 +26,8 @@
         "deploy/compose/docker-compose.yml",
         "SECURITY.md",
         { "type": "json", "path": "apps/api/package.json", "jsonpath": "$.version" },
-        { "type": "json", "path": "packages/sdk/package.json", "jsonpath": "$.version" }
+        { "type": "json", "path": "packages/sdk/package.json", "jsonpath": "$.version" },
+        { "type": "json", "path": "packages/sdk/cli/commands.json", "jsonpath": "$.version" }
       ]
     }
   }
