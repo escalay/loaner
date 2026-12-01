@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.6.0](https://github.com/escalay/loaner/compare/v0.5.0...v0.6.0) (2026-12-01)
+
+
+### Features
+
+* **deployments:** an upload link that needs no key, for an agent's or a user's folder ([#76](https://github.com/escalay/loaner/issues/76)) ([3434e88](https://github.com/escalay/loaner/commit/3434e884150e6d6c99d99e9924b6e4bf3a52351b))
+* **deployments:** give builds 2 GB, say when one runs out, and show a site's 404 page ([#75](https://github.com/escalay/loaner/issues/75)) ([998089b](https://github.com/escalay/loaner/commit/998089be98b1f8b9d49d467c2a48e5be3d392e0c))
+
+
+### Documentation
+
+* **deployments:** record that deployments shipped in 0.5.0 ([#70](https://github.com/escalay/loaner/issues/70)) ([849bb5a](https://github.com/escalay/loaner/commit/849bb5afa6e3d0fc7f7230f4eb75d16531863a3c))
+* **releases:** lead 0.6.0's notes with upload links and build memory ([#77](https://github.com/escalay/loaner/issues/77)) ([59c86fd](https://github.com/escalay/loaner/commit/59c86fdaf4ccef04a4286db3631d5ce91a36247d))
+
 ## [0.5.0](https://github.com/escalay/loaner/compare/v0.4.0...v0.5.0) (2026-12-01)
 
 
