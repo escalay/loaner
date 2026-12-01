@@ -31,6 +31,9 @@ export const deployments = sqliteTable('deployments', {
   ttlMinutes: integer('ttl_minutes'),
   /** Its machine's memory, when the deploy asked for one (else the server's DEPLOY_MEMORY_MIB). */
   memoryMiB: integer('memory_mib'),
+  /** The sha256 of its upload link's token, and when the link stops working: no key needed to send code there. */
+  uploadToken: text('upload_token'),
+  uploadExpires: text('upload_expires'),
   /** What it runs to serve, kept so it can be started again when it exits or after a restart. */
   startCmd: text('start_cmd'),
   /** The command each step ran, by step: their output stays readable with read_output. */
@@ -43,6 +46,7 @@ export const DEPLOYMENTS_MIGRATIONS = [
   'create table if not exists deployments (name text primary key, kind text not null, owner text, status text not null, step text, error text, framework text, machine_id text, slug text, port integer, source text not null, env text not null, ttl_minutes integer, commands text not null, created_at text not null, updated_at text not null)',
   'alter table deployments add column start_cmd text',
   'alter table deployments add column memory_mib integer',
+  'alter table deployments add column upload_token text; alter table deployments add column upload_expires text',
 ] as const
 
 export type DeploymentRow = typeof deployments.$inferSelect

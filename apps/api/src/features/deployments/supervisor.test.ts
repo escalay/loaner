@@ -23,6 +23,8 @@ const deployment = (change: Partial<DeploymentRow> = {}): DeploymentRow => ({
   env: { GREETING: 'hi' },
   ttlMinutes: null,
   memoryMiB: null,
+  uploadToken: null,
+  uploadExpires: null,
   startCmd: 'npm run start',
   commands: { start: 'cmd_0' },
   createdAt: '',

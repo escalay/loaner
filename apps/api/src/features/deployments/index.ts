@@ -6,7 +6,18 @@
  * a newer deploy of a name supersedes one still building.
  */
 import { createRoute, z, type RouteHandler } from '@hono/zod-openapi'
-import { HAL_JSON, LinksSchema, linksOf, migrate, originOf, problemResponses, ProblemError } from '../../kit/index.js'
+import type { Context } from 'hono'
+import { createHash } from 'node:crypto'
+import {
+  HAL_JSON,
+  LinksSchema,
+  linksOf,
+  migrate,
+  originOf,
+  problemResponses,
+  ProblemError,
+  randomLetters,
+} from '../../kit/index.js'
 import { mcpTool, type McpTool } from '../../kit/mcp/index.js'
 import { applyWait, retryAfter, waitQuery, waitSeconds } from '../../kit/streams/index.js'
 import { MAX_ARCHIVE_BYTES } from '../files/routes.js'
@@ -29,6 +40,13 @@ import {
 
 const TAG = 'Deployments'
 export const PATH = '/api/v1/deployments'
+/** Upload links: open to anyone holding one, since the link is the key (app.ts leaves this path open). */
+export const UPLOADS = '/api/v1/uploads'
+const UPLOAD_LINK_MINUTES = 60
+const hashOf = (token: string) => createHash('sha256').update(token).digest('hex')
+/** The command an agent or a person runs where the folder is: the loaner command packs it as git would, never .env. */
+const sendCommand = (url: string) =>
+  `npx -y loaner-sdk deploy <folder> --upload '${url}'   (or: tar -czf - --exclude=node_modules --exclude=.git --exclude='.env*' -C <folder> . | curl -fsS -T - -H 'content-type: application/gzip' '${url}')`
 const DEFAULT_LOG_LINES = 40
 const MAX_LOG_LINES = 1_000
 /** How far back the last lines of a log are looked for. */
@@ -78,6 +96,17 @@ const DeploymentSchema = z
     env: z.array(z.string()).openapi({ description: 'The names of its environment variables (never their values).' }),
     ttlMinutes: z.number().int().nullable(),
     memoryMiB: z.number().int().openapi({ description: 'The memory its machine has, for its build and its app.' }),
+    upload: z
+      .object({
+        url: z.string().openapi({ description: 'PUT a tar.gz of the app’s folder here; no key needed.' }),
+        expiresAt: z.string().openapi({ description: 'It works until then (an hour), as often as you send to it.' }),
+        send: z.string().openapi({ description: 'The command that sends a folder there, run where the folder is.' }),
+      })
+      .optional()
+      .openapi({
+        description:
+          'With `upload: true`, and only in the answer that made it: a link to send the code to from any computer, with no key. `GET` on it follows the deployment.',
+      }),
     createdAt: z.string(),
     updatedAt: z.string(),
     _links: LinksSchema,
@@ -183,6 +212,38 @@ const routes = {
       },
     },
     responses: { 202: ok('Deploying it.', DeploymentSchema), ...problemResponses(400, 401, 404, 413) },
+  }),
+  send: createRoute({
+    method: 'put',
+    path: `${UPLOADS}/{token}`,
+    operationId: 'sendToUploadLink',
+    tags: [TAG],
+    summary: 'Send code to an upload link',
+    description: `The link a deploy with \`upload: true\` answers (\`upload.url\`), for the computer the folder is on: no key, since the link is one. A tar.gz of the app's folder (its files at the top), at most ${MAX_ARCHIVE_BYTES / 1024 / 1024} MB; \`npx loaner-sdk deploy <folder> --upload <url>\` packs and sends it. Sending again within the hour deploys a new version. Answers 202 with the deployment.`,
+    security: [],
+    request: {
+      params: z.object({ token: z.string().openapi({ description: 'The end of the upload link.' }) }),
+      body: {
+        required: true,
+        content: { 'application/gzip': { schema: z.string().openapi({ format: 'binary' }) } },
+      },
+    },
+    responses: { 202: ok('Deploying it.', DeploymentSchema), ...problemResponses(400, 404, 413) },
+  }),
+  follow: createRoute({
+    method: 'get',
+    path: `${UPLOADS}/{token}`,
+    operationId: 'followUploadLink',
+    tags: [TAG],
+    summary: 'Follow a deploy by its upload link',
+    description:
+      'The deployment the link sends to, with no key: `?wait=25` answers once it is no longer building (its `url`, or `failed` with `step` and `error`).',
+    security: [],
+    request: {
+      params: z.object({ token: z.string().openapi({ description: 'The end of the upload link.' }) }),
+      query: z.object({ wait: waitQuery }),
+    },
+    responses: { 200: ok('The deployment.', DeploymentSchema), ...problemResponses(404) },
   }),
   list: createRoute({
     method: 'get',
@@ -310,6 +371,12 @@ const tools: McpTool[] = [
         .describe(
           'The app’s folder: on that machine (default ~/app), or inside the git repository (a monorepo’s apps/web).',
         ),
+      upload: z
+        .boolean()
+        .optional()
+        .describe(
+          'For a folder on the computer you or the user work on (not a Loaner machine): answers a link and the one command that sends the folder there, run where the folder is. No key or git token needed.',
+        ),
       git: z.string().optional().describe('An https git URL to deploy instead.'),
       ref: z.string().optional().describe('The git branch or tag (default: the repository’s default).'),
       env: z.record(z.string(), z.string()).optional().describe('Environment for its build and start.'),
@@ -331,19 +398,23 @@ const tools: McpTool[] = [
         { run: 'deployment create --name focus --machine <machine> --path ~/app', about: 'From a machine' },
       ],
     },
-    call: ({ name: deploymentName, machine, path, git, ref, env, kind, memoryMiB }) => ({
+    call: ({ name: deploymentName, machine, path, git, ref, env, kind, memoryMiB, upload }) => ({
       method: 'POST',
       path: PATH,
       body: {
         name: deploymentName,
         ...(git ? { git: { url: git, ...(ref ? { ref } : {}), ...(path ? { path } : {}) } } : {}),
         ...(machine ? { machine: { id: machine, path: path ?? '~/app' } } : {}),
+        ...(upload ? { upload: true } : {}),
         ...(env ? { env } : {}),
         ...(kind ? { kind } : {}),
         ...(memoryMiB ? { memoryMiB } : {}),
       },
     }),
-    summarize: (d: Card) => `${line(d)}\nget_deployment "${d.name}" with wait 25 until it is ready or failed.`,
+    summarize: (d: Card) =>
+      d.upload
+        ? `${line(d)}\nNow send the folder from the computer it is on (the link works for an hour, no key needed; never print .env files):\n${d.upload.send}\nReplace <folder> with the app's folder. That command waits and prints the URL; or get_deployment "${d.name}" with wait 25 until it is ready or failed.`
+        : `${line(d)}\nget_deployment "${d.name}" with wait 25 until it is ready or failed.`,
   }),
   mcpTool({
     name: 'get_deployment',
@@ -543,22 +614,35 @@ export const feature: Feature = {
         env: input.env ?? {},
         ttlMinutes: input.kind === 'preview' ? (input.ttlMinutes ?? PREVIEW_TTL_MINUTES) : null,
         memoryMiB: input.memoryMiB ?? existing?.memoryMiB ?? null,
+        uploadToken: existing?.uploadToken ?? null,
+        uploadExpires: existing?.uploadExpires ?? null,
         // The serving version's app stays supervised, and its log readable, until the new one takes over
         commands: serving ? { start: serving } : {},
         startCmd: existing?.startCmd ?? null,
         createdAt: existing?.createdAt ?? at,
         updatedAt: at,
       }
+      // An upload gets a link to send the code to from wherever it is, with no key: only its hash is kept
+      const token = input.upload ? randomLetters(32) : undefined
+      if (token) {
+        row.uploadToken = hashOf(token)
+        row.uploadExpires = new Date(Date.now() + UPLOAD_LINK_MINUTES * 60_000).toISOString()
+      }
       if (existing) await repo.update(row.name, row)
       else await repo.insert(row)
       if (!input.upload) deploy(row, input.git?.token ? { gitToken: input.git.token } : {})
       retryAfter(c, 5)
-      return c.json(cardOf(originOf(c), row), 202, { location: `${PATH}/${row.name}` })
+      const origin = originOf(c)
+      const card = cardOf(origin, row)
+      if (token) {
+        const url = `${origin}${UPLOADS}/${token}`
+        card.upload = { url, expiresAt: row.uploadExpires!, send: sendCommand(url) }
+      }
+      return c.json(card, 202, { location: `${PATH}/${row.name}` })
     }
 
-    const upload: RouteHandler<typeof routes.upload> = async (c) => {
-      const { name: deploymentName } = c.req.valid('param')
-      const existing = await visible(c, deploymentName)
+    /** Builds the code a request carries as a new version of `existing`: 202 and its card. */
+    const accept = async (c: Context, existing: DeploymentRow) => {
       const bytes = new Uint8Array(await c.req.arrayBuffer())
       if (bytes.length > MAX_ARCHIVE_BYTES)
         throw new ProblemError('payload_too_large', {
@@ -581,6 +665,36 @@ export const feature: Feature = {
       deploy(row, { archive: bytes })
       retryAfter(c, 5)
       return c.json(cardOf(originOf(c), row), 202, { location: `${PATH}/${row.name}` })
+    }
+
+    const upload: RouteHandler<typeof routes.upload> = async (c) =>
+      accept(c, await visible(c, c.req.valid('param').name)) as never
+
+    /** The deployment an upload link sends to, while the link works. */
+    const linked = async (token: string) => {
+      const row = await repo.byUploadToken(hashOf(token))
+      if (!row || !row.uploadExpires || Date.parse(row.uploadExpires) < Date.now())
+        throw new ProblemError('not_found', {
+          detail:
+            'This upload link is unknown or has expired (each works for an hour): deploy again with upload: true for a new one.',
+        })
+      return row
+    }
+
+    const send: RouteHandler<typeof routes.send> = async (c) =>
+      accept(c, await linked(c.req.valid('param').token)) as never
+
+    const follow: RouteHandler<typeof routes.follow> = async (c) => {
+      const { token } = c.req.valid('param')
+      const seconds = waitSeconds(c, c.req.valid('query').wait)
+      applyWait(c, seconds)
+      let row = await linked(token)
+      for (const until = Date.now() + seconds * 1000; row.status === 'building' && Date.now() < until;) {
+        await new Promise((resolve) => setTimeout(resolve, 500))
+        row = await linked(token)
+      }
+      if (row.status === 'building') retryAfter(c, 5)
+      return c.json(cardOf(originOf(c), row), 200)
     }
 
     const list: RouteHandler<typeof routes.list> = async (c) => {
@@ -670,6 +784,8 @@ export const feature: Feature = {
 
     app.openapi(routes.create, create)
     app.openapi(routes.upload, upload)
+    app.openapi(routes.send, send)
+    app.openapi(routes.follow, follow)
     app.openapi(routes.list, list)
     app.openapi(routes.get, get)
     app.openapi(routes.logs, logs)
