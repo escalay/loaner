@@ -8,7 +8,7 @@
 import type { Runner } from '../commands/runner.js'
 import { run, text, writeBytes } from '../files/shell.js'
 import type { MachinePool } from '../machines/pool.js'
-import { LISTENING_SH, parseListening } from '../ports/listening.js'
+import { LISTENING_SH, parseListening, type Listener } from '../ports/listening.js'
 import type { TemplatesRepo } from '../templates/repo.js'
 import type { Guest, Runtime } from '../../drivers/index.js'
 import { planOf, SERVE_MJS, type LoanerJson } from './detect.js'
@@ -21,6 +21,20 @@ const SERVE = '/home/user/.loaner/serve.mjs'
 const PID = '/home/user/.loaner/app.pid'
 const STEP_SECONDS = 900
 const START_SECONDS = 90
+
+/**
+ * Why a started app didn't serve on its port, naming the ports it listens on instead and the two ways to fix it: its
+ * own code on $PORT, or loaner.json's `port` for an app whose port is fixed.
+ */
+export const notServing = (port: number, seconds: number, listening: Listener[]) => {
+  const others = listening.filter((one) => one.port !== port)
+  const where = (one: Listener) => `${one.address}:${one.port}${one.command ? ` (${one.command})` : ''}`
+  const local = listening.find((one) => one.port === port && !one.reachable)
+  if (local) return `It listens on ${where(local)}, which Loaner can’t reach: listen on 0.0.0.0 (HOST is set to it).`
+  if (others.length)
+    return `Nothing answered on port ${port} after ${seconds} s, but it listens on ${others.map(where).join(', ')}: make it listen on $PORT (${port}) on 0.0.0.0, or set "port": ${others[0]!.port} in a loaner.json.`
+  return `Nothing answered on port ${port} after ${seconds} s: the start command must listen on $PORT (${port}) on 0.0.0.0.`
+}
 
 /** Why a step failed, with the end of what it printed. */
 class StepFailed extends Error {}
@@ -226,7 +240,7 @@ export const runPipeline = async (context: PipelineContext, input: PipelineInput
       if (listening.some((one) => one.port === plan.port && one.reachable)) break
       if (Date.now() > until)
         throw new StepFailed(
-          `Nothing answered on port ${plan.port} after ${START_SECONDS} s: the start command must listen on $PORT (${plan.port}) on 0.0.0.0.\n${await tailOf(commands, started.id)}`,
+          `${notServing(plan.port, START_SECONDS, listening)}\n${await tailOf(commands, started.id)}`,
         )
       await new Promise((resolve) => setTimeout(resolve, 500))
     }
