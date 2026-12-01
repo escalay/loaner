@@ -11,7 +11,7 @@ deploy, check, then report.
    |---|---|
    | in a git repository you have the URL of | deploy_app with `git` (`ref` for a branch or tag, `path` for an app inside a monorepo, e.g. `apps/web`) |
    | in a private repository | the same, with `git.token`: a token that reads it (with a shell and `gh`, `gh auth token`); it is used for the clone and never kept |
-   | in a folder on the computer you run on, with a shell | `npx loaner-sdk deploy <folder>` (below): it packs what git keeps, never `.env` files |
+   | in a folder on the computer you run on, with a shell | `npx loaner-sdk deploy <folder>` (the npm package `loaner-sdk`, whose command is `loaner`; below): it packs what git keeps, never `.env` files |
    | only in this conversation, or on one of your machines | write the files on a machine (write_files to `~/app/…`), then deploy_app with `machine` and `path` |
 
    The `loaner` command signs in by itself when `LOANER_URL` (the server's address, e.g. `https://loaner.example.com`) and `LOANER_API_KEY` are set. Its name is package.json's (`@shop/api` becomes `shop-api`) unless you give `--name`. Otherwise
