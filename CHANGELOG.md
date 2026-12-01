@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.1](https://github.com/escalay/loaner/compare/v0.6.0...v0.6.1) (2026-12-01)
+
+
+### Fixes
+
+* **deployments:** answer an upload's create with 201, so MCP shows its link ([#78](https://github.com/escalay/loaner/issues/78)) ([21ede53](https://github.com/escalay/loaner/commit/21ede53c4d0e01edaaf3578f421aa6b2c11f6c0a))
+
 ## [0.6.0](https://github.com/escalay/loaner/compare/v0.5.0...v0.6.0) (2026-12-01)
 
 
