@@ -378,7 +378,7 @@ export const createApp = async ({
   // proxy makes before it asks for a certificate for one
   const hosts = portHosts({ template: env.PORTS_HOST, domain: env.PORTS_DOMAIN })
   const askTls = tlsAsk({ db, hosts, publicHost: env.PUBLIC_HOST })
-  const servePort = sharedPortServer({ db, pool: machines, hosts })
+  const servePort = sharedPortServer({ db, pool: machines, hosts, publicHost: env.PUBLIC_HOST })
   const api = app.fetch.bind(app)
   app.fetch = async (request, ...rest) => (await askTls(request)) ?? (await servePort(request)) ?? api(request, ...rest)
   // The server sends the usage report once a day (src/server.ts); this says whether it went and why not

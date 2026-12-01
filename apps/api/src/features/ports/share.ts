@@ -1,12 +1,13 @@
 /**
- * A machine's port at a public URL: sharing one gives `<slug>.<host>`, an unguessable name (24 letters and digits),
- * and every request to that host is the port's, streamed to the server inside and back, before any auth: the URL
- * is the secret. Unsharing, or the machine ending, ends it. The host comes from PORTS_HOST (`{slug}-ports.example.com`),
- * PORTS_DOMAIN (`{slug}.<domain>`) or the API's own host (`{slug}.<host>`; on localhost that needs nothing, since
- * `*.localhost` is this machine). A proxy in front asks TLS_ASK before it gets a certificate for one.
+ * A machine's port at a public URL: sharing one gives `<slug>.<host>`, an unguessable name (24 letters and digits) that
+ * is itself the secret, and a deployment gives its port its own name in the slug's place (`focus.<host>`). Every
+ * request to that host is the port's, streamed to the server inside and back, before any auth. Unsharing, or the
+ * machine ending, ends it. The host comes from PORTS_HOST (`{slug}-ports.example.com`), PORTS_DOMAIN
+ * (`{slug}.<domain>`) or the API's own host (`{slug}.<host>`; on localhost that needs nothing, since `*.localhost` is
+ * this machine). A proxy in front asks TLS_ASK before it gets a certificate for one.
  */
 import { createRoute, z, type RouteHandler } from '@hono/zod-openapi'
-import { and, eq } from 'drizzle-orm'
+import { and, eq, ne } from 'drizzle-orm'
 import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core'
 import { linksOf, migrate, originOf, problemResponses, randomLetters, type Db } from '../../kit/index.js'
 import { mcpTool, type McpTool } from '../../kit/mcp/index.js'
@@ -27,6 +28,31 @@ export const SHARED_PORTS_MIGRATIONS = [
 /** What a proxy with on-demand certificates (Caddy's `ask`) calls with `?domain=`: 200 only for a shared port's host. */
 export const TLS_ASK = '/api/ports/tls-ask'
 
+const SLUG = /^[a-z0-9]{24}$/
+/** Names a deployment can't take: they would pass for Loaner's own pages. */
+export const RESERVED_NAMES = new Set([
+  'admin',
+  'api',
+  'auth',
+  'billing',
+  'login',
+  'loaner',
+  'mail',
+  'root',
+  'security',
+  'status',
+  'support',
+  'www',
+])
+/**
+ * A name a share can have instead of a slug: a DNS label of 3 to 40 characters that never looks like a slug (it has a
+ * dash, or is under 24 characters) and isn't reserved.
+ */
+export const isShareName = (label: string) =>
+  /^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/.test(label) &&
+  (label.includes('-') || label.length < 24) &&
+  !RESERVED_NAMES.has(label)
+
 /** Where shared ports live, as one host template with `{slug}` in it, read both ways. */
 export const portHosts = ({ template, domain }: { template?: string; domain?: string }) => {
   const own = !template && !domain
@@ -39,18 +65,25 @@ export const portHosts = ({ template, domain }: { template?: string; domain?: st
     /** The host a slug is shared at: with no domain set, `<slug>.` and the API's own host (its port included). */
     hostOf: (slug: string, apiHost: string) => `${before}${slug}${after}${own ? apiHost : ''}`,
     /**
-     * The slug a host names, or undefined when it isn't a shared port's. With no domain set any `<slug>.<host>` is
-     * one, unless `apiHost` pins which host it must be under.
+     * The slug or name a host names, or undefined when it isn't a shared port's. With no domain set any `<slug>.<host>`
+     * is one, unless `apiHost` pins which host it must be under; a name there must sit under `apiHost`, or `localhost`.
      */
     slugOf: (host: string, apiHost?: string) => {
-      const name = host.toLowerCase().replace(/:\d+$/, '')
-      if (!name.startsWith(before)) return undefined
-      const slug = name.slice(before.length, before.length + 24)
-      const rest = name.slice(before.length + 24)
-      if (!/^[a-z0-9]{24}$/.test(slug)) return undefined
-      if (!own) return rest === after ? slug : undefined
-      if (apiHost !== undefined) return rest === `.${apiHost.replace(/:\d+$/, '')}` ? slug : undefined
-      return rest.length > 1 && rest.startsWith('.') ? slug : undefined
+      const whole = host.toLowerCase().replace(/:\d+$/, '')
+      if (!whole.startsWith(before)) return undefined
+      const tail = whole.slice(before.length)
+      const end = own ? tail.indexOf('.') : tail.length - after.length
+      if (end <= 0 || (!own && !tail.endsWith(after))) return undefined
+      const label = tail.slice(0, end)
+      const rest = tail.slice(end)
+      if (SLUG.test(label)) {
+        if (!own) return label
+        if (apiHost !== undefined) return rest === `.${apiHost.replace(/:\d+$/, '')}` ? label : undefined
+        return rest.length > 1 ? label : undefined
+      }
+      if (!isShareName(label)) return undefined
+      if (!own) return label
+      return rest === `.${(apiHost ?? 'localhost').replace(/:\d+$/, '')}` ? label : undefined
     },
   }
 }
@@ -163,6 +196,24 @@ export const sharePort = async (db: Db, machineId: string, port: number) => {
   return { row, made: true }
 }
 
+/**
+ * Points a name at a machine's port, moving it from wherever it pointed in one write; any other share of that port
+ * ends, so the port has one URL.
+ */
+export const shareAs = async (db: Db, name: string, machineId: string, port: number) => {
+  await db
+    .delete(sharedPorts)
+    .where(and(eq(sharedPorts.machineId, machineId), eq(sharedPorts.port, port), ne(sharedPorts.slug, name)))
+  await db
+    .insert(sharedPorts)
+    .values({ slug: name, machineId, port, createdAt: new Date().toISOString() })
+    .onConflictDoUpdate({ target: sharedPorts.slug, set: { machineId, port } })
+  return name
+}
+
+/** Ends a name's share, wherever it points. */
+export const unshareName = (db: Db, name: string) => db.delete(sharedPorts).where(eq(sharedPorts.slug, name))
+
 /** The public URL of a share, as a visitor reaches it. */
 export const shareUrl = (origin: string, slug: string, hosts: PortHosts, publicHost?: string) =>
   urlOf(origin, slug, hosts, publicHost)
@@ -220,11 +271,12 @@ export const tlsAsk =
  * the URL is the secret and nobody visiting it holds a key.
  */
 export const sharedPortServer =
-  ({ db, pool, hosts }: { db: Db; pool: MachinePool; hosts: PortHosts }) =>
+  ({ db, pool, hosts, publicHost }: { db: Db; pool: MachinePool; hosts: PortHosts; publicHost?: string }) =>
   async (request: Request): Promise<Response | undefined> => {
     const url = new URL(request.url)
     const host = (request.headers.get('host') ?? url.host).toLowerCase()
-    const slug = hosts.slugOf(host)
+    // A name with no domain set sits under localhost, or under the public host
+    const slug = hosts.slugOf(host) ?? (publicHost ? hosts.slugOf(host, publicHost) : undefined)
     if (!slug) return undefined
     const text = (status: number, body: string) =>
       new Response(`${body}\n`, { status, headers: { 'content-type': 'text/plain; charset=utf-8' } })
