@@ -97,7 +97,7 @@ customers; that slice is the test's, not Loaner's.)
 
 **Wasm machines from a template held several copies of it.** Each machine made from a wasm template (or forked from a
 wasm machine) kept copies of the saved memory on the server for its whole life, besides the one it runs in: two
-agents and one fork filled the 3 GB. Since 0.6.5 it keeps one: a machine from a template that saved 226 MiB takes
+agents and one fork filled the 3 GB. Since 0.7.0 it keeps one: a machine from a template that saved 226 MiB takes
 about 480 MB of the server, where it took 1,160 MB before (Linux, Node 26, 2026-12-01). Installing pandas, matplotlib and DuckDB into a wasm template had not finished
 after 95 minutes on this box, where a wasm machine runs on one emulated core; plain Python built in 4 minutes, and
 its analysis took 9.3 s where a container takes well under one. Data work belongs on container machines.
