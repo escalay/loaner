@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.1](https://github.com/escalay/loaner/compare/v0.8.0...v0.8.1) (2026-12-01)
+
+
+### Fixes
+
+* **deployments:** hand the upload link over whole ([#97](https://github.com/escalay/loaner/issues/97)) ([42cc6de](https://github.com/escalay/loaner/commit/42cc6de3fbd71491142dd827fde604693e951baa))
+
 ## [0.8.0](https://github.com/escalay/loaner/compare/v0.7.0...v0.8.0) (2026-12-01)
 
 
