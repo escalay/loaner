@@ -59,6 +59,56 @@ const exists = (docker: Docker, tag: string) =>
       () => false,
     )
 
+/** What Docker Hub answers an anonymous pull past its limit, from a shared address (CI runners, a VPS range). */
+const PULL_LIMIT = /429|toomanyrequests|pull rate limit/i
+/** Google's public mirror of Docker Hub's official images: the same images, under `library/<name>`. */
+export const HUB_MIRROR = 'mirror.gcr.io'
+
+/** The images a Dockerfile builds from, with their tag (`:latest` if none), leaving out its own stages and scratch. */
+export const basesOf = (dockerfile: string) => {
+  const stages = new Set<string>()
+  const bases: string[] = []
+  for (const line of dockerfile.split('\n')) {
+    const from = /^\s*FROM\s+(?:--platform=\S+\s+)?(\S+)(?:\s+AS\s+(\S+))?/i.exec(line)
+    if (!from) continue
+    const [, image, stage] = from as unknown as [string, string, string | undefined]
+    if (image !== 'scratch' && !stages.has(image.toLowerCase()) && !image.includes('$'))
+      bases.push(/:[^/]+$|@/.test(image) ? image : `${image}:latest`)
+    if (stage) stages.add(stage.toLowerCase())
+  }
+  return bases
+}
+
+/** Pulls an image, failing with what the registry said. */
+const pull = async (docker: Pick<Docker, 'pull' | 'modem'>, image: string) => {
+  const stream = await docker.pull(image)
+  await new Promise<void>((resolve, reject) =>
+    docker.modem.followProgress(stream, (error, output: { error?: string }[] = []) => {
+      const failed = error ?? output.find((step) => step.error)?.error
+      return failed ? reject(new Error(String(failed instanceof Error ? failed.message : failed))) : resolve()
+    }),
+  )
+}
+
+/**
+ * A base image on the engine before a build asks for it. When Docker Hub refuses the pull for its limit, an official
+ * image (no registry or owner in its name) comes from Google's mirror instead, tagged under its own name, so the
+ * Dockerfile's FROM finds it here. Any other failure is left to the build, which says it the same way.
+ */
+export const ensureBase = async (docker: Pick<Docker, 'pull' | 'modem' | 'getImage'>, image: string) => {
+  if (await exists(docker as Docker, image)) return
+  try {
+    await pull(docker, image)
+  } catch (error) {
+    const official = !image.includes('/') && !image.includes('@')
+    if (!official || !PULL_LIMIT.test((error as Error).message)) return
+    const mirrored = `${HUB_MIRROR}/library/${image}`
+    await pull(docker, mirrored)
+    const [repo, tag] = image.split(':') as [string, string]
+    await docker.getImage(mirrored).tag({ repo, tag })
+  }
+}
+
 /**
  * Docker 29's containerd store sometimes loses a layer while it commits it: pulling a base image ("ingest/… no such
  * file"), or exporting a built one ("lease does not exist").
@@ -88,6 +138,7 @@ export const buildSteps = async (
 export const ensureImage = async (docker: Docker, spec: ImageSpec) => {
   const tag = tagOf(spec)
   if (await exists(docker, tag)) return tag
+  for (const base of basesOf(readFileSync(join(spec.context, spec.dockerfile), 'utf8'))) await ensureBase(docker, base)
   const steps = await buildSteps(
     docker,
     { context: spec.context, src: spec.files },
@@ -194,6 +245,7 @@ const buildFrom = async (docker: Docker, files: Record<string, string>, tag: str
   const dir = mkdtempSync(join(tmpdir(), 'machines-build-'))
   try {
     for (const [name, content] of Object.entries(files)) writeFileSync(join(dir, name), content)
+    for (const base of basesOf(files.Dockerfile ?? '')) await ensureBase(docker, base)
     const steps = await buildSteps(docker, { context: dir, src: Object.keys(files) }, { t: tag })
     const failed = steps.find((step) => step.error)
     // A concurrent build of the same template won: its image is the one asked for
