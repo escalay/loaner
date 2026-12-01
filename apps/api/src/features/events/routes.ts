@@ -34,9 +34,10 @@ export const EventSchema = z
       .string()
       .nullable()
       .openapi({ description: 'The machine it belongs to (a command’s events carry its machine).' }),
-    data: z
-      .record(z.string(), z.unknown())
-      .openapi({ description: 'What changed: a stopped machine’s `stopReason`, an ended command’s `exitCode`…' }),
+    data: z.record(z.string(), z.unknown()).openapi({
+      description:
+        'What changed: a stopped machine’s `stopReason`, an ended command’s `exitCode`, a fork’s copies with `savedMs` (saving the source) and `bootMs` (each copy’s boot)…',
+    }),
     at: z.string(),
   })
   .openapi('Event', { description: 'One thing that happened.' })

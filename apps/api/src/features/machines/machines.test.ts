@@ -105,6 +105,14 @@ describe('machines', () => {
       `/api/v1/machines?forkedFrom=${source.id}&status=running`,
     )
     expect(copies._embedded.machines.map((m) => m.id).sort()).toEqual(body.forks.map((slot) => slot.machine.id).sort())
+    // The feed says where the fork's time went
+    const { body: feed } = await call<{ events: { type: string; data: Record<string, unknown> }[] }>(
+      `/api/v1/events?machine=${source.id}`,
+    )
+    expect(feed.events.find((event) => event.type === 'machine.forked')?.data).toMatchObject({
+      savedMs: expect.any(Number),
+      bootMs: [expect.any(Number), expect.any(Number), expect.any(Number)],
+    })
   }, 90_000)
 
   it('runs a different command on each copy in the same call, and answers each one’s result', async () => {
