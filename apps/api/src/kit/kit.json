@@ -1,7 +1,7 @@
 {
   "$comment": "Written by @escalay/kit; hashes are of the files as the kit last wrote them.",
   "source": "@escalay/kit",
-  "version": "1.45.2",
+  "version": "1.46.1",
   "modules": [
     "core",
     "db",
@@ -55,7 +55,7 @@
     "keys/tools.ts": "75b026c61b9b513ff9d89f483e4201be1de008436cc8f0b71b54a30d35c96052",
     "mcp/README.md": "e8e7a3b868a94a9744b93aeda18311ec25e3aac88d3c7a05889d9879120bf193",
     "mcp/index.ts": "8e672f74090cb4c656784ca79cf8996a3248687e4d6b1fd3d8354ceb9290995d",
-    "mcp/skills.ts": "3d845b6c60e9545bbc245bf431692453d61cbe88a2babdfe18445903f3ed6c6d",
+    "mcp/skills.ts": "970d08096dd6940ef40111e628db70c4c615e24a3381de20ab4c0144223d18c1",
     "mcp/toolsets.ts": "5a11fe2b6794dfe8a5f1d20ce73c186eb560d1f2bde90670aed88d3c1eb28502",
     "oauth/README.md": "f61b1cbb2fd18aaf39b8d56f67bf97a4b021fc63d6fcdbc90360b3f8cc5c50ad",
     "oauth/approval.ts": "881d3983fcd2d3f1e1f832aec1555f5ac676bf8184e4ba071dc3317c60f6bdb3",
