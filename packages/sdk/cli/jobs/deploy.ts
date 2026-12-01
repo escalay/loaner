@@ -68,7 +68,8 @@ const followed = async (ctx: JobContext, first: Card, next: () => Promise<Card>,
 
 /** Sends a folder to an upload link and follows the deploy, needing no sign-in: the link is the key. */
 const toLink = async (ctx: JobContext, folder: string, link: string) => {
-  const url = new URL(link)
+  // Handed over without its scheme (so a gateway leaves it alone): https, or http for this computer
+  const url = new URL(/^https?:\/\//.test(link) ? link : `${/^(localhost|127\.0\.0\.1)[:/]/.test(link) ? 'http' : 'https'}://${link}`)
   if (!/\/api\/v1\/uploads\/[A-Za-z0-9]+$/.test(url.pathname))
     ctx.fail({ title: `${link} is not an upload link (…/api/v1/uploads/<token>)`, status: 400 })
   ctx.progress(`Packing ${resolve(folder)}`)

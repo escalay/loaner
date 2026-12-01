@@ -103,7 +103,7 @@ describe('loaner deploy, logs and open', () => {
     expect(made.code, made.err).toBe(0)
     expect(made.out).toContain('over-mcp · preview · waiting at upload')
     expect(made.out).toMatch(
-      /npx -y loaner-sdk deploy <folder> --upload 'http:\/\/localhost\/api\/v1\/uploads\/[A-Za-z0-9]{32}'/,
+      /npx -y loaner-sdk deploy <folder> --upload 'localhost\/api\/v1\/uploads\/[A-Za-z0-9]{32}'/,
     )
     await loaner(['deployment', 'delete', 'over-mcp', '--yes'])
   })
@@ -123,7 +123,8 @@ describe('loaner deploy, logs and open', () => {
     globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) =>
       app.request(String(input), init)) as typeof fetch
     try {
-      const sent = await loaner(['deploy', folder, '--upload', upload.url])
+      // As upload.send hands it over: no scheme
+      const sent = await loaner(['deploy', folder, '--upload', upload.url.replace('http://', '')])
       expect(sent.err).toContain('Uploading')
       expect(sent.err).toContain('linked failed at machine')
       expect((await loaner(['deploy', folder, '--upload', 'https://example.com/elsewhere'])).err).toContain(
