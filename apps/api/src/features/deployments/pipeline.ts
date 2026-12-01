@@ -12,6 +12,15 @@ import { LISTENING_SH, parseListening, type Listener } from '../ports/listening.
 import type { TemplatesRepo } from '../templates/repo.js'
 import type { Guest, Runtime } from '../../drivers/index.js'
 import { planOf, SERVE_MJS, type LoanerJson } from './detect.js'
+import {
+  TOOLS_MJS,
+  TOOLS_MJS_PATH,
+  TOOLS_PATH,
+  toolchainEnv,
+  toolchainOf,
+  type ToolchainPackageJson,
+  type VersionFiles,
+} from './toolchain.js'
 import type { DeploymentsRepo } from './repo.js'
 import type { DeploymentRow } from './schema.js'
 
@@ -21,6 +30,19 @@ const SERVE = '/home/user/.loaner/serve.mjs'
 const PID = '/home/user/.loaner/app.pid'
 const STEP_SECONDS = 900
 const START_SECONDS = 90
+
+/** The files a plan is read from, each after a `::file <name>` line (`.` lists the folder); a lockfile's top only. */
+const READ_PROJECT_SH = [
+  'cd -- "$p" || exit 0',
+  'printf "\\n::file .\\n"; ls -A1',
+  'for f in package.json loaner.json .nvmrc .node-version .tool-versions; do [ -f "$f" ] && printf "\\n::file %s\\n" "$f" && cat "$f"; done',
+  '[ -f pnpm-lock.yaml ] && printf "\\n::file pnpm-lock.yaml\\n" && head -n 3 pnpm-lock.yaml',
+  'true',
+].join('\n')
+
+/** A monorepo's app folder takes the Node pin files at the repository's top that it has none of. */
+const PIN_FILES_FROM_TOP =
+  'for f in .nvmrc .node-version .tool-versions; do [ -e "$f" ] || [ ! -f ~/.loaner/repo/"$f" ] || cp ~/.loaner/repo/"$f" .; done'
 
 /**
  * Why a started app didn't serve on its port, naming the ports it listens on instead and the two ways to fix it: its
@@ -209,7 +231,7 @@ export const runPipeline = async (context: PipelineContext, input: PipelineInput
       await command(
         'source',
         source.path
-          ? `${clone} ~/.loaner/repo && cp -a ~/.loaner/repo/${quote(source.path)}/. . && rm -rf ~/.loaner/repo`
+          ? `${clone} ~/.loaner/repo && cp -a ~/.loaner/repo/${quote(source.path)}/. . && ${PIN_FILES_FROM_TOP} && rm -rf ~/.loaner/repo`
           : `${clone} . && git remote set-url origin "$LOANER_GIT_SOURCE"`,
         // The clone's own remote keeps the URL without the token
         { LOANER_GIT_URL: url, LOANER_GIT_SOURCE: source.url, GIT_TERMINAL_PROMPT: '0' },
@@ -217,35 +239,50 @@ export const runPipeline = async (context: PipelineContext, input: PipelineInput
     }
 
     await at('detect')
-    const read = await run(
-      guest,
-      'cd -- "$p" && ls -A1 && echo "::package" && cat package.json 2>/dev/null; echo "::loaner" && cat loaner.json 2>/dev/null; true',
-      APP,
-    )
-    const [list = '', rest = ''] = text(read.stdout).split('::package\n')
-    const [pkg = '', loaner = ''] = rest.split('::loaner\n')
-    const parse = <T>(json: string, file: string): T | null => {
-      if (!json.trim()) return null
+    const read = await run(guest, READ_PROJECT_SH, APP)
+    const found = Object.fromEntries(
+      text(read.stdout)
+        .split('\n::file ')
+        .slice(1)
+        .map((part) => [part.slice(0, part.indexOf('\n')), part.slice(part.indexOf('\n') + 1)]),
+    ) as Record<string, string>
+    const parse = <T>(json: string | undefined, file: string): T | null => {
+      if (!json?.trim()) return null
       try {
         return JSON.parse(json) as T
       } catch {
         throw new StepFailed(`${file} isn't valid JSON.`)
       }
     }
+    const packageJson = parse<Parameters<typeof planOf>[0]['packageJson'] & ToolchainPackageJson>(
+      found['package.json'],
+      'package.json',
+    )
     const plan = planOf({
-      files: list.split('\n').filter(Boolean),
-      packageJson: parse(pkg, 'package.json'),
-      loanerJson: parse<LoanerJson>(loaner, 'loaner.json'),
+      files: (found['.'] ?? '').split('\n').filter(Boolean),
+      packageJson,
+      loanerJson: parse<LoanerJson>(found['loaner.json'], 'loaner.json'),
     })
     if ('problem' in plan) throw new StepFailed(plan.problem)
     await repo.update(row.name, { framework: plan.framework, port: plan.port })
 
+    // The Node and pnpm it asks for, when the machine's don't fit: set up in the install step, first on every
+    // command's PATH after it (the start command too, as the supervisor runs it again)
+    const toolchain = toolchainOf(packageJson, found as VersionFiles)
+    const asks = toolchainEnv(toolchain)
+    const tooled = (cmd: string) => (Object.keys(asks).length ? `${TOOLS_PATH}\n${cmd}` : cmd)
     const env = appEnv(row, plan.port)
-    if (plan.install) await command('install', plan.install, env)
-    if (plan.build) await command('build', plan.build, { ...env, NODE_ENV: 'production' })
+    if (Object.keys(asks).length) {
+      await writeBytes(guest, TOOLS_MJS_PATH, new TextEncoder().encode(TOOLS_MJS))
+      await command('install', `node ${TOOLS_MJS_PATH}${plan.install ? ` && ${TOOLS_PATH} && ${plan.install}` : ''}`, {
+        ...env,
+        ...asks,
+      })
+    } else if (plan.install) await command('install', plan.install, env)
+    if (plan.build) await command('build', tooled(plan.build), { ...env, NODE_ENV: 'production' })
 
     await at('start')
-    const startCmd = startOf(plan)
+    const startCmd = tooled(startOf(plan))
     const started = await launch(commands, guest, machineId, { startCmd, port: plan.port, env: row.env })
     ran.start = started.id
     await repo.update(row.name, { commands: ran })

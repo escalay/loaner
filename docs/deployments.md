@@ -95,6 +95,15 @@ The lockfile picks the manager: `pnpm-lock.yaml` runs `pnpm install --frozen-loc
 runs `bun install --frozen-lockfile`, `package-lock.json` runs `npm ci`, and anything else `npm install`. The port is
 3000 unless `loaner.json` sets `port`.
 
+The Node is the machine's (26) unless the app asks for another (`toolchain.ts`): the first of `.node-version`,
+`.nvmrc`, `.tool-versions`, package.json's `volta.node` and `devEngines.runtime`, then `engines.node` (`lts/*` and
+`lts/<name>` work; in a git monorepo the repository's top counts when the app's folder has none). When Node 26 doesn't
+satisfy it, the install step fetches the newest release that does from nodejs.org, checks it against its
+`SHASUMS256.txt`, and puts it first on the PATH of every command after it, the app's own start included; a pin that
+no release matches fails the step and names the file. A `pnpm-lock.yaml` older than `9.0` installs the pnpm that wrote
+it (`6.x` takes pnpm 8, `5.4` pnpm 7, older pnpm 6); a `packageManager: "pnpm@…"` pin needs nothing, as pnpm
+switches to it itself. The install log's first lines say which Node, npm and pnpm it used.
+
 `loaner.json` holds any of `install`, `build`, `start`, `static` (a folder to serve) and `port`; it needs `start` or
 `static`. A folder that fits no row fails at **detect** with a sentence saying what to add.
 

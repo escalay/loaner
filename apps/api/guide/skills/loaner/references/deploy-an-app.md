@@ -32,7 +32,10 @@ deploy, check, then report.
      "port": 8080}`, or `"static": "public"` for a built folder served as files. Every field is optional except
      `start` or `static`.
    - **Its package manager** comes from the lockfile in the app's folder: pnpm, bun or npm (`npm ci` with a
-     package-lock, else `npm install`). A `yarn.lock` is ignored and npm installs instead. Node is 26.
+     package-lock, else `npm install`). A `yarn.lock` is ignored and npm installs instead. Node is 26 unless
+     the app pins another (`.nvmrc`, `.node-version`, `.tool-versions`, Volta, or `engines.node` that 26 doesn't
+     satisfy): then that release is fetched, and the install log's first lines say which. A `pnpm-lock.yaml` older
+     than 9.0 gets the pnpm that wrote it. Leave pins as they are; add one only when the app needs an older Node.
    - **In a monorepo,** deploy the app's own folder (`path` for git, the folder for `loaner deploy`). The lockfile
      at the repository's top isn't in it, so it installs with `npm install`: fine for an app whose dependencies come
      from npm. One that depends on another package of the repository (`workspace:*`, a `file:` path) needs the whole
@@ -57,7 +60,7 @@ deploy, check, then report.
    |---|---|---|
    | `source` | wrong URL, `ref` or `path`; a private repository without `token` | correct it and deploy again |
    | `detect` | no package.json, index.html or loaner.json at the top of `path` | point `path` at the app, or add a loaner.json |
-   | `install` | a lockfile out of date with package.json, or a package that needs another Node | update the lockfile, or set `install` in loaner.json (`npm install`) |
+   | `install` | a lockfile out of date with package.json, a package that needs another Node, or a Node pin no release matches | update the lockfile; pin the Node it needs in an `.nvmrc` (e.g. `20`); fix the pin the error names; or set `install` in loaner.json (`npm install`) |
    | `build` | a variable the build reads is missing, a type or lint error | pass it in `env`, or fix the code |
    | `install` or `build`, killed (exit 137) | out of memory: image optimisation, a big bundle | deploy again with the `memoryMiB` the error names (`--memory` for `loaner deploy`) |
    | `start` | it listens on another port or on localhost, or crashes at start | listen on `$PORT` on `0.0.0.0`; deployment_logs `of` "app" says why it crashed |
