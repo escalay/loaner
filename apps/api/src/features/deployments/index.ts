@@ -44,9 +44,16 @@ export const PATH = '/api/v1/deployments'
 export const UPLOADS = '/api/v1/uploads'
 const UPLOAD_LINK_MINUTES = 60
 const hashOf = (token: string) => createHash('sha256').update(token).digest('hex')
-/** The command an agent or a person runs where the folder is: the loaner command packs it as git would, never .env. */
-const sendCommand = (url: string) =>
-  `npx -y loaner-sdk deploy <folder> --upload '${url}'   (or: tar -czf - --exclude=node_modules --exclude=.git --exclude='.env*' -C <folder> . | curl -fsS -T - -H 'content-type: application/gzip' '${url}')`
+/**
+ * The command an agent or a person runs where the folder is: the loaner command packs it as git would, never .env.
+ * The address goes without its scheme, so a gateway that moves its upstream's links behind its own key (Yardhand)
+ * leaves this one, which is its own key, as it is.
+ */
+const sendCommand = (url: string) => {
+  const address = url.replace(/^https?:\/\//, '')
+  const proto = url.startsWith('http://') ? 'http' : 'https'
+  return `npx -y loaner-sdk deploy <folder> --upload '${address}'   (or: tar -czf - --exclude=node_modules --exclude=.git --exclude='.env*' -C <folder> . | curl --proto-default ${proto} -fsS -T - -H 'content-type: application/gzip' '${address}')`
+}
 const DEFAULT_LOG_LINES = 40
 const MAX_LOG_LINES = 1_000
 /** How far back the last lines of a log are looked for. */
