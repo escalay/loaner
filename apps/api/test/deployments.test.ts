@@ -87,9 +87,7 @@ describe('an upload link', () => {
     const card = (await made.json()) as { upload: { url: string; expiresAt: string; send: string } }
     expect(made.status).toBe(201)
     expect(card.upload.url).toMatch(/^http:\/\/localhost\/api\/v1\/uploads\/[A-Za-z0-9]{32}$/)
-    expect(card.upload.send).toContain(
-      `npx -y loaner-sdk deploy <folder> --upload '${card.upload.url.replace('http://', '')}'`,
-    )
+    expect(card.upload.send).toContain(`npx -y loaner-sdk deploy <folder> --upload '${card.upload.url}'`)
     // Only its hash is kept, and a later answer never shows it again
     expect(JSON.stringify(await deploymentsRepo(db).get('linked-site'))).not.toContain(
       card.upload.url.split('/').at(-1),

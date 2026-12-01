@@ -46,14 +46,11 @@ const UPLOAD_LINK_MINUTES = 60
 const hashOf = (token: string) => createHash('sha256').update(token).digest('hex')
 /**
  * The command an agent or a person runs where the folder is: the loaner command packs it as git would, never .env.
- * The address goes without its scheme, so a gateway that moves its upstream's links behind its own key (Yardhand)
- * leaves this one, which is its own key, as it is.
+ * The link is whole: a gateway in front (Yardhand 0.6.7 and later) leaves it as it is, since the API document marks
+ * the upload route open (`security: []`).
  */
-const sendCommand = (url: string) => {
-  const address = url.replace(/^https?:\/\//, '')
-  const proto = url.startsWith('http://') ? 'http' : 'https'
-  return `npx -y loaner-sdk deploy <folder> --upload '${address}'   (or: tar -czf - --exclude=node_modules --exclude=.git --exclude='.env*' -C <folder> . | curl --proto-default ${proto} -fsS -T - -H 'content-type: application/gzip' '${address}')`
-}
+const sendCommand = (url: string) =>
+  `npx -y loaner-sdk deploy <folder> --upload '${url}'   (or: tar -czf - --exclude=node_modules --exclude=.git --exclude='.env*' -C <folder> . | curl -fsS -T - -H 'content-type: application/gzip' '${url}')`
 const DEFAULT_LOG_LINES = 40
 const MAX_LOG_LINES = 1_000
 /** How far back the last lines of a log are looked for. */
