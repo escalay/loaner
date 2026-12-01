@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.6.4](https://github.com/escalay/loaner/compare/v0.6.3...v0.6.4) (2026-12-01)
+
+
+### Fixes
+
+* **engine:** pull base images from Google's mirror when Docker Hub refuses ([#84](https://github.com/escalay/loaner/issues/84)) ([ac0d248](https://github.com/escalay/loaner/commit/ac0d2487f1a23b8b985426268b9c0aa7ce5d4c73))
+
+
+### Performance
+
+* **machines:** resize a warm container machine for a create that asks another size ([#85](https://github.com/escalay/loaner/issues/85)) ([dcfa8c1](https://github.com/escalay/loaner/commit/dcfa8c10cb9158d13d891923058320f078c2b10e))
+
+
+### Documentation
+
+* **deployments:** say what a missing page answers, and what delete leaves ([#87](https://github.com/escalay/loaner/issues/87)) ([e1261fb](https://github.com/escalay/loaner/commit/e1261fbf4d765b169bfd5a10ec7f4b2189f0e893))
+
 ## [0.6.3](https://github.com/escalay/loaner/compare/v0.6.2...v0.6.3) (2026-12-01)
 
 

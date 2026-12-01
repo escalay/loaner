@@ -22,10 +22,10 @@ and says "no signatures found"):
 
 <!-- x-release-please-start-version -->
 ```sh
-cosign verify ghcr.io/escalay/loaner:0.6.3 \
+cosign verify ghcr.io/escalay/loaner:0.6.4 \
   --certificate-identity https://github.com/escalay/loaner/.github/workflows/release.yml@refs/heads/main \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
-gh attestation verify oci://ghcr.io/escalay/loaner:0.6.3 --repo escalay/loaner
+gh attestation verify oci://ghcr.io/escalay/loaner:0.6.4 --repo escalay/loaner
 ```
 <!-- x-release-please-end -->
 
