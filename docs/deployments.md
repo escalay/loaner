@@ -17,7 +17,7 @@ below).
 | 3 | The kit's CLI engine closes three gaps: following long calls, browser sign-in, raw REST in jobs | in progress, escalay/api-kit |
 | 4 | Deployments as previews: the routes, MCP tools, pipeline and logs | merged, #55, #56 |
 | 5 | Supervision: an app kept running, and deployments of kind `app` | merged, #58 |
-| 6 | Stable names that survive a redeploy | in review |
+| 6 | Stable names that survive a redeploy | merged, #60 |
 | 7 | The `loaner` CLI, the SDK methods and the examples | after 3 and 6 |
 
 Each step is its own pull request and leaves Loaner working.
