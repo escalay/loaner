@@ -144,19 +144,31 @@ and apt never leaves it: `["deb.debian.org"]` is the whole list for installing p
 
 ## Deploying an app
 
-`POST /api/v1/deployments` (deploy_app) puts a web app online: `{"name": "docs-site", "git": {"url": "https://…",
-"ref": "main", "path": "apps/web"}}`, or `{"name": "focus", "machine": {"id": "mch_…", "path": "~/app"}}` for a
-folder you wrote on a machine, or `{"name": "…", "upload": true}` and then a tar.gz PUT to `_links.upload`. Loaner
-builds it on a machine of its own from the `node` template: what to run comes from `loaner.json`, else package.json
-(Next.js, Astro and Vite need nothing; otherwise a `"start"` script listening on `$PORT`; a plain `index.html` is
-served as it is), installed with its lockfile's manager. It answers 202: `GET /api/v1/deployments/{name}?wait=25`
-(get_deployment) until `status` is `ready` (its `url`) or `failed` (`step`, `error` with the end of that step's
-output). `GET …/{name}/logs` (deployment_logs) shows its build log and its running app's log apart: `of=build` or
-`of=app`, `lines` for more; the app's `_links.follow` streams what it prints next (`Accept: text/event-stream`). The
-same name again deploys a new version at the same URL (the name is in it), and the old one serves until the new one
-is ready. A `preview` (the default)
-stops after `ttlMinutes` idle; `kind: "app"` keeps running until deleted. Either way its app starts again when it
-exits or after a Loaner restart. `DELETE` (delete_deployment) takes it down.
+`POST /api/v1/deployments` (deploy_app) puts a web app online at a URL of its name, built on a machine of its own
+from the `node` template (Node 26, npm, pnpm, bun) and kept running. Its code comes from one of three places:
+
+- a git repository: `{"name": "docs-site", "git": {"url": "https://…", "ref": "main", "path": "apps/web"}}`; a
+  private one takes `git.token`, used for the clone and never kept;
+- a folder you wrote on a machine: `{"name": "focus", "machine": {"id": "mch_…", "path": "~/app"}}`;
+- an upload: `{"name": "…", "upload": true}`, then a tar.gz PUT to `_links.upload`. From a computer with a shell,
+  `npx loaner-sdk deploy <folder>` does that in one step (it packs what git keeps, never `.env` files, and prints
+  the URL); it signs in with `LOANER_URL` and `LOANER_API_KEY`, or once with `npx loaner-sdk auth login <url>`.
+
+What to run comes from `loaner.json` (`install`, `build`, `start`, or `static` for a folder served as files, and
+`port`), else from package.json: Next.js, Astro and Vite need nothing; any other app a `"start"` script that listens
+on `$PORT` on `$HOST` (`0.0.0.0`; both are set for it); a plain `index.html` is served as it is. It installs with its lockfile's manager (pnpm, bun,
+npm; a `yarn.lock` is ignored). `env` gives its build and start the variables it reads (their names are shown, the
+values never).
+
+It answers 202: `GET /api/v1/deployments/{name}?wait=25` (get_deployment) until `status` is `ready` (its `url`) or
+`failed`: `step` (source, detect, install, build, start) and `error`, with the end of that step's output.
+`GET …/{name}/logs` (deployment_logs) shows its build log and its running app's log apart: `of=build` or `of=app`,
+`lines` for more; the app's `_links.follow` streams what it prints next (`Accept: text/event-stream`). The same name
+again deploys a new version at the same URL, and the old one serves until the new one is ready. A `preview` (the
+default) stops after `ttlMinutes` idle; `kind: "app"` keeps it running until deleted. Either way its app starts again
+when it exits or after a Loaner restart. `DELETE` (delete_deployment) takes it down. The skill's
+[deploy-an-app]({{origin}}/skills/loaner/references/deploy-an-app.md) playbook goes from a repository to a checked URL
+with no questions to the user where the code answers them.
 
 ## Templates: tools installed once
 

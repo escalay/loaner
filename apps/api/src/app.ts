@@ -363,7 +363,7 @@ export const createApp = async ({
   const factory = mcpServerFactory({
     info: { name: 'loaner', version: VERSION },
     instructions:
-      'Linux machines for you to use. create_machine (name or labels it), then run_command, or run_script for many steps. A long command keeps running: follow it with get_command (wait 25) and read_output from the offset you have. Change files with edit_file, find code with search_files, try several fixes at once with fork_machine. A "connection reset" may be the network rules: get_network says. The guide: /llms.txt.',
+      'Linux machines for you to use. create_machine (name or labels it), then run_command, or run_script for many steps. A long command keeps running: follow it with get_command (wait 25) and read_output from the offset you have. Change files with edit_file, find code with search_files, try several fixes at once with fork_machine. To put a repository or web app online at a URL that stays, deploy_app (the deploy-an-app prompt walks through it). A "connection reset" may be the network rules: get_network says. The guide: /llms.txt.',
     tools: TOOLS,
     prompts,
     skills,

@@ -1,6 +1,6 @@
 ---
 name: loaner
-description: "Use when a task needs a Linux machine to run commands or scripts, install packages, build, test or edit code, run a server, try several fixes at once, or work without touching the user's own computer: Loaner makes one in about a second (create_machine, run_command, run_script, get_command, edit_file, fork_machine, fetch_port, save_snapshot)."
+description: "Use when a task needs a Linux machine to run commands or scripts, install packages, build, test or edit code, run a server, try several fixes at once, or work without touching the user's own computer: Loaner makes one in about a second (create_machine, run_command, run_script, get_command, edit_file, fork_machine, fetch_port, save_snapshot). Also when the user wants a repository, folder or web app deployed, hosted or put online at a URL (deploy_app, `npx loaner-sdk deploy`)."
 ---
 
 # Loaner
@@ -16,7 +16,7 @@ at the deployment's address. Everything it offers is listed in `/llms.txt`.
 | know what this service can do | [find-your-way](references/find-your-way.md) |
 | run something that takes minutes (an install, a build, a test suite) and know how it ended | [follow-a-long-command](references/follow-a-long-command.md) |
 | run a web server or API in the machine and check it answers | [run-a-server](references/run-a-server.md) |
-| put a web app online at a URL (Next.js, Astro, Vite, Node, a static site) | [deploy-an-app](references/deploy-an-app.md) |
+| deploy a repository, a folder or a web app at a URL that stays (Next.js, Astro, Vite, Node, a static site) | [deploy-an-app](references/deploy-an-app.md) |
 | stop installing the same tools on every new machine | [save-a-base-machine](references/save-a-base-machine.md) |
 | try several fixes or approaches at once and keep the one that works | [try-in-parallel](references/try-in-parallel.md) |
 | change code on a machine: find it, edit it, check it | [edit-code](references/edit-code.md) |
