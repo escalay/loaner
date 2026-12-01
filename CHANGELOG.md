@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.7.0](https://github.com/escalay/loaner/compare/v0.6.4...v0.7.0) (2026-12-01)
+
+
+### Features
+
+* **machines:** say where a fork's time went in its event ([#90](https://github.com/escalay/loaner/issues/90)) ([796e132](https://github.com/escalay/loaner/commit/796e132fdd59b802e1b4067d180a7a31bc689ca7))
+
+
+### Fixes
+
+* **wasm:** keep no copy of a template's snapshot for each machine made from it ([#88](https://github.com/escalay/loaner/issues/88)) ([ec3db1c](https://github.com/escalay/loaner/commit/ec3db1cd701a28d5c78b29081328d26542532f10))
+
+
+### Documentation
+
+* 0.7.0 notes, and kit cli --sdk for the CLI's engine ([#91](https://github.com/escalay/loaner/issues/91)) ([d026dfa](https://github.com/escalay/loaner/commit/d026dfac38712f95c25331a99206fc42c21fab76))
+
 ## [0.6.4](https://github.com/escalay/loaner/compare/v0.6.3...v0.6.4) (2026-12-01)
 
 
