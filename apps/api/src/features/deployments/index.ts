@@ -636,7 +636,13 @@ export const feature: Feature = {
       const origin = originOf(c)
       const card = cardOf(origin, row)
       if (token) {
-        const url = `${origin}${UPLOADS}/${token}`
+        // On the server's own public address, whichever way it was called: through a gateway, `origin` is the
+        // gateway's, which wants its own key
+        const publicOrigin =
+          env.PUBLIC_HOST && !/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(env.PUBLIC_HOST)
+            ? `https://${env.PUBLIC_HOST}`
+            : origin
+        const url = `${publicOrigin}${UPLOADS}/${token}`
         card.upload = { url, expiresAt: row.uploadExpires!, send: sendCommand(url) }
       }
       // Waiting for code is done for now (201): an MCP client reads a 202 as a call still running, and its agent
