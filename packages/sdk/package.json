@@ -1,7 +1,7 @@
 {
   "name": "loaner-sdk",
   "version": "0.4.0",
-  "description": "TypeScript client for Loaner: disposable Linux machines for AI agents, on your own server",
+  "description": "TypeScript client and `loaner` command for Loaner: disposable Linux machines for AI agents, on your own server",
   "license": "MIT",
   "type": "module",
   "keywords": [
@@ -22,9 +22,12 @@
   },
   "bugs": "https://github.com/escalay/loaner/issues",
   "engines": {
-    "node": ">=20"
+    "node": ">=20.10"
   },
   "sideEffects": false,
+  "bin": {
+    "loaner": "./dist/cli/bin.js"
+  },
   "exports": {
     ".": "./src/index.ts",
     "./pack": "./src/pack.ts"
@@ -50,8 +53,8 @@
     "types": "./dist/index.d.ts"
   },
   "scripts": {
-    "typecheck": "tsc -p .",
-    "build": "rm -rf dist && tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p . && tsc --noEmit -p cli/tsconfig.json",
+    "build": "rm -rf dist && tsc -p tsconfig.build.json && tsc -p cli/tsconfig.json",
     "prepack": "pnpm build && cp ../../LICENSE ."
   },
   "devDependencies": {

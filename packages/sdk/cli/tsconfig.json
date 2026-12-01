@@ -1,0 +1,26 @@
+{
+  "$comment": "The command line as it is published: Node 20.10+, built-ins only, compiled into dist/cli beside the library (with src/pack.ts, which deploy uses, at dist/src)",
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": [
+      "ES2022"
+    ],
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "verbatimModuleSyntax": true,
+    "skipLibCheck": true,
+    "resolveJsonModule": true,
+    "outDir": "../dist",
+    "rootDir": "..",
+    "types": [
+      "node"
+    ]
+  },
+  "include": [
+    "**/*.ts",
+    "commands.json",
+    "../src/pack.ts"
+  ]
+}

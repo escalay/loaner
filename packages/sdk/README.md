@@ -38,6 +38,23 @@ with a `start` script need nothing else. `deployments.logs(name, { of: 'app' })`
 `kind: 'app'` keeps it running until `deployments.delete(name)`. `deployments.create` deploys a git repository or a
 folder on a machine instead.
 
+## The `loaner` command
+
+The package's bin: every MCP tool as `loaner <noun> <verb>`, and three jobs for what tools can't carry.
+
+```sh
+npx loaner-sdk auth login https://loaner.example.com   # in your browser; --device: a code to approve anywhere
+npx loaner-sdk deploy ./site --env-file .env.production  # packs, uploads, builds; prints its URL
+npx loaner-sdk logs site --of build                     # why a build failed; --follow watches the app
+npx loaner-sdk open site                                # its URL, in your browser
+npx loaner-sdk machine create --template node           # any tool: `loaner` alone lists them
+```
+
+`deploy` keeps the app running until `loaner deployment delete`; `--preview` stops it after 2 idle hours. Its name
+comes from package.json (or `--name`) and is in its URL, which stays the same when you deploy again. In CI,
+`LOANER_URL` and `LOANER_API_KEY` sign in without a browser. `--json` answers JSON, and exit codes are stable:
+`loaner help agents` lists them. It needs Node 20.10 or later.
+
 ## Notes
 
 - `run` follows a command however long it takes (the API's 202s and waits are handled), and returns every byte it
