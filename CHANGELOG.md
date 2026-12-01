@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.3](https://github.com/escalay/loaner/compare/v0.6.2...v0.6.3) (2026-12-01)
+
+
+### Fixes
+
+* **deployments:** hand an upload link over in a form gateways leave alone ([#82](https://github.com/escalay/loaner/issues/82)) ([8eb58d8](https://github.com/escalay/loaner/commit/8eb58d81fa3a658420faeb6302124103c1d18ea0))
+
 ## [0.6.2](https://github.com/escalay/loaner/compare/v0.6.1...v0.6.2) (2026-12-01)
 
 
