@@ -18,5 +18,5 @@ folder with an index.html. Loaner builds it on a machine of its own and keeps it
 6. Served but misbehaving: deployment_logs with `of` "app" shows what the running app printed (`lines` for more);
    read_output on the command it names reads on from there.
 7. A change: deploy_app again with the same name. The version that serves keeps serving until the new one is ready,
-   then the URL serves the new one.
+   then the same URL (its name is in it) serves the new one.
 8. delete_deployment takes it down when it isn't wanted any more.

@@ -9,7 +9,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { createApp } from '../src/app.js'
 import { stopAllMachines } from '../src/features/machines/pool.js'
 import { SAMPLE_SERVER } from '../src/features/ports/index.js'
-import { portHosts, TLS_ASK } from '../src/features/ports/share.js'
+import { isShareName, portHosts, shareAs, TLS_ASK, unshareName } from '../src/features/ports/share.js'
 import { testDb } from '../src/kit/index.js'
 
 const ADMIN = 'admin-key-for-the-share-test-0123'
@@ -83,8 +83,25 @@ describe('where shared ports live', () => {
     expect(flat.slugOf(`${SLUG}-c2.example.com`)).toBe(SLUG)
     expect(flat.slugOf(`${SLUG}-c2.example.com:443`)).toBe(SLUG)
     expect(flat.slugOf(`${SLUG}.c2.example.com`)).toBeUndefined()
-    expect(flat.slugOf('steno-c2.example.com')).toBeUndefined()
     expect(flat.slugOf(`x${SLUG}-c2.example.com`)).toBeUndefined()
+  })
+
+  it('reads a deployment’s name where a slug goes, never one that could pass for a slug', () => {
+    const flat = portHosts({ template: '{slug}-c2.example.com' })
+    expect(flat.slugOf('docs-site-c2.example.com')).toBe('docs-site')
+    expect(flat.slugOf('focus-c2.example.com')).toBe('focus')
+    expect(flat.slugOf('c2.example.com')).toBeUndefined()
+    expect(flat.slugOf('www-c2.example.com')).toBeUndefined()
+    expect(flat.slugOf('a.b-c2.example.com')).toBeUndefined()
+    expect(isShareName('abcdefghijklmnopqrstuvwxy')).toBe(false)
+    expect(isShareName('abcdefghij-klmnopqrstuvwxy')).toBe(true)
+    expect(isShareName('-focus')).toBe(false)
+    const own = portHosts({})
+    expect(own.slugOf('focus.localhost:4400')).toBe('focus')
+    expect(own.slugOf('focus.api.example.com')).toBeUndefined()
+    expect(own.slugOf('focus.api.example.com', 'api.example.com')).toBe('focus')
+    // The API's own host is never taken for a name under its parent domain
+    expect(own.slugOf('api.example.com')).toBeUndefined()
   })
 
   it("puts shares under PORTS_DOMAIN, or under the API's own host", () => {
@@ -106,9 +123,11 @@ describe('where shared ports live', () => {
 
 describe('a shared port on a host template', () => {
   let flat: Awaited<ReturnType<typeof createApp>>
+  let db: Awaited<ReturnType<typeof testDb>>
   beforeAll(async () => {
+    db = await testDb()
     flat = await createApp({
-      db: await testDb(),
+      db,
       env: {
         ADMIN_KEY: ADMIN,
         STATE_DIR: mkdtempSync(join(tmpdir(), 'share-flat-')),
@@ -141,6 +160,54 @@ describe('a shared port on a host template', () => {
     expect((await ask('steno-c2.example.com')).status).toBe(404)
     expect((await ask('')).status).toBe(404)
     await call(`/api/v1/machines/${machine.id}`, { method: 'DELETE' })
+  }, 120_000)
+
+  it('keeps a name at one URL as it moves to a new machine, and ends it with unshareName', async () => {
+    const call = (path: string, init: RequestInit = {}) =>
+      flat.request(path, { ...init, headers: { authorization: `Bearer ${ADMIN}`, ...init.headers } })
+    const make = async () => ((await (await call('/api/v1/machines', { method: 'POST' })).json()) as { id: string }).id
+    const [first, second] = [await make(), await make()]
+    const reply = (machine: string) =>
+      call(`/api/v1/machines/${machine}/commands`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          cmd: SAMPLE_SERVER.replace('hello\\n', machine),
+          wait: 0,
+          timeoutSeconds: 0,
+        }),
+      })
+    await Promise.all([reply(first), reply(second)])
+    const visit = async () => {
+      const page = await flat.request('https://docs-site-c2.example.com/', {
+        headers: { host: 'docs-site-c2.example.com' },
+      })
+      return [page.status, await page.text()]
+    }
+    const settle = async (want: string) => {
+      for (let tries = 0; tries < 60; tries++) {
+        const [status, text] = await visit()
+        if (status === 200 && text === want) return
+        await new Promise((resolve) => setTimeout(resolve, 250))
+      }
+      expect(await visit()).toEqual([200, want])
+    }
+    const ask = () => flat.request(`http://loaner${TLS_ASK}?domain=docs-site-c2.example.com`)
+    expect((await ask()).status).toBe(404)
+
+    await shareAs(db, 'docs-site', first, 8000)
+    await settle(first)
+    expect((await ask()).status).toBe(200)
+    await shareAs(db, 'docs-site', second, 8000)
+    await settle(second)
+    // The share it had on the first machine went with the name
+    const card = await call(`/api/v1/machines/${second}/ports/8000/share`, { method: 'POST' })
+    expect(((await card.json()) as { url: string }).url).toBe('https://docs-site-c2.example.com')
+
+    await unshareName(db, 'docs-site')
+    expect((await visit())[0]).toBe(404)
+    expect((await ask()).status).toBe(404)
+    await Promise.all([first, second].map((id) => call(`/api/v1/machines/${id}`, { method: 'DELETE' })))
   }, 120_000)
 })
 

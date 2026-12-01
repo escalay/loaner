@@ -11,7 +11,7 @@ import { mcpTool, type McpTool } from '../../kit/mcp/index.js'
 import { applyWait, retryAfter, waitQuery, waitSeconds } from '../../kit/streams/index.js'
 import { MAX_ARCHIVE_BYTES } from '../files/routes.js'
 import { text } from '../files/shell.js'
-import { portHosts, sharePort, shareUrl } from '../ports/share.js'
+import { isShareName, portHosts, shareAs, shareUrl, unshareName } from '../ports/share.js'
 import { commandsRepo } from '../commands/repo.js'
 import { templatesRepo } from '../templates/repo.js'
 import type { Feature } from '../index.js'
@@ -29,7 +29,6 @@ import {
 
 const TAG = 'Deployments'
 export const PATH = '/api/v1/deployments'
-const NAME = /^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/
 const DEFAULT_LOG_LINES = 40
 const MAX_LOG_LINES = 1_000
 /** How far back the last lines of a log are looked for. */
@@ -46,12 +45,11 @@ const LogSchema = z.object({
 })
 const PREVIEW_TTL_MINUTES = 120
 
-const name = z
-  .string()
-  .regex(NAME, 'a name is 3 to 40 lower-case letters, digits and dashes, e.g. "docs-site"')
-  .openapi({
-    description: 'Its name: 3 to 40 lower-case letters, digits and dashes, e.g. "docs-site".',
-  })
+const NAME_RULE =
+  'a name is 3 to 40 lower-case letters, digits and dashes (24 or more need a dash), not a reserved word like "api" or "www", e.g. "docs-site"'
+const name = z.string().refine(isShareName, NAME_RULE).openapi({
+  description: 'Its name, and its URL’s: 3 to 40 lower-case letters, digits and dashes, e.g. "docs-site".',
+})
 
 const DeploymentSchema = z
   .object({
@@ -156,7 +154,7 @@ const routes = {
     tags: [TAG],
     summary: 'Deploy an app',
     description:
-      'Puts an app online: its code from a git repository, a folder on one of your machines, or an upload (`upload: true`, then PUT a tar.gz to `_links.upload`), on a machine of its own. Loaner reads what to run from its files (`loaner.json`, else package.json: Next.js, Astro, Vite, or a `start` script; a plain `index.html` is served as it is), installs with its lockfile’s manager, builds, starts it on $PORT and shares it. Answers 202; `GET _links.self?wait=25` until `status` is `ready` (its `url`) or `failed`. The same name again deploys a new version: the old one serves until the new one is ready.',
+      'Puts an app online: its code from a git repository, a folder on one of your machines, or an upload (`upload: true`, then PUT a tar.gz to `_links.upload`), on a machine of its own. Loaner reads what to run from its files (`loaner.json`, else package.json: Next.js, Astro, Vite, or a `start` script; a plain `index.html` is served as it is), installs with its lockfile’s manager, builds, starts it on $PORT and serves it at a URL of its name. Answers 202; `GET _links.self?wait=25` until `status` is `ready` (its `url`) or `failed`. The same name again deploys a new version at the same URL: the old one serves until the new one is ready.',
     request: { body: { required: true, content: { 'application/json': { schema: CreateSchema } } } },
     responses: {
       202: ok('Deploying, or waiting for its upload.', DeploymentSchema),
@@ -295,9 +293,9 @@ const tools: McpTool[] = [
     name: 'deploy_app',
     title: 'Deploy an app',
     description:
-      'Puts a web app online at a public URL, from a git repository or a folder on one of your machines (write the app there first, e.g. ~/app). Loaner reads what to run from its files (loaner.json, else package.json: Next.js, Astro, Vite, or a "start" script that listens on $PORT; a plain index.html is served as it is), installs, builds and starts it on a machine of its own, and shares its port. The same name again deploys a new version. Answers at once: get_deployment with wait 25 until ready (its url) or failed (step and error say why).',
+      'Puts a web app online at a public URL, from a git repository or a folder on one of your machines (write the app there first, e.g. ~/app). Loaner reads what to run from its files (loaner.json, else package.json: Next.js, Astro, Vite, or a "start" script that listens on $PORT; a plain index.html is served as it is), installs, builds and starts it on a machine of its own, at a URL of its name. The same name again deploys a new version at the same URL. Answers at once: get_deployment with wait 25 until ready (its url) or failed (step and error say why).',
     input: z.object({
-      name: z.string().describe('Its name: 3 to 40 lower-case letters, digits and dashes.'),
+      name: z.string().describe('Its name, and its URL’s: 3 to 40 lower-case letters, digits and dashes.'),
       machine: z.string().optional().describe('A machine of yours with the app’s folder on it.'),
       path: z
         .string()
@@ -468,7 +466,8 @@ export const feature: Feature = {
           commands: parts.commands,
           repo,
           templates,
-          share: async (machineId, port) => (await sharePort(db, machineId, port)).row.slug,
+          // Its name moves to the new machine only now, once the new version answers
+          share: (machineId, port) => shareAs(db, row.name, machineId, port),
         },
         { row, ...extra, isCurrent: () => generations.get(row.name) === generation },
       )
@@ -632,6 +631,7 @@ export const feature: Feature = {
       generations.set(row.name, (generations.get(row.name) ?? 0) + 1)
       // Gone from the records first, so nothing starts its app again while its machine stops
       await repo.remove(row.name)
+      await unshareName(db, row.name)
       if (row.machineId)
         await parts.machines
           .stop(row.machineId, 'requested', `its deployment ${row.name} was taken down`)

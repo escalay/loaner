@@ -153,7 +153,8 @@ served as it is), installed with its lockfile's manager. It answers 202: `GET /a
 (get_deployment) until `status` is `ready` (its `url`) or `failed` (`step`, `error` with the end of that step's
 output). `GET …/{name}/logs` (deployment_logs) shows its build log and its running app's log apart: `of=build` or
 `of=app`, `lines` for more; the app's `_links.follow` streams what it prints next (`Accept: text/event-stream`). The
-same name again deploys a new version, and the old one serves until the new one is ready. A `preview` (the default)
+same name again deploys a new version at the same URL (the name is in it), and the old one serves until the new one
+is ready. A `preview` (the default)
 stops after `ttlMinutes` idle; `kind: "app"` keeps running until deleted. Either way its app starts again when it
 exits or after a Loaner restart. `DELETE` (delete_deployment) takes it down.
 
