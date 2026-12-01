@@ -286,7 +286,7 @@ const sourceOf = (source: DeploymentSource) =>
 type Card = z.infer<typeof DeploymentSchema>
 
 const line = (d: Card) =>
-  `${d.name} · ${d.status}${d.step && d.status !== 'ready' ? ` at ${d.step}` : ''}${d.framework ? ` · ${d.framework}` : ''}${d.url ? ` · ${d.url}` : ''}`
+  `${d.name} · ${d.kind} · ${d.status}${d.step && d.status !== 'ready' ? ` at ${d.step}` : ''}${d.framework ? ` · ${d.framework}` : ''}${d.url ? ` · ${d.url}` : ''}${d.env.length ? ` · env ${d.env.join(', ')}` : ''}`
 
 const tools: McpTool[] = [
   mcpTool({

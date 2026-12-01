@@ -100,6 +100,7 @@ export const deploy = defineJob({
         status: 422,
         detail: `${card.error ?? ''}\nloaner logs ${name} --of build shows each step.`,
       })
+    ctx.progress(`Ready: ${name} is served, and kept up${args.preview ? ' until it idles for 2 hours' : ' until deleted'}`)
     if (ctx.jsonMode) ctx.json(card)
     else ctx.print(card.url ?? '')
   },

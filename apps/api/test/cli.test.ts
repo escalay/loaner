@@ -88,6 +88,9 @@ describe('loaner deploy, logs and open', () => {
     expect(deployed.err).toContain('loaner logs site --of build')
     const card = await loaner(['deployment', 'view', 'site', '--json'])
     expect(JSON.parse(card.out)).toMatchObject({ name: 'site', kind: 'app', env: ['GREETING'] })
+    expect((await loaner(['deployment', 'view', 'site'])).out).toContain(
+      'site · app · failed at machine · env GREETING',
+    )
     expect((await loaner(['logs', 'site'])).code).toBe(0)
     const opened = await loaner(['open', 'site'])
     expect([opened.code, opened.err]).toEqual([4, expect.stringContaining('has no URL yet')])
