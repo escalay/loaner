@@ -51,6 +51,8 @@ export interface Guest {
   readonly handle?: string
   /** New network rules for a running guest, from its next connection. Absent where the driver can't change them live. */
   setNetwork?(policy: NetworkPolicy): void | Promise<void>
+  /** A new memory limit for a running guest. Absent where the driver can't change it live (a wasm kernel's is fixed). */
+  setMemory?(memoryMiB: number): Promise<void>
   stop(): void
 }
 

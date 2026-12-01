@@ -307,11 +307,13 @@ export const createPool = ({
 
   /**
    * The warm machine a create can take, or -1: a default one for the default runtime, distro and size, or one from
-   * the same build of its template at the default size; either with network rules it can apply live.
+   * the same build of its template, at the default size or (a container, resized as it is taken) another; either with
+   * network rules it can apply live.
    */
   const warmIndex = (spec: MachineSpec) => {
-    if (!warm.length || spec.snapshot || spec.forkedFrom) return -1
-    if ((spec.memoryMiB ?? limits.defaultMemoryMiB) !== limits.defaultMemoryMiB || (spec.cpus ?? 1) !== 1) return -1
+    if (!warm.length || spec.snapshot || spec.forkedFrom || (spec.cpus ?? 1) !== 1) return -1
+    const resized = (spec.memoryMiB ?? limits.defaultMemoryMiB) !== limits.defaultMemoryMiB
+    if (resized && (spec.runtime ?? spec.template?.runtime ?? defaultRuntime) !== 'container') return -1
     let runtime = defaultRuntime
     if (spec.template) {
       if (!spec.template.version || spec.template.source.memoryMiB) return -1
@@ -483,7 +485,7 @@ export const createPool = ({
     owners.set(row.id, row.owner)
     if (taken) taken.claimed = true
     await emit('machine.created', row.id, { name: row.name, fromSnapshot: row.fromSnapshot })
-    const warmGuest = taken && (await takeWarm(row, taken.guest, policy))
+    const warmGuest = taken && (await takeWarm(row, taken.guest, policy, memoryMiB))
     let guest: Guest
     try {
       guest =
@@ -516,11 +518,15 @@ export const createPool = ({
    * A warm guest becomes this machine: its owner and rules are registered, and rules other than the default applied
    * live. When they can't be, the guest is dropped and the machine boots as usual (undefined).
    */
-  const takeWarm = async (row: MachineRow, guest: Guest, policy: NetworkPolicy) => {
+  const takeWarm = async (row: MachineRow, guest: Guest, policy: NetworkPolicy, memoryMiB: number) => {
     network.attach(row.id, policy, row.owner)
-    if (samePolicy(policy, DEFAULT_NETWORK)) return guest
     try {
-      await guest.setNetwork!(policy)
+      // Taken at another size (a deployment's build): resized before anything runs on it
+      if (memoryMiB !== limits.defaultMemoryMiB) {
+        if (!guest.setMemory) throw new Error('its runtime can’t resize a running machine')
+        await guest.setMemory(memoryMiB)
+      }
+      if (!samePolicy(policy, DEFAULT_NETWORK)) await guest.setNetwork!(policy)
       return guest
     } catch {
       dropWarm({ id: row.id, guest })

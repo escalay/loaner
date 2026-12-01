@@ -16,7 +16,7 @@ import { stopAllMachines } from './pool.js'
 /** The wasm driver dressed as a container runtime that builds templates at once, counting boots and stops. */
 const dressed = () => {
   const real = unkernelDriver()
-  const state = { boots: 0, templateBoots: 0, templateStops: 0 }
+  const state = { boots: 0, templateBoots: 0, templateStops: 0, resized: [] as number[] }
   const driver: Driver = {
     ...real,
     capabilities: { ...real.capabilities, runtime: 'container', templates: true },
@@ -32,6 +32,8 @@ const dressed = () => {
           state.templateStops++
           return stop()
         },
+        // As a container's limit is changed live
+        setMemory: async (memoryMiB: number) => void state.resized.push(memoryMiB),
       })
     },
   }
@@ -73,6 +75,18 @@ const appWith = async (env: Record<string, string>) => {
 afterAll(() => stopAllMachines('the test ended'), 60_000)
 
 describe('warm machines from templates', () => {
+  it('are taken at another size too, resized as they are taken (a deployment’s build)', async () => {
+    const { call, state, template } = await appWith({ WARM_TEMPLATES: 'big:1' })
+    await template('big')
+    await until(() => state.templateBoots === 1)
+    const made = await call('/api/v1/machines', { method: 'POST', body: { template: 'big', memoryMiB: 1024 } })
+    expect([made.status, made.body.memoryMiB]).toEqual([201, 1024])
+    expect(state.resized).toEqual([1024])
+    // Taken, not booted: the next template boot is its replacement
+    await until(() => state.templateBoots === 2)
+    await call(`/api/v1/machines/${made.body.id}`, { method: 'DELETE' })
+  }, 120_000)
+
   it('are taken by a create from the template without a boot, and replaced behind it', async () => {
     const { call, state, template } = await appWith({ WARM_TEMPLATES: 'tpl:1' })
     await template('tpl')
