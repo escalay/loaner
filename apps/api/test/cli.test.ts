@@ -97,4 +97,31 @@ describe('loaner deploy, logs and open', () => {
     expect((await loaner(['logs', 'nothing-here'])).code).toBe(3)
     expect((await loaner(['deployment', 'delete', 'site', '--yes'])).code).toBe(0)
   })
+
+  it('sends a folder to an upload link signed out, and says where it failed', async () => {
+    const made = await app.request('/api/v1/deployments', {
+      method: 'POST',
+      headers: { authorization: `Bearer ${ADMIN}`, 'content-type': 'application/json' },
+      body: JSON.stringify({ name: 'linked', upload: true }),
+    })
+    const { upload } = (await made.json()) as { upload: { url: string } }
+    const folder = join(mkdtempSync(join(tmpdir(), 'cli-link-')), 'site')
+    mkdirSync(folder)
+    writeFileSync(join(folder, 'index.html'), '<title>Hi</title>')
+    // The link is reached with plain fetch, as on any computer: here, the app itself
+    const real = globalThis.fetch
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) =>
+      app.request(String(input), init)) as typeof fetch
+    try {
+      const sent = await loaner(['deploy', folder, '--upload', upload.url])
+      expect(sent.err).toContain('Uploading')
+      expect(sent.err).toContain('linked failed at machine')
+      expect((await loaner(['deploy', folder, '--upload', 'https://example.com/elsewhere'])).err).toContain(
+        'is not an upload link',
+      )
+    } finally {
+      globalThis.fetch = real
+    }
+    await loaner(['deployment', 'delete', 'linked', '--yes'])
+  })
 })

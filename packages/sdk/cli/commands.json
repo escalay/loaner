@@ -54,6 +54,14 @@
           "multiple": true
         },
         {
+          "name": "upload",
+          "key": "upload",
+          "type": "string",
+          "description": "An upload link from a deploy made elsewhere (deploy_app with upload, an agent): sends the folder there, with no sign-in.",
+          "required": false,
+          "multiple": false
+        },
+        {
           "name": "memory",
           "key": "memory",
           "type": "number",
@@ -74,6 +82,10 @@
         {
           "run": "deploy --preview",
           "about": "A preview that stops when idle"
+        },
+        {
+          "run": "deploy ./site --upload 'https://loaner.example.com/api/v1/uploads/…'",
+          "about": "To a link, signed out"
         }
       ],
       "readOnly": false,
@@ -675,6 +687,14 @@
           "type": "string",
           "multiple": false,
           "description": "The app’s folder: on that machine (default ~/app), or inside the git repository (a monorepo’s apps/web).",
+          "required": false
+        },
+        {
+          "name": "upload",
+          "key": "upload",
+          "type": "boolean",
+          "multiple": false,
+          "description": "For a folder on the computer you or the user work on (not a Loaner machine): answers a link and the one command that sends the folder there, run where the folder is. No key or git token needed.",
           "required": false
         },
         {
