@@ -14,7 +14,7 @@ deploy, check, then report.
    | in a folder on the computer you run on, with a shell | `npx loaner-sdk deploy <folder>` (below): it packs what git keeps, never `.env` files |
    | only in this conversation, or on one of your machines | write the files on a machine (write_files to `~/app/…`), then deploy_app with `machine` and `path` |
 
-   The `loaner` command signs in by itself when `LOANER_URL` and `LOANER_API_KEY` are set. Otherwise
+   The `loaner` command signs in by itself when `LOANER_URL` (the server's address, e.g. `https://loaner.example.com`) and `LOANER_API_KEY` are set. Its name is package.json's (`@shop/api` becomes `shop-api`) unless you give `--name`. Otherwise
    `npx loaner-sdk auth login <url>` opens the user's browser once to approve it (`--device` prints a code for any
    device; `--with-token` reads a key from stdin). That approval is the one step a person may have to take.
 2. **Read the app before you deploy it**, so it doesn't fail on something you could have seen:
