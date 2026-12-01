@@ -3,7 +3,7 @@
  * and served at a URL of their name. Needs a Docker engine (the template is a container one); the Hono app runs on
  * every change where there is one, Next.js and Astro (minutes of install and build) with SLOW_EXAMPLES=1.
  */
-import { mkdtempSync } from 'node:fs'
+import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -76,6 +76,48 @@ describe.skipIf(!engine)('the deploy examples', () => {
       expect(card).toMatchObject({ status: 'ready', framework: 'astro' })
       expect(await visit(card.url!)).toEqual([200, expect.stringContaining('Hello from Astro on Loaner')])
       await loaner.deployments.delete('deploy-astro')
+    },
+    900_000,
+  )
+
+  it.runIf(slow)(
+    'an app on the Node its .nvmrc pins and the pnpm its old lockfile needs, after a restart too',
+    async () => {
+      const folder = mkdtempSync(join(tmpdir(), 'pinned-'))
+      writeFileSync(join(folder, '.nvmrc'), '22\n')
+      writeFileSync(
+        join(folder, 'package.json'),
+        JSON.stringify({ name: 'pinned', version: '1.0.0', scripts: { start: 'node server.js' } }),
+      )
+      // Written by pnpm 8: the machine's pnpm 12 refuses it
+      writeFileSync(
+        join(folder, 'pnpm-lock.yaml'),
+        "lockfileVersion: '6.0'\n\nsettings:\n  autoInstallPeers: true\n  excludeLinksFromLockfile: false\n",
+      )
+      writeFileSync(
+        join(folder, 'server.js'),
+        "require('node:http').createServer((_, res) => res.end(process.version)).listen(process.env.PORT, '0.0.0.0')\n",
+      )
+      const card = await loaner.deployments.deploy(folder, { name: 'pinned-node' })
+      expect(card).toMatchObject({ status: 'ready', framework: 'node' })
+      expect(await visit(card.url!)).toEqual([200, expect.stringMatching(/^v22\./)])
+      const logs = await loaner.deployments.logs('pinned-node', { lines: 40 })
+      const install = logs.build.find((part) => part.step === 'install')!.lines
+      expect(install).toContain('Installing Node v22.')
+      expect(install).toContain('Installing pnpm@8')
+      // The supervisor starts it again on the same Node
+      const before = logs.app!.command
+      const machine = await loaner.get(card.machine!)
+      await machine.run('kill $(cat ~/.loaner/app.pid)')
+      let after = ''
+      for (let tries = 0; tries < 60 && !after; tries++) {
+        await new Promise((resolve) => setTimeout(resolve, 1_000))
+        const [status, body] = await visit(card.url!).catch(() => [0, ''] as const)
+        if (status === 200) after = body
+      }
+      expect(after).toMatch(/^v22\./)
+      expect((await loaner.deployments.logs('pinned-node', { of: 'app' })).app!.command).not.toBe(before)
+      await loaner.deployments.delete('pinned-node')
     },
     900_000,
   )

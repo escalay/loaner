@@ -160,7 +160,8 @@ from the `node` template (Node 26, npm, pnpm, bun) and kept running. Its code co
 What to run comes from `loaner.json` (`install`, `build`, `start`, or `static` for a folder served as files, and
 `port`), else from package.json: Next.js, Astro and Vite need nothing; any other app a `"start"` script that listens
 on `$PORT` on `$HOST` (`0.0.0.0`; both are set for it); a plain `index.html` is served as it is. It installs with its lockfile's manager (pnpm, bun,
-npm; a `yarn.lock` is ignored). `env` gives its build and start the variables it reads (their names are shown, the
+npm; a `yarn.lock` is ignored), on the Node its `.nvmrc`, `.node-version`, `.tool-versions`, Volta or `engines.node`
+asks for (fetched when Node 26 doesn't fit; a `pnpm-lock.yaml` older than 9.0 gets the pnpm that wrote it). `env` gives its build and start the variables it reads (their names are shown, the
 values never). Its machine has 2048 MiB unless it asks for `memoryMiB` (a build killed with exit 137 ran out:
 its error names what to ask for), and a built folder with a `404.html` shows it for missing pages.
 
