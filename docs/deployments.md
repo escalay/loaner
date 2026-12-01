@@ -14,11 +14,11 @@ below).
 |---|---|---|
 | 1 | The built-in `node` template (`TEMPLATES_BUILTIN=node`) | merged, #53 |
 | 2 | Warm machines per template (`WARM_TEMPLATES=node:3`) | merged, #54 |
-| 3 | The kit's CLI engine closes three gaps: following long calls, browser sign-in, raw REST in jobs | in progress, escalay/api-kit |
+| 3 | The kit's CLI engine closes three gaps: following long calls, browser sign-in, raw REST in jobs | released, kit 1.45.0 |
 | 4 | Deployments as previews: the routes, MCP tools, pipeline and logs | merged, #55, #56 |
 | 5 | Supervision: an app kept running, and deployments of kind `app` | merged, #58 |
 | 6 | Stable names that survive a redeploy | merged, #60 |
-| 7 | The `loaner` CLI, the SDK methods and the examples | after 3 and 6 |
+| 7 | The `loaner` CLI, the SDK methods and the examples | SDK merged, #62; CLI in review; examples next |
 
 Each step is its own pull request and leaves Loaner working.
 
@@ -195,8 +195,12 @@ pass only 24-character slugs; with the release that carries names they accept `^
 
 ### 7. The CLI and the SDK
 
-- `kit cli` copies the engine into `packages/sdk`; `apps/api/scripts/commands.ts` writes `commands.json` with
-  `cliSnapshot`, so `loaner help` works signed out.
+- The kit's engine (1.45.0) sits in `packages/sdk/cli/engine`, copied by hand: `kit cli` expects the SDK inside the
+  app (`apps/api/sdk`), and Loaner's is its own package. `kit cli --update` doesn't apply either; a newer engine is
+  copied the same way. `pnpm -C apps/api commands` writes `commands.json` with `cliSnapshot`, so `loaner help` works
+  signed out, and `apps/api/test/cli.test.ts` fails when it is out of date.
+- `loaner deploy` makes an `app` (kept running); `--preview` makes a preview. Its name defaults to package.json's
+  `name` without its scope, else the folder's.
 - Every MCP tool becomes a command (`loaner deployment list`, `loaner machine create`…). Hand-written:
   `deploy [folder] --name --preview --env-file`, `logs <name> [--follow]`, `open <name>`.
 - Sign-in: `loaner auth login <url>` in a browser (or the device flow when no browser opens), or

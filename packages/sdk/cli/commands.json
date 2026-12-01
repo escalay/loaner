@@ -1,0 +1,2746 @@
+{
+  "app": "loaner",
+  "version": "0.4.0",
+  "commands": [
+    {
+      "name": "deploy",
+      "job": "deploy",
+      "summary": "Put a folder online at a URL of its name, built and kept running",
+      "description": "Packs the folder (inside a git repository what git keeps; never node_modules, .git or .env files), uploads it, and waits while Loaner builds and starts it. Prints its URL, which stays the same when you deploy the same name again. Next.js, Astro, Vite and any app with a \"start\" script need nothing else; a loaner.json says what to run otherwise.",
+      "positional": [
+        "folder"
+      ],
+      "flags": [
+        {
+          "name": "folder",
+          "key": "folder",
+          "type": "string",
+          "description": "The app’s folder.",
+          "required": false,
+          "multiple": false,
+          "default": "."
+        },
+        {
+          "name": "name",
+          "key": "name",
+          "type": "string",
+          "description": "Its name, also in its URL (default: package.json’s name, else the folder’s).",
+          "required": false,
+          "multiple": false
+        },
+        {
+          "name": "preview",
+          "key": "preview",
+          "type": "boolean",
+          "description": "A preview: stops after 2 idle hours, instead of running until deleted.",
+          "required": false,
+          "multiple": false,
+          "default": false
+        },
+        {
+          "name": "env-file",
+          "key": "env-file",
+          "type": "string",
+          "description": "A .env file whose values its build and start get.",
+          "required": false,
+          "multiple": false
+        },
+        {
+          "name": "env",
+          "key": "env",
+          "type": "string",
+          "description": "KEY=value for its build and start; give it again for more.",
+          "required": false,
+          "multiple": true
+        }
+      ],
+      "examples": [
+        {
+          "run": "deploy",
+          "about": "This folder, named after its package.json"
+        },
+        {
+          "run": "deploy ./site --name docs-site --env-file .env.production",
+          "about": "A folder, a name, its secrets"
+        },
+        {
+          "run": "deploy --preview",
+          "about": "A preview that stops when idle"
+        }
+      ],
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "logs",
+      "job": "logs",
+      "summary": "Read a deployment’s build and app logs, or follow its app",
+      "description": "Shows the last lines of each build step and of the running app, apart. --follow prints the app’s output as it comes, until Ctrl-C or the app ends.",
+      "positional": [
+        "name"
+      ],
+      "flags": [
+        {
+          "name": "name",
+          "key": "name",
+          "type": "string",
+          "description": "The deployment’s name.",
+          "required": true,
+          "multiple": false
+        },
+        {
+          "name": "of",
+          "key": "of",
+          "type": "string",
+          "description": "all, build or app.",
+          "required": false,
+          "multiple": false,
+          "default": "all"
+        },
+        {
+          "name": "lines",
+          "key": "lines",
+          "type": "number",
+          "description": "How many last lines of each (at most 1000).",
+          "required": false,
+          "multiple": false,
+          "default": 40
+        },
+        {
+          "name": "follow",
+          "key": "follow",
+          "type": "boolean",
+          "description": "Then print the app’s output as it comes.",
+          "required": false,
+          "multiple": false,
+          "default": false
+        }
+      ],
+      "examples": [
+        {
+          "run": "logs docs-site",
+          "about": "Its build and its app, the last 40 lines of each"
+        },
+        {
+          "run": "logs docs-site --of build",
+          "about": "Why a build failed"
+        },
+        {
+          "run": "logs docs-site --follow",
+          "about": "Watch the app, like tail -f"
+        }
+      ],
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "open",
+      "job": "open",
+      "summary": "Open a deployment’s URL in the browser",
+      "description": "Open a deployment’s URL in the browser",
+      "positional": [
+        "name"
+      ],
+      "flags": [
+        {
+          "name": "name",
+          "key": "name",
+          "type": "string",
+          "description": "The deployment’s name.",
+          "required": true,
+          "multiple": false
+        }
+      ],
+      "examples": [
+        {
+          "run": "open docs-site",
+          "about": "Its page, in your browser"
+        }
+      ],
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "app install",
+      "tool": "install_app",
+      "route": "POST /api/v1/machines/{machine}/apps/{app}",
+      "summary": "Install an app",
+      "description": "Installs one of list_apps on a machine (packages and its files), the way unkernel’s desktop does. Slow installs keep going in the background: follow them with get_command. Faster than working out the packages yourself for these.",
+      "positional": [
+        "machine",
+        "app"
+      ],
+      "flags": [
+        {
+          "name": "machine",
+          "key": "machine",
+          "type": "string",
+          "multiple": false,
+          "description": "The machine’s id (mch_…), from create_machine or list_machines.",
+          "required": true
+        },
+        {
+          "name": "app",
+          "key": "app",
+          "type": "string",
+          "multiple": false,
+          "description": "The app’s id from list_apps, e.g. \"postgres\".",
+          "required": true
+        },
+        {
+          "name": "wait",
+          "key": "wait",
+          "type": "integer",
+          "multiple": false,
+          "description": "Seconds to wait (default 20).",
+          "required": false
+        }
+      ],
+      "examples": [
+        {
+          "run": "app install <machine> --app python",
+          "about": "Install Python 3"
+        }
+      ],
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "app list",
+      "tool": "list_apps",
+      "route": "GET /api/v1/apps",
+      "summary": "Apps you can install",
+      "description": "Tools, runtimes and servers install_app puts on a machine in one call: git, go, rust, node, python, bun, postgres, sqlite, valkey, nginx, docker and more.",
+      "positional": [],
+      "flags": [],
+      "examples": [
+        {
+          "run": "app list",
+          "about": "What can be installed"
+        }
+      ],
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "auth status",
+      "tool": "who_am_i",
+      "route": "GET /api/me",
+      "summary": "Who am I",
+      "description": "Who you are calling as (which key, person or agent) and whether you may make and revoke keys. Use it to check that a key works.",
+      "positional": [],
+      "flags": [],
+      "examples": [
+        {
+          "run": "auth status",
+          "about": "Which key, person or agent you call as"
+        }
+      ],
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "command input",
+      "tool": "send_input",
+      "route": "POST /api/v1/commands/{id}/input",
+      "summary": "Type into a command",
+      "description": "Types into a command started with interactive: true (answer its prompt; end a line with \\n). eof closes its stdin.",
+      "positional": [
+        "id"
+      ],
+      "flags": [
+        {
+          "name": "id",
+          "key": "id",
+          "type": "string",
+          "multiple": false,
+          "description": "The command’s id (cmd_…), from run_command or list_commands.",
+          "required": true
+        },
+        {
+          "name": "data",
+          "key": "data",
+          "type": "string",
+          "multiple": false,
+          "description": "What to type, e.g. \"y\\n\".",
+          "required": true
+        },
+        {
+          "name": "eof",
+          "key": "eof",
+          "type": "boolean",
+          "multiple": false,
+          "description": "Close its stdin after this.",
+          "required": false
+        }
+      ],
+      "examples": [
+        {
+          "run": "command input <id> --data \"y\\n\"",
+          "about": "Answer yes"
+        }
+      ],
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "command list",
+      "tool": "list_commands",
+      "route": "GET /api/v1/commands",
+      "summary": "Commands",
+      "description": "Commands, the newest first. machine plus state=running finds what is still going after you lost track of it.",
+      "positional": [],
+      "flags": [
+        {
+          "name": "machine",
+          "key": "machine",
+          "type": "string",
+          "multiple": false,
+          "description": "Only this machine’s commands.",
+          "required": false
+        },
+        {
+          "name": "state",
+          "key": "state",
+          "type": "string",
+          "multiple": false,
+          "enum": [
+            "running",
+            "exited",
+            "killed",
+            "timed_out",
+            "lost",
+            "not_started"
+          ],
+          "description": "Only commands in this state.",
+          "required": false
+        },
+        {
+          "name": "limit",
+          "key": "limit",
+          "type": "integer",
+          "multiple": false,
+          "description": "At most this many (default 50).",
+          "required": false
+        },
+        {
+          "name": "cursor",
+          "key": "cursor",
+          "type": "string",
+          "multiple": false,
+          "description": "Where the next page starts: the cursor the last page ended with.",
+          "required": false
+        }
+      ],
+      "examples": [
+        {
+          "run": "command list --machine <machine> --state running",
+          "about": "What still runs there"
+        }
+      ],
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "command output",
+      "tool": "read_output",
+      "route": "GET /api/v1/commands/{id}/output",
+      "summary": "Read output",
+      "description": "Reads a command’s output (stdout and stderr together) from a byte offset: start at 0, then pass back nextOffset. With wait it waits for new output, so it follows a running command without missing or repeating anything.",
+      "positional": [
+        "id"
+      ],
+      "flags": [
+        {
+          "name": "id",
+          "key": "id",
+          "type": "string",
+          "multiple": false,
+          "description": "The command’s id (cmd_…), from run_command or list_commands.",
+          "required": true
+        },
+        {
+          "name": "offset",
+          "key": "offset",
+          "type": "integer",
+          "multiple": false,
+          "description": "The byte to start at: 0, or the nextOffset the last read gave.",
+          "required": false
+        },
+        {
+          "name": "limit",
+          "key": "limit",
+          "type": "integer",
+          "multiple": false,
+          "description": "At most this many bytes (default 65536).",
+          "required": false
+        },
+        {
+          "name": "wait",
+          "key": "wait",
+          "type": "integer",
+          "multiple": false,
+          "description": "Seconds to wait for new output when there is none yet.",
+          "required": false
+        }
+      ],
+      "examples": [
+        {
+          "run": "command output <id> --offset 0",
+          "about": "Everything it printed"
+        }
+      ],
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "command run",
+      "tool": "run_command",
+      "route": "POST /api/v1/machines/{machine}/commands",
+      "summary": "Run a command",
+      "description": "Runs a shell command on a machine as \"user\" (passwordless sudo) in the home folder, and answers with its exit code and output when it finishes. A long one (an install, a build, a test suite) keeps running in the background: you get its id and how to follow it. Servers: timeoutSeconds 0. Never start an interactive editor; for prompts use interactive: true and send_input.",
+      "positional": [
+        "machine"
+      ],
+      "flags": [
+        {
+          "name": "machine",
+          "key": "machine",
+          "type": "string",
+          "multiple": false,
+          "description": "The machine’s id (mch_…), from create_machine or list_machines.",
+          "required": true
+        },
+        {
+          "name": "cmd",
+          "key": "cmd",
+          "type": "string",
+          "multiple": false,
+          "description": "The shell command line, e.g. \"apt-get install -y python3 && python3 --version\".",
+          "required": true
+        },
+        {
+          "name": "cwd",
+          "key": "cwd",
+          "type": "string",
+          "multiple": false,
+          "description": "Where to run it (default the home folder).",
+          "required": false
+        },
+        {
+          "name": "timeout-seconds",
+          "key": "timeoutSeconds",
+          "type": "integer",
+          "multiple": false,
+          "description": "Stop it after this long (default 600). 0: never (a server).",
+          "required": false
+        },
+        {
+          "name": "stdin",
+          "key": "stdin",
+          "type": "string",
+          "multiple": false,
+          "description": "Text for its stdin.",
+          "required": false
+        },
+        {
+          "name": "interactive",
+          "key": "interactive",
+          "type": "boolean",
+          "multiple": false,
+          "description": "Keep stdin open for send_input.",
+          "required": false
+        },
+        {
+          "name": "wait",
+          "key": "wait",
+          "type": "integer",
+          "multiple": false,
+          "description": "Seconds to wait for it before answering (default 20).",
+          "required": false
+        }
+      ],
+      "examples": [
+        {
+          "run": "command run <machine> --cmd \"uname -a\"",
+          "about": "Run one command and see its output"
+        }
+      ],
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "command script",
+      "tool": "run_script",
+      "route": "POST /api/v1/machines/{id}/scripts",
+      "summary": "Run a script",
+      "description": "Runs a whole script on a machine as one command: bulk or multi-step work (a loop over files, setup steps, a data job) in one call instead of many run_command calls. bash by default (or sh, python3, node); bash and sh stop at the first failing line (failFast). Answers like run_command: the exit code and output when it ends, or its id to follow. The script is saved on the machine; cmd names its path.",
+      "positional": [
+        "machine"
+      ],
+      "flags": [
+        {
+          "name": "machine",
+          "key": "machine",
+          "type": "string",
+          "multiple": false,
+          "description": "The machine’s id (mch_…), from create_machine or list_machines.",
+          "required": true
+        },
+        {
+          "name": "script",
+          "key": "script",
+          "type": "string",
+          "multiple": false,
+          "description": "The whole script, many lines.",
+          "required": true
+        },
+        {
+          "name": "interpreter",
+          "key": "interpreter",
+          "type": "string",
+          "multiple": false,
+          "enum": [
+            "bash",
+            "sh",
+            "python3",
+            "node"
+          ],
+          "description": "What runs it (default bash).",
+          "required": false
+        },
+        {
+          "name": "args",
+          "key": "args",
+          "type": "string",
+          "multiple": true,
+          "description": "Its arguments.",
+          "required": false
+        },
+        {
+          "name": "fail-fast",
+          "key": "failFast",
+          "type": "boolean",
+          "multiple": false,
+          "description": "bash/sh: stop at the first failing command (default true).",
+          "required": false
+        },
+        {
+          "name": "cwd",
+          "key": "cwd",
+          "type": "string",
+          "multiple": false,
+          "description": "Where to run it (default the home folder).",
+          "required": false
+        },
+        {
+          "name": "timeout-seconds",
+          "key": "timeoutSeconds",
+          "type": "integer",
+          "multiple": false,
+          "description": "Stop it after this long (default 600). 0: never.",
+          "required": false
+        },
+        {
+          "name": "wait",
+          "key": "wait",
+          "type": "integer",
+          "multiple": false,
+          "description": "Seconds to wait for it before answering (default 20).",
+          "required": false
+        }
+      ],
+      "examples": [
+        {
+          "run": "command script <machine> --script \"set -x; uname -a; df -h\"",
+          "about": "Run several steps in one go"
+        }
+      ],
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "command stop",
+      "tool": "signal_command",
+      "route": "POST /api/v1/commands/{id}/signal",
+      "summary": "Stop a command",
+      "description": "Stops a running command and everything it started: TERM (default), INT (like Ctrl-C) or KILL. A program that ignores TERM is KILLed 5 s later.",
+      "positional": [
+        "id"
+      ],
+      "flags": [
+        {
+          "name": "id",
+          "key": "id",
+          "type": "string",
+          "multiple": false,
+          "description": "The command’s id (cmd_…), from run_command or list_commands.",
+          "required": true
+        },
+        {
+          "name": "signal",
+          "key": "signal",
+          "type": "string",
+          "multiple": false,
+          "enum": [
+            "INT",
+            "TERM",
+            "KILL",
+            "HUP"
+          ],
+          "description": "TERM (default), INT (like Ctrl-C), KILL or HUP.",
+          "required": false
+        }
+      ],
+      "examples": [
+        {
+          "run": "command stop <id>",
+          "about": "Stop it"
+        }
+      ],
+      "readOnly": false,
+      "destructive": true
+    },
+    {
+      "name": "command view",
+      "tool": "get_command",
+      "route": "GET /api/v1/commands/{id}",
+      "summary": "Check a command",
+      "description": "A command’s status, exit code and the end of its output. wait=25 waits for it to end (answering as soon as it does), so one call per 25 s follows a long one.",
+      "positional": [
+        "id"
+      ],
+      "flags": [
+        {
+          "name": "id",
+          "key": "id",
+          "type": "string",
+          "multiple": false,
+          "description": "The command’s id (cmd_…), from run_command or list_commands.",
+          "required": true
+        },
+        {
+          "name": "wait",
+          "key": "wait",
+          "type": "integer",
+          "multiple": false,
+          "description": "Seconds to wait for it to end (0 to 25).",
+          "required": false
+        }
+      ],
+      "examples": [
+        {
+          "run": "command view <id> --wait 25",
+          "about": "Wait for it to end"
+        }
+      ],
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "deployment create",
+      "tool": "deploy_app",
+      "route": "POST /api/v1/deployments",
+      "summary": "Deploy an app",
+      "description": "Puts a web app online at a public URL, from a git repository or a folder on one of your machines (write the app there first, e.g. ~/app). Loaner reads what to run from its files (loaner.json, else package.json: Next.js, Astro, Vite, or a \"start\" script that listens on $PORT; a plain index.html is served as it is), installs, builds and starts it on a machine of its own, at a URL of its name. The same name again deploys a new version at the same URL. Answers at once: get_deployment with wait 25 until ready (its url) or failed (step and error say why).",
+      "positional": [],
+      "flags": [
+        {
+          "name": "name",
+          "key": "name",
+          "type": "string",
+          "multiple": false,
+          "description": "Its name, and its URL’s: 3 to 40 lower-case letters, digits and dashes.",
+          "required": true
+        },
+        {
+          "name": "machine",
+          "key": "machine",
+          "type": "string",
+          "multiple": false,
+          "description": "A machine of yours with the app’s folder on it.",
+          "required": false
+        },
+        {
+          "name": "path",
+          "key": "path",
+          "type": "string",
+          "multiple": false,
+          "description": "The app’s folder: on that machine (default ~/app), or inside the git repository (a monorepo’s apps/web).",
+          "required": false
+        },
+        {
+          "name": "git",
+          "key": "git",
+          "type": "string",
+          "multiple": false,
+          "description": "An https git URL to deploy instead.",
+          "required": false
+        },
+        {
+          "name": "ref",
+          "key": "ref",
+          "type": "string",
+          "multiple": false,
+          "description": "The git branch or tag (default: the repository’s default).",
+          "required": false
+        },
+        {
+          "name": "env",
+          "key": "env",
+          "type": "object",
+          "multiple": false,
+          "description": "Environment for its build and start.",
+          "required": false
+        },
+        {
+          "name": "kind",
+          "key": "kind",
+          "type": "string",
+          "multiple": false,
+          "enum": [
+            "preview",
+            "app"
+          ],
+          "description": "preview (the default): stops after 2 idle hours. app: keeps running until delete_deployment.",
+          "required": false
+        }
+      ],
+      "examples": [
+        {
+          "run": "deployment create --name docs-site --git https://github.com/honojs/starter.git",
+          "about": "From git"
+        },
+        {
+          "run": "deployment create --name focus --machine <machine> --path ~/app",
+          "about": "From a machine"
+        }
+      ],
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "deployment delete",
+      "tool": "delete_deployment",
+      "route": "DELETE /api/v1/deployments/{name}",
+      "summary": "Take a deployment down",
+      "description": "Stops its machine (its URL answers 404 from then on) and forgets it.",
+      "positional": [
+        "name"
+      ],
+      "flags": [
+        {
+          "name": "name",
+          "key": "name",
+          "type": "string",
+          "multiple": false,
+          "description": "The deployment’s name.",
+          "required": true
+        }
+      ],
+      "examples": [
+        {
+          "run": "deployment delete docs-site",
+          "about": "Take it down"
+        }
+      ],
+      "readOnly": false,
+      "destructive": true
+    },
+    {
+      "name": "deployment list",
+      "tool": "list_deployments",
+      "route": "GET /api/v1/deployments",
+      "summary": "Deployments",
+      "description": "Your deployments, with their status and URL.",
+      "positional": [],
+      "flags": [],
+      "examples": [
+        {
+          "run": "deployment list",
+          "about": "Everything deployed"
+        }
+      ],
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "deployment logs",
+      "tool": "deployment_logs",
+      "route": "GET /api/v1/deployments/{name}/logs",
+      "summary": "A deployment’s logs",
+      "description": "Its build log (source, install, build: each step’s state and last lines) and its running app’s own output, apart. of: \"build\" or \"app\" for one; lines for more (40 by default). Read on or follow with read_output and the command it names.",
+      "positional": [
+        "name"
+      ],
+      "flags": [
+        {
+          "name": "name",
+          "key": "name",
+          "type": "string",
+          "multiple": false,
+          "description": "The deployment’s name.",
+          "required": true
+        },
+        {
+          "name": "of",
+          "key": "of",
+          "type": "string",
+          "multiple": false,
+          "enum": [
+            "all",
+            "build",
+            "app"
+          ],
+          "description": "Which log: build, app, or both (the default).",
+          "required": false
+        },
+        {
+          "name": "lines",
+          "key": "lines",
+          "type": "integer",
+          "multiple": false,
+          "description": "How many last lines of each (40).",
+          "required": false
+        }
+      ],
+      "examples": [
+        {
+          "run": "deployment logs docs-site --of build",
+          "about": "Why its build failed"
+        },
+        {
+          "run": "deployment logs docs-site --of app --lines 200",
+          "about": "What the running app printed"
+        }
+      ],
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "deployment view",
+      "tool": "get_deployment",
+      "route": "GET /api/v1/deployments/{name}",
+      "summary": "One deployment",
+      "description": "A deployment and how far it got: with wait it answers as soon as its build ends. Ready: its url. Failed: step and error (the end of the failing step’s output); deployment_logs has more.",
+      "positional": [
+        "name"
+      ],
+      "flags": [
+        {
+          "name": "name",
+          "key": "name",
+          "type": "string",
+          "multiple": false,
+          "description": "The deployment’s name.",
+          "required": true
+        },
+        {
+          "name": "wait",
+          "key": "wait",
+          "type": "integer",
+          "multiple": false,
+          "description": "Seconds to wait for a build in progress (at most 25).",
+          "required": false
+        }
+      ],
+      "examples": [
+        {
+          "run": "deployment view docs-site --wait 25",
+          "about": "Until it is up"
+        }
+      ],
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "event list",
+      "tool": "wait_for_events",
+      "route": "GET /api/v1/events",
+      "summary": "Wait for what happens next",
+      "description": "Events after `after` (0 for all kept): machines made, about to stop idle, stopped (with why), commands started and ended, network denials. With wait (up to 25 s) it answers the moment one happens. Call it again with the nextAfter it gave to follow along without missing anything.",
+      "positional": [],
+      "flags": [
+        {
+          "name": "after",
+          "key": "after",
+          "type": "integer",
+          "multiple": false,
+          "description": "Only events after this seq: 0, or the nextAfter the last call gave.",
+          "required": false
+        },
+        {
+          "name": "machine",
+          "key": "machine",
+          "type": "string",
+          "multiple": false,
+          "description": "Only events about this machine or its commands.",
+          "required": false
+        },
+        {
+          "name": "types",
+          "key": "types",
+          "type": "string",
+          "multiple": true,
+          "enum": [
+            "machine.created",
+            "machine.running",
+            "machine.expiring",
+            "machine.disk_low",
+            "machine.stopping",
+            "machine.stopped",
+            "machine.forked",
+            "machine.adopted",
+            "command.started",
+            "command.ended",
+            "snapshot.saved",
+            "port.opened",
+            "network.denied",
+            "webhook.disabled"
+          ],
+          "description": "Only these types, e.g. [\"command.ended\", \"machine.stopped\"].",
+          "required": false
+        },
+        {
+          "name": "wait",
+          "key": "wait",
+          "type": "integer",
+          "multiple": false,
+          "description": "Seconds to wait for the next event when there is none yet.",
+          "required": false
+        }
+      ],
+      "examples": [
+        {
+          "run": "event list --after 0",
+          "about": "Everything kept"
+        },
+        {
+          "run": "event list --machine <machine> --wait 25",
+          "about": "Wait for what happens to one machine"
+        }
+      ],
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "feature list",
+      "tool": "list_features",
+      "route": "GET /api/features",
+      "summary": "Features",
+      "description": "Every feature that can be switched off, whether it works for you and why (its own switch, a feature it needs, or FEATURES_OFF), and when one that is on cannot work now, what it waits on. A feature that is off answers its tools with 403 feature_disabled.",
+      "positional": [],
+      "flags": [],
+      "examples": [
+        {
+          "run": "feature list",
+          "about": "Which features are on"
+        }
+      ],
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "feature switch",
+      "tool": "switch_feature",
+      "route": "PATCH /api/features/{key}",
+      "summary": "Switch a feature",
+      "description": "Switches a feature on or off for everyone, one person (person:<email>) or one API key (key:<name>); state default removes that switch, so the next less specific one decides. Owner only, and only on the user’s word: a feature found off is reported to the user, never switched on to finish a task. Features that need it stop too: try with preview first, which changes nothing and lists what would change.",
+      "positional": [
+        "key"
+      ],
+      "flags": [
+        {
+          "name": "key",
+          "key": "key",
+          "type": "string",
+          "multiple": false,
+          "description": "The feature’s key, from list_features.",
+          "required": true
+        },
+        {
+          "name": "state",
+          "key": "state",
+          "type": "string",
+          "multiple": false,
+          "enum": [
+            "on",
+            "off",
+            "default"
+          ],
+          "description": "on, off, or default to remove this scope’s switch.",
+          "required": true
+        },
+        {
+          "name": "scope",
+          "key": "scope",
+          "type": "string",
+          "multiple": false,
+          "description": "everyone (the default), person:<email> or key:<name>.",
+          "required": false
+        },
+        {
+          "name": "preview",
+          "key": "preview",
+          "type": "boolean",
+          "multiple": false,
+          "description": "true: change nothing, say what would change.",
+          "required": false
+        }
+      ],
+      "examples": [
+        {
+          "run": "feature switch webhooks --state off --preview",
+          "about": "What switching it off would stop"
+        }
+      ],
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "file edit",
+      "tool": "edit_file",
+      "route": "PATCH /api/v1/machines/{machine}/files",
+      "summary": "Edit a file",
+      "description": "Changes part of a text file: replaces oldText, which must appear exactly once (whitespace and all; replaceAll for every one), with newText. Several edits apply in order, all or none. Or insertAfterLine with text. Answers the changed lines, numbered. Prefer it to write_file for any change to an existing file.",
+      "positional": [
+        "machine"
+      ],
+      "flags": [
+        {
+          "name": "machine",
+          "key": "machine",
+          "type": "string",
+          "multiple": false,
+          "description": "The machine’s id (mch_…), from create_machine or list_machines.",
+          "required": true
+        },
+        {
+          "name": "path",
+          "key": "path",
+          "type": "string",
+          "multiple": false,
+          "description": "e.g. \"~/app/main.py\"; ~ is the home folder.",
+          "required": true
+        },
+        {
+          "name": "old-text",
+          "key": "oldText",
+          "type": "string",
+          "multiple": false,
+          "description": "The exact text to replace, copied from read_file (without line numbers).",
+          "required": false
+        },
+        {
+          "name": "new-text",
+          "key": "newText",
+          "type": "string",
+          "multiple": false,
+          "description": "What goes in its place; empty deletes it.",
+          "required": false
+        },
+        {
+          "name": "replace-all",
+          "key": "replaceAll",
+          "type": "boolean",
+          "multiple": false,
+          "description": "Replace every match instead of one.",
+          "required": false
+        },
+        {
+          "name": "edits",
+          "key": "edits",
+          "type": "object",
+          "multiple": true,
+          "description": "Several replacements at once, in order (instead of oldText/newText).",
+          "required": false
+        },
+        {
+          "name": "insert-after-line",
+          "key": "insertAfterLine",
+          "type": "integer",
+          "multiple": false,
+          "description": "Insert text after this line (0 = at the top).",
+          "required": false
+        },
+        {
+          "name": "text",
+          "key": "text",
+          "type": "string",
+          "multiple": false,
+          "description": "With insertAfterLine: the lines to insert.",
+          "required": false
+        }
+      ],
+      "examples": [
+        {
+          "run": "file edit <machine> --path ~/app.py --old-text \"debug = True\" --new-text \"debug = False\"",
+          "about": "Replace one line"
+        }
+      ],
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "file list",
+      "tool": "list_dir",
+      "route": "GET /api/v1/machines/{machine}/dir",
+      "summary": "List a folder",
+      "description": "Lists a folder on a machine: names, types, sizes and last changes, folders first. Default: the home folder.",
+      "positional": [
+        "machine"
+      ],
+      "flags": [
+        {
+          "name": "machine",
+          "key": "machine",
+          "type": "string",
+          "multiple": false,
+          "description": "The machine’s id (mch_…), from create_machine or list_machines.",
+          "required": true
+        },
+        {
+          "name": "path",
+          "key": "path",
+          "type": "string",
+          "multiple": false,
+          "description": "Default \"~\".",
+          "required": false
+        }
+      ],
+      "examples": [
+        {
+          "run": "file list <machine> --path ~",
+          "about": "The home folder"
+        }
+      ],
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "file read",
+      "tool": "read_file",
+      "route": "GET /api/v1/machines/{machine}/files",
+      "summary": "Read a file",
+      "description": "Reads a file from a machine, with line numbers (text), or base64 for a binary one; the first 1024 KB of a bigger one. lines (\"40-80\") reads part of a long file. Read before edit_file so your oldText matches exactly.",
+      "positional": [
+        "machine"
+      ],
+      "flags": [
+        {
+          "name": "machine",
+          "key": "machine",
+          "type": "string",
+          "multiple": false,
+          "description": "The machine’s id (mch_…), from create_machine or list_machines.",
+          "required": true
+        },
+        {
+          "name": "path",
+          "key": "path",
+          "type": "string",
+          "multiple": false,
+          "description": "e.g. \"~/app/main.py\"; ~ is the home folder.",
+          "required": true
+        },
+        {
+          "name": "lines",
+          "key": "lines",
+          "type": "string",
+          "multiple": false,
+          "description": "Only these lines: \"40-80\", or \"40-\" to the end.",
+          "required": false
+        }
+      ],
+      "examples": [
+        {
+          "run": "file read <machine> --path ~/notes.txt",
+          "about": "Print a file"
+        }
+      ],
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "file search",
+      "tool": "search_files",
+      "route": "GET /api/v1/machines/{machine}/search",
+      "summary": "Search files",
+      "description": "Finds lines matching pattern (a regular expression) in the files under path, with file and line number; or, with only glob, the files named like it (\"*.py\"). Skips .git and node_modules unless all. Faster and tidier than grep through run_command.",
+      "positional": [
+        "machine"
+      ],
+      "flags": [
+        {
+          "name": "machine",
+          "key": "machine",
+          "type": "string",
+          "multiple": false,
+          "description": "The machine’s id (mch_…), from create_machine or list_machines.",
+          "required": true
+        },
+        {
+          "name": "path",
+          "key": "path",
+          "type": "string",
+          "multiple": false,
+          "description": "Where to look (default \"~\").",
+          "required": false
+        },
+        {
+          "name": "pattern",
+          "key": "pattern",
+          "type": "string",
+          "multiple": false,
+          "description": "What to find, e.g. \"def login|class User\".",
+          "required": false
+        },
+        {
+          "name": "glob",
+          "key": "glob",
+          "type": "string",
+          "multiple": false,
+          "description": "Only these files, e.g. \"*.ts\".",
+          "required": false
+        },
+        {
+          "name": "ignore-case",
+          "key": "ignoreCase",
+          "type": "boolean",
+          "multiple": false,
+          "description": "Match in any case.",
+          "required": false
+        },
+        {
+          "name": "all",
+          "key": "all",
+          "type": "boolean",
+          "multiple": false,
+          "description": "Also look in .git and node_modules.",
+          "required": false
+        },
+        {
+          "name": "limit",
+          "key": "limit",
+          "type": "integer",
+          "multiple": false,
+          "description": "At most this many (default 100).",
+          "required": false
+        }
+      ],
+      "examples": [
+        {
+          "run": "file search <machine> --pattern \"TODO\" --glob \"*.py\"",
+          "about": "TODOs in Python files"
+        }
+      ],
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "file write",
+      "tool": "write_file",
+      "route": "PUT /api/v1/machines/{machine}/files",
+      "summary": "Write a file",
+      "description": "Creates or replaces a whole file on a machine, making its folders. Use it for new files, rather than echo or heredocs; edit_file changes part of one.",
+      "positional": [
+        "machine"
+      ],
+      "flags": [
+        {
+          "name": "machine",
+          "key": "machine",
+          "type": "string",
+          "multiple": false,
+          "description": "The machine’s id (mch_…), from create_machine or list_machines.",
+          "required": true
+        },
+        {
+          "name": "path",
+          "key": "path",
+          "type": "string",
+          "multiple": false,
+          "description": "e.g. \"~/app/main.py\"; ~ is the home folder.",
+          "required": true
+        },
+        {
+          "name": "content",
+          "key": "content",
+          "type": "string",
+          "multiple": false,
+          "description": "The whole new content.",
+          "required": true
+        },
+        {
+          "name": "encoding",
+          "key": "encoding",
+          "type": "string",
+          "multiple": false,
+          "enum": [
+            "utf8",
+            "base64"
+          ],
+          "description": "utf8 (default) or base64 for binary.",
+          "required": false
+        }
+      ],
+      "examples": [
+        {
+          "run": "file write <machine> --path ~/hello.py --content \"print(1)\"",
+          "about": "Write a file"
+        }
+      ],
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "file write-many",
+      "tool": "write_files",
+      "route": "POST /api/v1/machines/{machine}/files/batch",
+      "summary": "Write many files",
+      "description": "Writes up to 100 files at once (a small project, a set of configs), making folders. Each file works or fails on its own.",
+      "positional": [
+        "machine"
+      ],
+      "flags": [
+        {
+          "name": "machine",
+          "key": "machine",
+          "type": "string",
+          "multiple": false,
+          "description": "The machine’s id (mch_…), from create_machine or list_machines.",
+          "required": true
+        },
+        {
+          "name": "files",
+          "key": "files",
+          "type": "object",
+          "multiple": true,
+          "description": "Each file: path and its whole content.",
+          "required": true
+        }
+      ],
+      "examples": [
+        {
+          "run": "file write-many <machine> --input files.json",
+          "about": "Write the files listed in files.json"
+        }
+      ],
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "key create",
+      "tool": "create_key",
+      "route": "POST /api/keys",
+      "summary": "Make an API key",
+      "description": "Makes an API key for one app, machine or person and returns it once: hand it to its holder, never keep it in a file or a message. Only a key set in the deployment or a signed-in person may make keys.",
+      "positional": [],
+      "flags": [
+        {
+          "name": "name",
+          "key": "name",
+          "type": "string",
+          "multiple": false,
+          "description": "Who or what holds it, e.g. `billing-app`: lowercase letters, digits and hyphens.",
+          "required": true
+        },
+        {
+          "name": "scopes",
+          "key": "scopes",
+          "type": "string",
+          "multiple": true,
+          "enum": [
+            "read",
+            "write",
+            "admin"
+          ],
+          "description": "What it may do. Left out: read and write. Add admin only for a holder that manages the service itself.",
+          "required": false
+        }
+      ],
+      "examples": [
+        {
+          "run": "key create --name billing-app",
+          "about": "A key for the billing app, shown once"
+        }
+      ],
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "key delete",
+      "tool": "delete_key",
+      "route": "DELETE /api/keys/{id}",
+      "summary": "Revoke an API key",
+      "description": "Revokes an API key at once: its next request is refused. Only a key set in the deployment or a signed-in person may revoke keys.",
+      "positional": [
+        "id"
+      ],
+      "flags": [
+        {
+          "name": "id",
+          "key": "id",
+          "type": "string",
+          "multiple": false,
+          "description": "The key’s id (`key_…`), from list_keys.",
+          "required": true
+        }
+      ],
+      "examples": [
+        {
+          "run": "key delete key_a1b2c3 --yes",
+          "about": "Revoke a key at once"
+        }
+      ],
+      "readOnly": false,
+      "destructive": true
+    },
+    {
+      "name": "key list",
+      "tool": "list_keys",
+      "route": "GET /api/keys",
+      "summary": "API keys",
+      "description": "The API keys made through the API, with when each was last used, and the names of the keys set in the deployment. The keys themselves are never shown again.",
+      "positional": [],
+      "flags": [],
+      "examples": [
+        {
+          "run": "key list",
+          "about": "Every key, and when each was last used"
+        }
+      ],
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "key policy",
+      "tool": "set_key_policy",
+      "route": "PUT /api/v1/key-policies/{name}",
+      "summary": "Limit a key",
+      "description": "Bounds what a key made with create_key may do: only machines named with namePrefix, at most maxMachines at once, idle time up to maxTtlMinutes, these network modes. For handing an agent a key of its own. A deployment key or the owner only.",
+      "positional": [
+        "name"
+      ],
+      "flags": [
+        {
+          "name": "name",
+          "key": "name",
+          "type": "string",
+          "multiple": false,
+          "description": "The key’s name.",
+          "required": true
+        },
+        {
+          "name": "name-prefix",
+          "key": "namePrefix",
+          "type": "string",
+          "multiple": false,
+          "description": "e.g. \"mcp-\"; null lifts it.",
+          "required": false
+        },
+        {
+          "name": "max-machines",
+          "key": "maxMachines",
+          "type": "integer",
+          "multiple": false,
+          "description": "The most machines at once; null lifts it.",
+          "required": false
+        },
+        {
+          "name": "max-ttl-minutes",
+          "key": "maxTtlMinutes",
+          "type": "integer",
+          "multiple": false,
+          "description": "The longest idle time; null lifts it.",
+          "required": false
+        },
+        {
+          "name": "network-modes",
+          "key": "networkModes",
+          "type": "string",
+          "multiple": true,
+          "enum": [
+            "off",
+            "open",
+            "allowlist"
+          ],
+          "description": "Allowed network modes.",
+          "required": false
+        }
+      ],
+      "examples": [
+        {
+          "run": "key policy agent-1 --name-prefix mcp- --max-machines 3",
+          "about": "A key for one agent"
+        }
+      ],
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "key view",
+      "tool": "get_key",
+      "route": "GET /api/keys/{id}",
+      "summary": "One API key",
+      "description": "One API key made through the API: name, start, maker, last use. Never the key itself.",
+      "positional": [
+        "id"
+      ],
+      "flags": [
+        {
+          "name": "id",
+          "key": "id",
+          "type": "string",
+          "multiple": false,
+          "description": "The key’s id (`key_…`), from list_keys.",
+          "required": true
+        }
+      ],
+      "examples": [
+        {
+          "run": "key view key_a1b2c3",
+          "about": "One key: its name, start and last use"
+        }
+      ],
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "machine console",
+      "tool": "read_console",
+      "route": "GET /api/v1/machines/{machine}/console",
+      "summary": "Read a machine’s console",
+      "description": "A machine’s console log: its boot, kernel messages (out of memory kills, crashes) and console shell. Read it when a machine or command ended as lost, or behaves oddly. Start at offset 0, then pass back nextOffset.",
+      "positional": [
+        "machine"
+      ],
+      "flags": [
+        {
+          "name": "machine",
+          "key": "machine",
+          "type": "string",
+          "multiple": false,
+          "description": "The machine’s id (mch_…), from create_machine or list_machines.",
+          "required": true
+        },
+        {
+          "name": "offset",
+          "key": "offset",
+          "type": "integer",
+          "multiple": false,
+          "description": "The byte to start at: 0, or the nextOffset the last read gave.",
+          "required": false
+        },
+        {
+          "name": "wait",
+          "key": "wait",
+          "type": "integer",
+          "multiple": false,
+          "description": "Seconds to wait for new bytes.",
+          "required": false
+        }
+      ],
+      "examples": [
+        {
+          "run": "machine console <machine>",
+          "about": "Its boot and kernel messages"
+        }
+      ],
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "machine create",
+      "tool": "create_machine",
+      "route": "POST /api/v1/machines",
+      "summary": "Make a Linux machine",
+      "description": "Boots a fresh Linux machine (Debian 13 by default) in about a second, ready for run_command. It has internet access and passwordless sudo as \"user\". Start here. fromSnapshot makes a copy of a saved machine instead.",
+      "positional": [],
+      "flags": [
+        {
+          "name": "name",
+          "key": "name",
+          "type": "string",
+          "multiple": false,
+          "description": "A name to find it by. One running machine has it at a time; a taken one is an error unless ifExists is \"return\".",
+          "required": false
+        },
+        {
+          "name": "if-exists",
+          "key": "ifExists",
+          "type": "string",
+          "multiple": false,
+          "enum": [
+            "fail",
+            "return"
+          ],
+          "description": "\"return\": if a running machine already has this name, get it back instead (find-or-make).",
+          "required": false
+        },
+        {
+          "name": "labels",
+          "key": "labels",
+          "type": "object",
+          "multiple": false,
+          "description": "Labels to find it by later (list_machines labels), e.g. {\"task\": \"fix-login\"}.",
+          "required": false
+        },
+        {
+          "name": "network",
+          "key": "network",
+          "type": "object",
+          "multiple": false,
+          "description": "What it may reach: {\"mode\":\"open\"} (default: the internet, not the LAN), {\"mode\":\"allowlist\",\"allow\":[\"*.github.com\"]}, or {\"mode\":\"off\"}.",
+          "required": false
+        },
+        {
+          "name": "distro",
+          "key": "distro",
+          "type": "string",
+          "multiple": false,
+          "enum": [
+            "debian",
+            "alpine"
+          ],
+          "description": "debian (default, apt) or alpine (apk).",
+          "required": false
+        },
+        {
+          "name": "template",
+          "key": "template",
+          "type": "string",
+          "multiple": false,
+          "description": "Start from this template (list_templates): an image or Dockerfile with its tools installed once.",
+          "required": false
+        },
+        {
+          "name": "runtime",
+          "key": "runtime",
+          "type": "string",
+          "multiple": false,
+          "enum": [
+            "wasm",
+            "container",
+            "vm"
+          ],
+          "description": "What runs it, if this server has more than one (list_runtimes): wasm (memory forks, slower compute) or container (Docker: native speed, file-only forks, network through an HTTP proxy). Default: the server’s first.",
+          "required": false
+        },
+        {
+          "name": "memory-mi-b",
+          "key": "memoryMiB",
+          "type": "integer",
+          "multiple": false,
+          "description": "Guest memory in MiB (default 1024).",
+          "required": false
+        },
+        {
+          "name": "disk-mi-b",
+          "key": "diskMiB",
+          "type": "integer",
+          "multiple": false,
+          "description": "The most it may write to its disk, in MiB (default 10240), where capabilities.diskQuota: past it, it stops.",
+          "required": false
+        },
+        {
+          "name": "cpus",
+          "key": "cpus",
+          "type": "integer",
+          "multiple": false,
+          "description": "CPUs, 1 to 4 (default 1).",
+          "required": false
+        },
+        {
+          "name": "ttl-minutes",
+          "key": "ttlMinutes",
+          "type": "integer",
+          "multiple": false,
+          "description": "Stop it after this many idle minutes (default 120).",
+          "required": false
+        },
+        {
+          "name": "from-snapshot",
+          "key": "fromSnapshot",
+          "type": "string",
+          "multiple": false,
+          "description": "A snapshot id (list_snapshots) to start from.",
+          "required": false
+        }
+      ],
+      "examples": [
+        {
+          "run": "machine create --name build-box",
+          "about": "A fresh Debian machine"
+        }
+      ],
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "machine delete",
+      "tool": "delete_machine",
+      "route": "DELETE /api/v1/machines/{machine}",
+      "summary": "Delete a machine",
+      "description": "Powers a machine off for good, with its files. Commands still running end as lost.",
+      "positional": [
+        "machine"
+      ],
+      "flags": [
+        {
+          "name": "machine",
+          "key": "machine",
+          "type": "string",
+          "multiple": false,
+          "description": "The machine’s id (mch_…), from create_machine or list_machines.",
+          "required": true
+        }
+      ],
+      "examples": [
+        {
+          "run": "machine delete <machine> --yes",
+          "about": "Power it off for good"
+        }
+      ],
+      "readOnly": false,
+      "destructive": true
+    },
+    {
+      "name": "machine extend",
+      "tool": "extend_machine",
+      "route": "PATCH /api/v1/machines/{id}",
+      "summary": "Keep a machine longer",
+      "description": "Keeps a machine from stopping idle: it may now sit unused for ttlMinutes from now. Use it when you will come back to a machine later, or after a machine.expiring event.",
+      "positional": [
+        "machine"
+      ],
+      "flags": [
+        {
+          "name": "machine",
+          "key": "machine",
+          "type": "string",
+          "multiple": false,
+          "description": "The machine’s id (mch_…), from create_machine or list_machines.",
+          "required": true
+        },
+        {
+          "name": "ttl-minutes",
+          "key": "ttlMinutes",
+          "type": "integer",
+          "multiple": false,
+          "description": "Idle minutes allowed from now (up to 1440).",
+          "required": true
+        }
+      ],
+      "examples": [
+        {
+          "run": "machine extend <machine> --ttl-minutes 240",
+          "about": "Four more hours idle"
+        }
+      ],
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "machine fork",
+      "tool": "fork_machine",
+      "route": "POST /api/v1/machines/{machine}/fork",
+      "summary": "Copy a machine",
+      "description": "Makes count running copies of a machine as it is now (files, installed tools, running processes), each on its own from then on, in about a second. Use it to try several fixes or approaches at once, then keep the one that works and delete the rest. Commands you started stay with the source. Each copy works or fails on its own.",
+      "positional": [
+        "machine"
+      ],
+      "flags": [
+        {
+          "name": "machine",
+          "key": "machine",
+          "type": "string",
+          "multiple": false,
+          "description": "The machine’s id (mch_…), from create_machine or list_machines.",
+          "required": true
+        },
+        {
+          "name": "count",
+          "key": "count",
+          "type": "integer",
+          "multiple": false,
+          "description": "How many copies (up to 10, and the free machine slots). Leave it out when commands says.",
+          "required": false
+        },
+        {
+          "name": "commands",
+          "key": "commands",
+          "type": "string",
+          "multiple": true,
+          "description": "One shell command per copy, started as soon as it runs (copy 1 runs the first…): try a different fix on each in one call. The answer has each command’s exit code and output.",
+          "required": false
+        },
+        {
+          "name": "cwd",
+          "key": "cwd",
+          "type": "string",
+          "multiple": false,
+          "description": "Where each command runs (default the home folder; \"~/app\" works).",
+          "required": false
+        },
+        {
+          "name": "wait",
+          "key": "wait",
+          "type": "integer",
+          "multiple": false,
+          "description": "Seconds to wait for the commands (default 20).",
+          "required": false
+        },
+        {
+          "name": "name",
+          "key": "name",
+          "type": "string",
+          "multiple": false,
+          "description": "Copies are called <name>-1 … <name>-<count>.",
+          "required": false
+        },
+        {
+          "name": "labels",
+          "key": "labels",
+          "type": "object",
+          "multiple": false,
+          "description": "Labels to find it by later (list_machines labels), e.g. {\"task\": \"fix-login\"}.",
+          "required": false
+        },
+        {
+          "name": "ttl-minutes",
+          "key": "ttlMinutes",
+          "type": "integer",
+          "multiple": false,
+          "description": "Idle minutes for the copies.",
+          "required": false
+        }
+      ],
+      "examples": [
+        {
+          "run": "machine fork <machine> --count 3 --name try",
+          "about": "Three copies: try-1, try-2, try-3"
+        }
+      ],
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "machine list",
+      "tool": "list_machines",
+      "route": "GET /api/v1/machines",
+      "summary": "Machines",
+      "description": "Your machines, the newest first. status=running keeps the ones you can use; labels or name finds the ones you made earlier.",
+      "positional": [],
+      "flags": [
+        {
+          "name": "status",
+          "key": "status",
+          "type": "string",
+          "multiple": false,
+          "enum": [
+            "booting",
+            "running",
+            "stopped",
+            "lost"
+          ],
+          "description": "Only machines in this state.",
+          "required": false
+        },
+        {
+          "name": "name",
+          "key": "name",
+          "type": "string",
+          "multiple": false,
+          "description": "Only machines with this name.",
+          "required": false
+        },
+        {
+          "name": "forked-from",
+          "key": "forkedFrom",
+          "type": "string",
+          "multiple": false,
+          "description": "Only the copies fork_machine made of this machine (mch_…); with status=running, the ones to clean up.",
+          "required": false
+        },
+        {
+          "name": "labels",
+          "key": "labels",
+          "type": "string",
+          "multiple": false,
+          "description": "Only machines with every one of these labels: \"task=fix-login,agent=a1\".",
+          "required": false
+        },
+        {
+          "name": "limit",
+          "key": "limit",
+          "type": "integer",
+          "multiple": false,
+          "description": "At most this many (default 50).",
+          "required": false
+        },
+        {
+          "name": "cursor",
+          "key": "cursor",
+          "type": "string",
+          "multiple": false,
+          "description": "Where the next page starts: the cursor the last page ended with.",
+          "required": false
+        }
+      ],
+      "examples": [
+        {
+          "run": "machine list --status running",
+          "about": "The ones you can use"
+        }
+      ],
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "machine runtimes",
+      "tool": "list_runtimes",
+      "route": "GET /api/v1/runtimes",
+      "summary": "Runtimes",
+      "description": "What can run machines on this server (the default first) and what each can do: create_machine takes one as runtime.",
+      "positional": [],
+      "flags": [],
+      "examples": [
+        {
+          "run": "machine runtimes",
+          "about": "What can run a machine here"
+        }
+      ],
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "machine stats",
+      "tool": "machine_stats",
+      "route": "GET /api/v1/machines/{machine}/stats",
+      "summary": "Check a machine",
+      "description": "What a machine is doing right now: CPU, memory, disk, network and the busiest processes. Use it to tell a stuck command from a busy one (a long install shows dpkg or a compiler near 100%), or to find what fills memory.",
+      "positional": [
+        "machine"
+      ],
+      "flags": [
+        {
+          "name": "machine",
+          "key": "machine",
+          "type": "string",
+          "multiple": false,
+          "description": "The machine’s id (mch_…), from create_machine or list_machines.",
+          "required": true
+        },
+        {
+          "name": "processes",
+          "key": "processes",
+          "type": "integer",
+          "multiple": false,
+          "description": "How many processes to list (default 20).",
+          "required": false
+        }
+      ],
+      "examples": [
+        {
+          "run": "machine stats <machine>",
+          "about": "CPU, memory and the busiest processes"
+        }
+      ],
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "machine update",
+      "tool": "update_machine",
+      "route": "PATCH /api/v1/machines/{machine}",
+      "summary": "Change a machine",
+      "description": "Renames a machine, sets labels (null removes one), or changes how long it may sit unused (ttlMinutes, from now).",
+      "positional": [
+        "machine"
+      ],
+      "flags": [
+        {
+          "name": "machine",
+          "key": "machine",
+          "type": "string",
+          "multiple": false,
+          "description": "The machine’s id (mch_…), from create_machine or list_machines.",
+          "required": true
+        },
+        {
+          "name": "name",
+          "key": "name",
+          "type": "string",
+          "multiple": false,
+          "description": "A new name, or null to drop it.",
+          "required": false
+        },
+        {
+          "name": "labels",
+          "key": "labels",
+          "type": "object",
+          "multiple": false,
+          "description": "Labels to set; null removes one; the rest stay.",
+          "required": false
+        },
+        {
+          "name": "ttl-minutes",
+          "key": "ttlMinutes",
+          "type": "integer",
+          "multiple": false,
+          "description": "Idle minutes allowed from now on.",
+          "required": false
+        }
+      ],
+      "examples": [
+        {
+          "run": "machine update <machine> --name api-tests",
+          "about": "Rename it"
+        }
+      ],
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "machine view",
+      "tool": "get_machine",
+      "route": "GET /api/v1/machines/{machine}",
+      "summary": "One machine",
+      "description": "A machine’s status, why it ended if it did, and its free memory while it runs.",
+      "positional": [
+        "machine"
+      ],
+      "flags": [
+        {
+          "name": "machine",
+          "key": "machine",
+          "type": "string",
+          "multiple": false,
+          "description": "The machine’s id (mch_…), from create_machine or list_machines.",
+          "required": true
+        }
+      ],
+      "examples": [
+        {
+          "run": "machine view <machine>",
+          "about": "Its status and memory"
+        }
+      ],
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "network set",
+      "tool": "set_network",
+      "route": "PATCH /api/v1/machines/{id}",
+      "summary": "Change what a machine may reach",
+      "description": "Sets a running machine’s network rules, from its next connection: mode open (the internet, not the LAN) or allowlist (only what allow names), allow and deny rules like \"github.com\", \"*.pypi.org\", \"10.0.0.0/8\", \"1.1.1.1:53\".",
+      "positional": [
+        "machine"
+      ],
+      "flags": [
+        {
+          "name": "machine",
+          "key": "machine",
+          "type": "string",
+          "multiple": false,
+          "description": "The machine’s id (mch_…), from create_machine or list_machines.",
+          "required": true
+        },
+        {
+          "name": "mode",
+          "key": "mode",
+          "type": "string",
+          "multiple": false,
+          "enum": [
+            "open",
+            "allowlist"
+          ],
+          "description": "open or allowlist.",
+          "required": true
+        },
+        {
+          "name": "allow",
+          "key": "allow",
+          "type": "string",
+          "multiple": true,
+          "description": "What it may reach.",
+          "required": false
+        },
+        {
+          "name": "deny",
+          "key": "deny",
+          "type": "string",
+          "multiple": true,
+          "description": "What it may never reach.",
+          "required": false
+        }
+      ],
+      "examples": [
+        {
+          "run": "network set <machine> --mode allowlist --allow \"*.github.com\"",
+          "about": "Only GitHub"
+        }
+      ],
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "network view",
+      "tool": "get_network",
+      "route": "GET /api/v1/machines/{machine}/network",
+      "summary": "A machine’s network",
+      "description": "What a machine may reach, and the connections it was refused lately with the change that would allow each. A refused connection looks like \"connection reset\" (wasm) or a 403 from its proxy (container) inside the machine: check here when a download or API call fails.",
+      "positional": [
+        "machine"
+      ],
+      "flags": [
+        {
+          "name": "machine",
+          "key": "machine",
+          "type": "string",
+          "multiple": false,
+          "description": "The machine’s id (mch_…), from create_machine or list_machines.",
+          "required": true
+        }
+      ],
+      "examples": [
+        {
+          "run": "network view <machine>",
+          "about": "Its rules and what was refused"
+        }
+      ],
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "port fetch",
+      "tool": "fetch_port",
+      "route": "POST /api/v1/machines/{machine}/ports/{port}/fetch",
+      "summary": "Call a server in a machine",
+      "description": "Sends an HTTP request to a server running inside a machine (e.g. a dev server you started on port 8000) and shows its answer. Start the server with run_command and timeoutSeconds 0 first.",
+      "positional": [
+        "machine",
+        "port"
+      ],
+      "flags": [
+        {
+          "name": "machine",
+          "key": "machine",
+          "type": "string",
+          "multiple": false,
+          "description": "The machine’s id (mch_…), from create_machine or list_machines.",
+          "required": true
+        },
+        {
+          "name": "port",
+          "key": "port",
+          "type": "integer",
+          "multiple": false,
+          "description": "The port the server listens on.",
+          "required": true
+        },
+        {
+          "name": "path",
+          "key": "path",
+          "type": "string",
+          "multiple": false,
+          "description": "Path and query (default /).",
+          "required": false
+        },
+        {
+          "name": "method",
+          "key": "method",
+          "type": "string",
+          "multiple": false,
+          "enum": [
+            "GET",
+            "POST",
+            "PUT",
+            "PATCH",
+            "DELETE",
+            "HEAD"
+          ],
+          "description": "Default GET.",
+          "required": false
+        },
+        {
+          "name": "headers",
+          "key": "headers",
+          "type": "object",
+          "multiple": false,
+          "description": "Request headers.",
+          "required": false
+        },
+        {
+          "name": "body",
+          "key": "body",
+          "type": "string",
+          "multiple": false,
+          "description": "Request body.",
+          "required": false
+        }
+      ],
+      "examples": [
+        {
+          "run": "port fetch <machine> --port 8000 --path /",
+          "about": "GET a dev server"
+        }
+      ],
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "port list",
+      "tool": "list_ports",
+      "route": "GET /api/v1/machines/{machine}/ports",
+      "summary": "Ports a machine listens on",
+      "description": "Every TCP port a server listens on inside a machine, which process holds it, and whether fetch_port reaches it.",
+      "positional": [
+        "machine"
+      ],
+      "flags": [
+        {
+          "name": "machine",
+          "key": "machine",
+          "type": "string",
+          "multiple": false,
+          "description": "The machine’s id (mch_…), from create_machine or list_machines.",
+          "required": true
+        }
+      ],
+      "examples": [
+        {
+          "run": "port list <machine>",
+          "about": "What servers listen"
+        }
+      ],
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "port share",
+      "tool": "share_port",
+      "route": "POST /api/v1/machines/{machine}/ports/{port}/share",
+      "summary": "Share a port at a public URL",
+      "description": "Gives a server inside a machine a public URL anyone can open (a browser, curl, a webhook sender): for a preview, a demo, or a callback. Start the server first (run_command with timeoutSeconds 0, then wait_for_port), bound to 0.0.0.0.",
+      "positional": [
+        "machine",
+        "port"
+      ],
+      "flags": [
+        {
+          "name": "machine",
+          "key": "machine",
+          "type": "string",
+          "multiple": false,
+          "description": "The machine’s id (mch_…), from create_machine or list_machines.",
+          "required": true
+        },
+        {
+          "name": "port",
+          "key": "port",
+          "type": "integer",
+          "multiple": false,
+          "description": "The port it listens on.",
+          "required": true
+        }
+      ],
+      "examples": [
+        {
+          "run": "port share <machine> --port 8000",
+          "about": "Its public URL"
+        }
+      ],
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "port unshare",
+      "tool": "unshare_port",
+      "route": "DELETE /api/v1/machines/{machine}/ports/{port}/share",
+      "summary": "Stop sharing a port",
+      "description": "Ends a port’s public URL at once.",
+      "positional": [
+        "machine",
+        "port"
+      ],
+      "flags": [
+        {
+          "name": "machine",
+          "key": "machine",
+          "type": "string",
+          "multiple": false,
+          "description": "The machine’s id (mch_…), from create_machine or list_machines.",
+          "required": true
+        },
+        {
+          "name": "port",
+          "key": "port",
+          "type": "integer",
+          "multiple": false,
+          "description": "The port that was shared.",
+          "required": true
+        }
+      ],
+      "examples": [
+        {
+          "run": "port unshare <machine> --port 8000",
+          "about": "End its URL"
+        }
+      ],
+      "readOnly": false,
+      "destructive": true
+    },
+    {
+      "name": "port wait",
+      "tool": "wait_for_port",
+      "route": "GET /api/v1/machines/{machine}/ports/{port}",
+      "summary": "Wait for a server to be ready",
+      "description": "Waits (up to 25 s) until a server listens on a port inside a machine, and answers the moment it does. Call it after starting a server with run_command (timeoutSeconds 0, wait 0), before fetch_port.",
+      "positional": [
+        "machine",
+        "port"
+      ],
+      "flags": [
+        {
+          "name": "machine",
+          "key": "machine",
+          "type": "string",
+          "multiple": false,
+          "description": "The machine’s id (mch_…), from create_machine or list_machines.",
+          "required": true
+        },
+        {
+          "name": "port",
+          "key": "port",
+          "type": "integer",
+          "multiple": false,
+          "description": "The port the server will listen on.",
+          "required": true
+        },
+        {
+          "name": "wait",
+          "key": "wait",
+          "type": "integer",
+          "multiple": false,
+          "description": "Seconds to wait (default 20).",
+          "required": false
+        }
+      ],
+      "examples": [
+        {
+          "run": "port wait <machine> --port 8000",
+          "about": "Until the dev server is up"
+        }
+      ],
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "snapshot delete",
+      "tool": "delete_snapshot",
+      "route": "DELETE /api/v1/snapshots/{id}",
+      "summary": "Delete a snapshot",
+      "description": "Deletes a snapshot for good.",
+      "positional": [
+        "id"
+      ],
+      "flags": [
+        {
+          "name": "id",
+          "key": "id",
+          "type": "string",
+          "multiple": false,
+          "description": "The snapshot’s id (snp_…).",
+          "required": true
+        }
+      ],
+      "examples": [
+        {
+          "run": "snapshot delete <id> --yes",
+          "about": "Delete it"
+        }
+      ],
+      "readOnly": false,
+      "destructive": true
+    },
+    {
+      "name": "snapshot list",
+      "tool": "list_snapshots",
+      "route": "GET /api/v1/snapshots",
+      "summary": "Snapshots",
+      "description": "Saved machines you can start copies of, the newest first.",
+      "positional": [],
+      "flags": [
+        {
+          "name": "limit",
+          "key": "limit",
+          "type": "integer",
+          "multiple": false,
+          "description": "At most this many (default 50).",
+          "required": false
+        },
+        {
+          "name": "cursor",
+          "key": "cursor",
+          "type": "string",
+          "multiple": false,
+          "description": "Where the next page starts.",
+          "required": false
+        }
+      ],
+      "examples": [
+        {
+          "run": "snapshot list",
+          "about": "What you can start from"
+        }
+      ],
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "snapshot save",
+      "tool": "save_snapshot",
+      "route": "POST /api/v1/machines/{machine}/snapshots",
+      "summary": "Save a machine",
+      "description": "Saves a running machine as a snapshot (its files, installed tools, everything in memory). Later, create_machine with fromSnapshot starts a ready copy in a fraction of a second, instead of installing again.",
+      "positional": [
+        "machine"
+      ],
+      "flags": [
+        {
+          "name": "machine",
+          "key": "machine",
+          "type": "string",
+          "multiple": false,
+          "description": "The machine’s id (mch_…), from create_machine or list_machines.",
+          "required": true
+        },
+        {
+          "name": "name",
+          "key": "name",
+          "type": "string",
+          "multiple": false,
+          "description": "What it is, e.g. \"python-and-git\".",
+          "required": true
+        }
+      ],
+      "examples": [
+        {
+          "run": "snapshot save <machine> --name base",
+          "about": "Save it as a starting point"
+        }
+      ],
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "telemetry view",
+      "tool": "get_telemetry",
+      "route": "GET /api/telemetry",
+      "summary": "Usage report",
+      "description": "Whether this deployment sends its daily anonymous usage report, and exactly the body it would send: coarse ranges and yes/no answers, never ids or text.",
+      "positional": [],
+      "flags": [],
+      "examples": [
+        {
+          "run": "telemetry view",
+          "about": "Whether the report is on, and what it sends"
+        }
+      ],
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "template create",
+      "tool": "create_template",
+      "route": "POST /api/v1/templates",
+      "summary": "Make a template",
+      "description": "Builds a template machines start from, from an image (\"python:3.13-slim\", \"node:22\") or a Dockerfile (FROM, RUN, ENV): tools installed once, every machine ready in a second. Builds in the background; get_template with wait 25 until ready, then create_machine with template.",
+      "positional": [],
+      "flags": [
+        {
+          "name": "name",
+          "key": "name",
+          "type": "string",
+          "multiple": false,
+          "description": "Its name: lower-case letters, digits and dashes.",
+          "required": true
+        },
+        {
+          "name": "image",
+          "key": "image",
+          "type": "string",
+          "multiple": false,
+          "description": "An image to start from (Debian, Ubuntu or Alpine based).",
+          "required": false
+        },
+        {
+          "name": "dockerfile",
+          "key": "dockerfile",
+          "type": "string",
+          "multiple": false,
+          "description": "A Dockerfile instead: FROM a Debian, Ubuntu or Alpine image, then RUN and ENV.",
+          "required": false
+        }
+      ],
+      "examples": [
+        {
+          "run": "template create --name py --image python:3.13-slim",
+          "about": "Python ready"
+        }
+      ],
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "template delete",
+      "tool": "delete_template",
+      "route": "DELETE /api/v1/templates/{name}",
+      "summary": "Delete a template",
+      "description": "No new machine starts from it; running ones go on.",
+      "positional": [
+        "name"
+      ],
+      "flags": [
+        {
+          "name": "name",
+          "key": "name",
+          "type": "string",
+          "multiple": false,
+          "description": "The template’s name.",
+          "required": true
+        }
+      ],
+      "examples": [
+        {
+          "run": "template delete py",
+          "about": "Remove it"
+        }
+      ],
+      "readOnly": false,
+      "destructive": true
+    },
+    {
+      "name": "template list",
+      "tool": "list_templates",
+      "route": "GET /api/v1/templates",
+      "summary": "Templates",
+      "description": "The templates machines can start from (create_machine with template).",
+      "positional": [],
+      "flags": [],
+      "examples": [
+        {
+          "run": "template list",
+          "about": "What machines can start from"
+        }
+      ],
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "template view",
+      "tool": "get_template",
+      "route": "GET /api/v1/templates/{name}",
+      "summary": "One template",
+      "description": "A template and how its build went; with wait it answers as soon as a build in progress ends.",
+      "positional": [
+        "name"
+      ],
+      "flags": [
+        {
+          "name": "name",
+          "key": "name",
+          "type": "string",
+          "multiple": false,
+          "description": "The template’s name.",
+          "required": true
+        },
+        {
+          "name": "wait",
+          "key": "wait",
+          "type": "integer",
+          "multiple": false,
+          "description": "Seconds to wait for a build in progress (at most 25).",
+          "required": false
+        }
+      ],
+      "examples": [
+        {
+          "run": "template view py --wait 25",
+          "about": "Wait for its build"
+        }
+      ],
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "update apply",
+      "tool": "update_loaner",
+      "route": "POST /api/v1/updates/requests",
+      "summary": "Update Loaner",
+      "description": "Asks for an update to a newer Loaner version (the newest known when version is left out). The updater checks the release’s signature, starts it, and puts the old one back if it doesn’t come up; follow with get_updates.",
+      "positional": [],
+      "flags": [
+        {
+          "name": "version",
+          "key": "version",
+          "type": "string",
+          "multiple": false,
+          "description": "The version to move to, as 1.2.3.",
+          "required": false
+        }
+      ],
+      "examples": [
+        {
+          "run": "update apply --version 0.3.0",
+          "about": "Move to 0.3.0"
+        }
+      ],
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "update status",
+      "tool": "get_updates",
+      "route": "GET /api/v1/updates",
+      "summary": "Updates",
+      "description": "The Loaner version running, the newest release the last check named, and how an update happens here (needs a key that reaches everything).",
+      "positional": [],
+      "flags": [],
+      "examples": [
+        {
+          "run": "update status",
+          "about": "What runs and what is newest"
+        }
+      ],
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "webhook create",
+      "tool": "create_webhook",
+      "route": "POST /api/v1/webhooks",
+      "summary": "Post events to a URL",
+      "description": "Subscribes a URL to events (machines stopping, commands ending…): each is POSTed as signed JSON within seconds. Answers its secret once, to check signatures. For a script or service to hear about work as it ends; an agent can follow events itself with wait_for_events. Part of the feature Webhooks (`webhooks`), which an owner can switch off: then it answers 403 feature_disabled.",
+      "positional": [],
+      "flags": [
+        {
+          "name": "url",
+          "key": "url",
+          "type": "string",
+          "multiple": false,
+          "description": "Where events are posted.",
+          "required": true
+        },
+        {
+          "name": "types",
+          "key": "types",
+          "type": "string",
+          "multiple": true,
+          "enum": [
+            "machine.created",
+            "machine.running",
+            "machine.expiring",
+            "machine.disk_low",
+            "machine.stopping",
+            "machine.stopped",
+            "machine.forked",
+            "machine.adopted",
+            "command.started",
+            "command.ended",
+            "snapshot.saved",
+            "port.opened",
+            "network.denied",
+            "webhook.disabled"
+          ],
+          "description": "Only these types (default every event).",
+          "required": false
+        }
+      ],
+      "examples": [
+        {
+          "run": "webhook create --url https://example.com/hook --types command.ended",
+          "about": "Hear when commands end"
+        }
+      ],
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "webhook delete",
+      "tool": "delete_webhook",
+      "route": "DELETE /api/v1/webhooks/{id}",
+      "summary": "Delete a webhook",
+      "description": "Stops posting events to a URL. Part of the feature Webhooks (`webhooks`), which an owner can switch off: then it answers 403 feature_disabled.",
+      "positional": [
+        "id"
+      ],
+      "flags": [
+        {
+          "name": "id",
+          "key": "id",
+          "type": "string",
+          "multiple": false,
+          "description": "The webhook’s id (whk_…).",
+          "required": true
+        }
+      ],
+      "examples": [
+        {
+          "run": "webhook delete <id> --yes",
+          "about": "Stop posting to it"
+        }
+      ],
+      "readOnly": false,
+      "destructive": true
+    },
+    {
+      "name": "webhook deliveries",
+      "tool": "webhook_deliveries",
+      "route": "GET /api/v1/webhooks/{id}/deliveries",
+      "summary": "A webhook’s deliveries",
+      "description": "The last events sent to a webhook: delivered, still being tried (and when next), or failed with why. Part of the feature Webhooks (`webhooks`), which an owner can switch off: then it answers 403 feature_disabled.",
+      "positional": [
+        "id"
+      ],
+      "flags": [
+        {
+          "name": "id",
+          "key": "id",
+          "type": "string",
+          "multiple": false,
+          "description": "The webhook’s id (whk_…).",
+          "required": true
+        }
+      ],
+      "examples": [
+        {
+          "run": "webhook deliveries <id>",
+          "about": "What it was sent"
+        }
+      ],
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "webhook list",
+      "tool": "list_webhooks",
+      "route": "GET /api/v1/webhooks",
+      "summary": "Webhooks",
+      "description": "Every webhook, and whether it is still on. Part of the feature Webhooks (`webhooks`), which an owner can switch off: then it answers 403 feature_disabled.",
+      "positional": [],
+      "flags": [],
+      "examples": [
+        {
+          "run": "webhook list",
+          "about": "Where events go"
+        }
+      ],
+      "readOnly": true,
+      "destructive": false
+    }
+  ]
+}
