@@ -117,3 +117,19 @@ describe('an upload link', () => {
     ])
   })
 })
+
+describe('an upload link on a server with a public address', () => {
+  it('points there, whichever address the deploy was asked through (a gateway, the box itself)', async () => {
+    const app = await createApp({
+      db: await testDb(),
+      env: { PUBLIC_HOST: 'loaner.example.com', STATE_DIR: mkdtempSync(join(tmpdir(), 'upload-public-')) },
+    })
+    const made = await app.request('http://gateway.example.net/api/v1/deployments', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ name: 'public-site', upload: true }),
+    })
+    const { upload } = (await made.json()) as { upload: { url: string } }
+    expect(upload.url).toMatch(/^https:\/\/loaner\.example\.com\/api\/v1\/uploads\/[A-Za-z0-9]{32}$/)
+  })
+})
