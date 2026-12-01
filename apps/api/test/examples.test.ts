@@ -161,6 +161,11 @@ describe('the OpenAPI examples', () => {
       expect(response.status, `${operation}: ${await response.clone().text()}`).toBe(status)
       ;(answers[operation] ??= {})[status] = await response.json()
     }
+    // A deploy from git starts building at once (202); the documented one waits for its upload (201)
+    await keep('POST /api/v1/deployments', 202, 'POST', '/api/v1/deployments', {
+      name: 'examples-from-git',
+      git: { url: 'https://github.com/honojs/starter.git' },
+    })
     const made = (await doc()).paths['/api/v1/machines'].post.requestBody.content['application/json'].example
     await keep('POST /api/v1/machines', 200, 'POST', '/api/v1/machines', made)
     await keep('POST /api/v1/machines/{id}/commands', 202, 'POST', `/api/v1/machines/${machine.id}/commands`, {
