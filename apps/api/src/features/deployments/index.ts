@@ -456,6 +456,12 @@ export const feature: Feature = {
       }),
     })
 
+    /** The start command of the version serving now, on its machine: not one of a build a new deploy supersedes. */
+    const servingStart = async (row?: DeploymentRow) => {
+      const start = row?.commands.start
+      return start && (await commandsRepo(db).get(start))?.machineId === row?.machineId ? start : undefined
+    }
+
     /** Starts a deploy of this row in the background; a newer one of the same name supersedes it. */
     const deploy = (row: DeploymentRow, extra: { archive?: Uint8Array; gitToken?: string } = {}) => {
       const generation = (generations.get(row.name) ?? 0) + 1
@@ -497,10 +503,7 @@ export const feature: Feature = {
           ? { type: 'machine', machine: input.machine.id, path: input.machine.path }
           : { type: 'archive' }
       const at = new Date().toISOString()
-      // Only a start command on the machine that serves now (not one of a build this deploy supersedes)
-      const carried = existing?.commands.start
-      const serving =
-        carried && (await commandsRepo(db).get(carried))?.machineId === existing?.machineId ? carried : undefined
+      const serving = await servingStart(existing)
       const row: DeploymentRow = {
         name: input.name,
         kind: input.kind,
@@ -539,13 +542,15 @@ export const feature: Feature = {
         })
       if (bytes[0] !== 0x1f || bytes[1] !== 0x8b)
         throw new ProblemError('bad_request', { detail: 'Send a tar.gz of the app’s folder (its files at the top).' })
+      const serving = await servingStart(existing)
       const row: DeploymentRow = {
         ...existing,
         status: 'building',
         step: 'machine',
         error: null,
         source: { type: 'archive' },
-        commands: {},
+        // The serving version's app stays supervised until the new one takes over
+        commands: serving ? { start: serving } : {},
         updatedAt: new Date().toISOString(),
       }
       await repo.update(row.name, row)
