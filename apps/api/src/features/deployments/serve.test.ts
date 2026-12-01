@@ -52,3 +52,28 @@ describe('the static server', () => {
     expect(await get('/.well-known/security.txt')).toEqual([200, 'Contact: a@b.c'])
   })
 })
+
+describe('the static server on a site with its own 404 page', () => {
+  it('shows that page with a 404, and still serves the pages it has', async () => {
+    const site = join(root, 'pages')
+    mkdirSync(join(site, 'blog'), { recursive: true })
+    writeFileSync(join(site, 'index.html'), '<title>Home</title>')
+    writeFileSync(join(site, 'blog', 'index.html'), '<title>Blog</title>')
+    writeFileSync(join(site, '404.html'), '<title>Lost</title>')
+    const other = port + 1
+    const child = spawn(process.execPath, [join(root, 'serve.mjs'), site], {
+      env: { ...process.env, PORT: String(other) },
+    })
+    try {
+      const at = (path: string) =>
+        fetch(`http://127.0.0.1:${other}${path}`).then(async (r) => [r.status, await r.text()])
+      for (let tries = 0; tries < 50 && !(await at('/').catch(() => null)); tries++)
+        await new Promise((resolve) => setTimeout(resolve, 100))
+      expect(await at('/blog/')).toEqual([200, '<title>Blog</title>'])
+      expect(await at('/nope')).toEqual([404, '<title>Lost</title>'])
+      expect(await at('/missing.png')).toEqual([404, '<title>Lost</title>'])
+    } finally {
+      child.kill()
+    }
+  })
+})

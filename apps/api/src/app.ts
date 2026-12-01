@@ -93,6 +93,8 @@ export type Env = {
   WARM_TEMPLATES?: string
   /** Guest memory a machine gets unless it asks, in MiB (default 1024). */
   MACHINE_MEMORY_MIB?: string
+  /** Memory a deployment's machine gets unless the deploy asks, in MiB (default 2048, at most the largest machine): builds need more. */
+  DEPLOY_MEMORY_MIB?: string
   /** What a machine may write to its disk unless it asks, in MiB, where its runtime tracks it (default 10240). */
   MACHINE_DISK_MIB?: string
   /** `keys` asks every caller for an API key; `open` (the default here, a local box; the image says keys) lets anyone in. */

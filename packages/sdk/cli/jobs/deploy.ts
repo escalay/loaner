@@ -64,6 +64,10 @@ export const deploy = defineJob({
     },
     'env-file': { type: 'string', description: 'A .env file whose values its build and start get.' },
     env: { type: 'string', description: 'KEY=value for its build and start; give it again for more.', multiple: true },
+    memory: {
+      type: 'number',
+      description: 'Its machine’s memory in MiB, when a build ran out (the failure says how much to ask for).',
+    },
   },
   examples: [
     { run: 'deploy', about: 'This folder, named after its package.json' },
@@ -81,7 +85,13 @@ export const deploy = defineJob({
     const archive = await packFolder(args.folder)
     await answerOf(
       ctx,
-      await ctx.api('POST', DEPLOYMENTS, { name, kind: args.preview ? 'preview' : 'app', env, upload: true }),
+      await ctx.api('POST', DEPLOYMENTS, {
+        name,
+        kind: args.preview ? 'preview' : 'app',
+        env,
+        upload: true,
+        ...(args.memory ? { memoryMiB: args.memory } : {}),
+      }),
     )
     ctx.progress(`Uploading ${Math.ceil(archive.length / 1024)} KB as ${name}`)
     let card = await answerOf<Card>(
@@ -100,7 +110,9 @@ export const deploy = defineJob({
         status: 422,
         detail: `${card.error ?? ''}\nloaner logs ${name} --of build shows each step.`,
       })
-    ctx.progress(`Ready: ${name} is served, and kept up${args.preview ? ' until it idles for 2 hours' : ' until deleted'}`)
+    ctx.progress(
+      `Ready: ${name} is served, and kept up${args.preview ? ' until it idles for 2 hours' : ' until deleted'}`,
+    )
     if (ctx.jsonMode) ctx.json(card)
     else ctx.print(card.url ?? '')
   },

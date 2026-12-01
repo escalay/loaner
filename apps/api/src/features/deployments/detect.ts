@@ -140,10 +140,17 @@ createServer((req, res) => {
   // Dot files (.git, .env) are never served; .well-known is
   const hidden = path.split('/').some((part) => part.startsWith('.') && part !== '.well-known')
   if (!asked.startsWith(root) || hidden) return res.writeHead(404, { 'content-type': 'text/plain' }).end('Not found')
-  // A single-page app's routes: anything not a file gets its index.html
-  const file = fileOf(asked) ?? fileOf(asked + '.html') ?? (extname(path) ? null : fileOf(join(root, 'index.html')))
-  if (!file) return res.writeHead(404, { 'content-type': 'text/plain' }).end('Not found')
-  res.writeHead(200, { 'content-type': types[extname(file)] ?? 'application/octet-stream' })
-  createReadStream(file).pipe(res)
+  const file = fileOf(asked) ?? fileOf(asked + '.html')
+  // A site with its own 404 page (Astro, Next's export, most generators) shows it, with the status a missing page has
+  const missing = file ? null : fileOf(join(root, '404.html'))
+  if (missing) {
+    res.writeHead(404, { 'content-type': types['.html'] })
+    return createReadStream(missing).pipe(res)
+  }
+  // A single-page app's routes: anything else not a file gets its index.html
+  const page = file ?? (extname(path) ? null : fileOf(join(root, 'index.html')))
+  if (!page) return res.writeHead(404, { 'content-type': 'text/plain' }).end('Not found')
+  res.writeHead(200, { 'content-type': types[extname(page)] ?? 'application/octet-stream' })
+  createReadStream(page).pipe(res)
 }).listen(port, '0.0.0.0')
 `

@@ -54,6 +54,7 @@ deploy, check, then report.
    | `detect` | no package.json, index.html or loaner.json at the top of `path` | point `path` at the app, or add a loaner.json |
    | `install` | a lockfile out of date with package.json, or a package that needs another Node | update the lockfile, or set `install` in loaner.json (`npm install`) |
    | `build` | a variable the build reads is missing, a type or lint error | pass it in `env`, or fix the code |
+   | `install` or `build`, killed (exit 137) | out of memory: image optimisation, a big bundle | deploy again with the `memoryMiB` the error names (`--memory` for `loaner deploy`) |
    | `start` | it listens on another port or on localhost, or crashes at start | listen on `$PORT` on `0.0.0.0`; deployment_logs `of` "app" says why it crashed |
 
    To fix a git repository you can't push to, make a machine from the `node` template, `git clone` it there, change
