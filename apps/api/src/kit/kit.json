@@ -1,7 +1,7 @@
 {
   "$comment": "Written by @escalay/kit; hashes are of the files as the kit last wrote them.",
   "source": "@escalay/kit",
-  "version": "1.45.0",
+  "version": "1.45.2",
   "modules": [
     "core",
     "db",
