@@ -1,0 +1,9 @@
+---
+// A static site: built once into dist/, which Loaner serves as it is
+const built = new Date().toISOString()
+---
+
+<html lang="en">
+  <head><title>Astro on Loaner</title></head>
+  <body><h1>Hello from Astro on Loaner, built at {built}</h1></body>
+</html>

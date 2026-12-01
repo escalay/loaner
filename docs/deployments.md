@@ -18,7 +18,7 @@ below).
 | 4 | Deployments as previews: the routes, MCP tools, pipeline and logs | merged, #55, #56 |
 | 5 | Supervision: an app kept running, and deployments of kind `app` | merged, #58 |
 | 6 | Stable names that survive a redeploy | merged, #60 |
-| 7 | The `loaner` CLI, the SDK methods and the examples | SDK merged, #62; CLI in review; examples next |
+| 7 | The `loaner` CLI, the SDK methods and the examples | SDK #62, CLI #63 merged; examples in review |
 
 Each step is its own pull request and leaves Loaner working.
 

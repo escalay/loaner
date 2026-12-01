@@ -25,6 +25,26 @@ disk in its memory, so those templates ask for 3 and 4 GiB.
 `apps/api/test/runnable-examples.test.ts` runs them against a real server, so they keep working as the API changes:
 the quick ones on every change, the template ones with `SLOW_EXAMPLES=1`.
 
+## Deploy an app
+
+Three apps to put online with one command, each kept at a URL of its name:
+
+```sh
+npx loaner-sdk auth login https://loaner.example.com
+npx loaner-sdk deploy examples/deploy-hono --env GREETING=me    # prints https://deploy-hono-…
+```
+
+| Folder | What Loaner does with it |
+|---|---|
+| [deploy-hono](deploy-hono) | An API: installs it and runs its `start` script on `$PORT` |
+| [deploy-next](deploy-next) | Next.js: `next build`, then `next start` |
+| [deploy-astro](deploy-astro) | A static Astro site: `astro build`, then serves `dist/` |
+
+None of them has a setting for Loaner: it reads what to run from `package.json`. The same from code is
+`loaner.deployments.deploy('examples/deploy-hono', { name: 'deploy-hono' })`.
+`apps/api/test/deploy-examples.test.ts` deploys them on a server with Docker: Hono on every change, the others with
+`SLOW_EXAMPLES=1`.
+
 ## Claude Code, over MCP
 
 No code at all: add the server, and the agent gets every operation as a tool.
