@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.8.0](https://github.com/escalay/loaner/compare/v0.7.0...v0.8.0) (2026-12-01)
+
+
+### Features
+
+* **deployments:** run an app on the Node it pins and the pnpm its lockfile needs ([#94](https://github.com/escalay/loaner/issues/94)) ([ce32628](https://github.com/escalay/loaner/commit/ce32628d2d23e689c5f1968b3032a97ce262d786))
+
+
+### Documentation
+
+* 0.8.0 notes ([#95](https://github.com/escalay/loaner/issues/95)) ([0f7a6ab](https://github.com/escalay/loaner/commit/0f7a6abd30c31e4e8931e48e35e239ac4fd56c29))
+* **benchmarks:** where a fork's time goes on 0.7.0 ([#92](https://github.com/escalay/loaner/issues/92)) ([126f4b8](https://github.com/escalay/loaner/commit/126f4b81ab5e19f43f34b42ad35fea987fcc4615))
+
 ## [0.7.0](https://github.com/escalay/loaner/compare/v0.6.4...v0.7.0) (2026-12-01)
 
 
