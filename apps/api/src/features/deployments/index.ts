@@ -190,10 +190,11 @@ const routes = {
     tags: [TAG],
     summary: 'Deploy an app',
     description:
-      'Puts an app online: its code from a git repository, a folder on one of your machines, or an upload (`upload: true`, then PUT a tar.gz to `_links.upload`), on a machine of its own. Loaner reads what to run from its files (`loaner.json`, else package.json: Next.js, Astro, Vite, or a `start` script; a plain `index.html` is served as it is), installs with its lockfile’s manager, builds, starts it on $PORT and serves it at a URL of its name. Answers 202; `GET _links.self?wait=25` until `status` is `ready` (its `url`) or `failed`. The same name again deploys a new version at the same URL: the old one serves until the new one is ready.',
+      'Puts an app online: its code from a git repository, a folder on one of your machines, or an upload (`upload: true`: answers 201 with `upload.url`, a link that takes the folder with no key, and `upload.send`, the command that sends it), on a machine of its own. Loaner reads what to run from its files (`loaner.json`, else package.json: Next.js, Astro, Vite, or a `start` script; a plain `index.html` is served as it is), installs with its lockfile’s manager, builds, starts it on $PORT and serves it at a URL of its name. Answers 202 (201 for an upload); `GET _links.self?wait=25` until `status` is `ready` (its `url`) or `failed`. The same name again deploys a new version at the same URL: the old one serves until the new one is ready.',
     request: { body: { required: true, content: { 'application/json': { schema: CreateSchema } } } },
     responses: {
-      202: ok('Deploying, or waiting for its upload.', DeploymentSchema),
+      201: ok('Waiting for its upload (`upload: true`): `upload.url` takes the code.', DeploymentSchema),
+      202: ok('Deploying.', DeploymentSchema),
       ...problemResponses(400, 401, 404, 409),
     },
   }),
@@ -638,7 +639,9 @@ export const feature: Feature = {
         const url = `${origin}${UPLOADS}/${token}`
         card.upload = { url, expiresAt: row.uploadExpires!, send: sendCommand(url) }
       }
-      return c.json(card, 202, { location: `${PATH}/${row.name}` })
+      // Waiting for code is done for now (201): an MCP client reads a 202 as a call still running, and its agent
+      // would never see the link
+      return c.json(card, token ? 201 : 202, { location: `${PATH}/${row.name}` })
     }
 
     /** Builds the code a request carries as a new version of `existing`: 202 and its card. */

@@ -98,6 +98,16 @@ describe('loaner deploy, logs and open', () => {
     expect((await loaner(['deployment', 'delete', 'site', '--yes'])).code).toBe(0)
   })
 
+  it('hands an agent over MCP the upload link and the command that sends a folder there', async () => {
+    const made = await loaner(['deployment', 'create', '--name', 'over-mcp', '--upload'])
+    expect(made.code, made.err).toBe(0)
+    expect(made.out).toContain('over-mcp · preview · waiting at upload')
+    expect(made.out).toMatch(
+      /npx -y loaner-sdk deploy <folder> --upload 'http:\/\/localhost\/api\/v1\/uploads\/[A-Za-z0-9]{32}'/,
+    )
+    await loaner(['deployment', 'delete', 'over-mcp', '--yes'])
+  })
+
   it('sends a folder to an upload link signed out, and says where it failed', async () => {
     const made = await app.request('/api/v1/deployments', {
       method: 'POST',
