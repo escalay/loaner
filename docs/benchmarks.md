@@ -38,6 +38,12 @@ steps above take: starting a container 0.9 to 1.3 s, an exec 0.3 to 0.7 s, a com
 5.4 s. The CPU was idle with no steal. The disk was the cost: it streams at 413 MB/s, but every synced 4 KB write
 takes 6.3 ms, where a local NVMe disk takes well under 1 ms, and Docker syncs on every container it makes or commits.
 
+**A fork is one commit and one boot.** Its `machine.forked` event says where its time went (0.7.0 on), so a fork was
+timed again on a 4 vCPU / 8 GB VPS (Loaner 0.7.0, 2026-12-01): saving the source took 1.4 to 2 s, and its copies
+boot from that image at the same time, one copy in 1.1 to 1.4 s and each of five in 1.6 to 2 s. Copying five
+costs about half a second more than copying one, so Loaner adds no queue; the rest is Docker's commit and start on
+that disk. Five copies took 4.9 s at the median and 8.3 s at p95 there, called from another continent.
+
 ### Wasm machines on the same box
 
 | Step (`runtime: "wasm"`, 10 runs) | p50 | p95 |
