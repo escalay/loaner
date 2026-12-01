@@ -560,6 +560,7 @@ export const createPool = ({
     const source = (await repo.get(id))!
     capable(source, 'fork')
     const release = reserve(spec.count)
+    const began = performance.now()
     let bytes: Uint8Array
     try {
       bytes = await save(id, 'fork')
@@ -567,10 +568,13 @@ export const createPool = ({
       for (let slot = 0; slot < spec.count; slot++) release()
       throw error
     }
+    const savedMs = Math.round(performance.now() - began)
+    const bootMs: number[] = []
     const labels = { ...labelsOf(source), ...spec.labels }
     const policy = JSON.parse(source.network) as NetworkPolicy
     const forks = await Promise.all(
       Array.from({ length: spec.count }, async (_, index): Promise<ForkSlot> => {
+        const booting = performance.now()
         try {
           const machine = await create(
             {
@@ -593,6 +597,7 @@ export const createPool = ({
             },
             release,
           )
+          bootMs[index] = Math.round(performance.now() - booting)
           return { index, machine }
         } catch (error) {
           return {
@@ -609,6 +614,9 @@ export const createPool = ({
     await emit('machine.forked', id, {
       forks: forks.flatMap((slot) => ('machine' in slot ? [slot.machine.id] : [])),
       failed: forks.filter((slot) => 'problem' in slot).length,
+      // Where a fork's time went: saving the source once, then each copy's boot from it (they run at once)
+      savedMs,
+      bootMs,
     })
     return { source, forks }
   }
