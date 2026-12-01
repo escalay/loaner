@@ -1,5 +1,43 @@
 # Changelog
 
+## [0.5.0](https://github.com/escalay/loaner/compare/v0.4.0...v0.5.0) (2026-12-01)
+
+
+### Features
+
+* **cli:** the loaner command, with deploy, logs and open ([#63](https://github.com/escalay/loaner/issues/63)) ([62eeff2](https://github.com/escalay/loaner/commit/62eeff27f1c6e2b189287c45904090d1371053d3))
+* **deploy:** keep 10 machines warm and allow 16 at once by default ([#51](https://github.com/escalay/loaner/issues/51)) ([378a6f6](https://github.com/escalay/loaner/commit/378a6f65b7a67a04f670899dff22f77d9606022e))
+* **deployments:** deploy an app in one call ([#55](https://github.com/escalay/loaner/issues/55)) ([0e6dca9](https://github.com/escalay/loaner/commit/0e6dca970a7dc944b8b99d3c6cd4d6744d7f9d1a))
+* **deployments:** keep a deployed app running ([#58](https://github.com/escalay/loaner/issues/58)) ([291ee1a](https://github.com/escalay/loaner/commit/291ee1a15d3c2ba77bfcb2dedf12e99129f99a1c))
+* **deployments:** serve each deployment at a URL of its name ([#60](https://github.com/escalay/loaner/issues/60)) ([e30c3d9](https://github.com/escalay/loaner/commit/e30c3d934b7d967e2a62e6cd0e3bc162033d0f5a))
+* **examples:** deploy a Hono, a Next.js and an Astro app ([#64](https://github.com/escalay/loaner/issues/64)) ([721eb08](https://github.com/escalay/loaner/commit/721eb08f48f7c31df84af4eeb4da5177f3b30b6c))
+* **machines:** keep machines warm from templates ([#54](https://github.com/escalay/loaner/issues/54)) ([b79f019](https://github.com/escalay/loaner/commit/b79f0192359b25d648edcc65b85826deeaf9249f))
+* **sdk:** deploy a folder, and manage deployments ([#62](https://github.com/escalay/loaner/issues/62)) ([eeddcf4](https://github.com/escalay/loaner/commit/eeddcf4af6e5ef2aaa4089b8d05f5f408d5bb868))
+* **templates:** build Loaner's own node template at start ([#53](https://github.com/escalay/loaner/issues/53)) ([9202507](https://github.com/escalay/loaner/commit/92025079f5f8e1815be00d41e19ddb0865618393))
+* **templates:** build templates for wasm machines too ([#43](https://github.com/escalay/loaner/issues/43)) ([56f43ad](https://github.com/escalay/loaner/commit/56f43ad9651a8d6ffeae8a217c330ece171308b3))
+
+
+### Fixes
+
+* **deployments:** keep the serving app supervised through an upload ([#61](https://github.com/escalay/loaner/issues/61)) ([66f334d](https://github.com/escalay/loaner/commit/66f334d547bf94dde3cff5d9290770b07a1e5d65))
+* **deployments:** name where an app listens when it misses $PORT ([#65](https://github.com/escalay/loaner/issues/65)) ([54eb4ae](https://github.com/escalay/loaner/commit/54eb4ae0649b780bd199835907a802ee7f4dec5f))
+* **deployments:** never keep a git token or serve dot files ([#56](https://github.com/escalay/loaner/issues/56)) ([7fe348d](https://github.com/escalay/loaner/commit/7fe348d00a600f0c961ae23208b648954ca2c3aa))
+* **docker:** build again when containerd drops a layer's lease ([#45](https://github.com/escalay/loaner/issues/45)) ([74cf173](https://github.com/escalay/loaner/commit/74cf173dc77348e19a8de59135d1a4926295e535))
+* **docker:** build again when containerd loses a layer ([#42](https://github.com/escalay/loaner/issues/42)) ([55fc8a2](https://github.com/escalay/loaner/commit/55fc8a26b6dd152436f3f503ea7a7ce0085a889f))
+* **unkernel:** retry a distro fetch and cache images in CI ([#59](https://github.com/escalay/loaner/issues/59)) ([b677146](https://github.com/escalay/loaner/commit/b67714609e2ccc63c9390d373ddf8fa99fd0d31e))
+
+
+### Documentation
+
+* **benchmarks:** how far one box goes ([#50](https://github.com/escalay/loaner/issues/50)) ([f453555](https://github.com/escalay/loaner/commit/f4535557cd8736c5f6028164ff9e29ab80f347c9))
+* count the mcp tools again ([#40](https://github.com/escalay/loaner/issues/40)) ([685a922](https://github.com/escalay/loaner/commit/685a922ef2c1db6cf5395c4f8bd12e59b6f61a92))
+* **deployments:** record what is built and what comes next ([#57](https://github.com/escalay/loaner/issues/57)) ([3442657](https://github.com/escalay/loaner/commit/3442657c06803213bed1ff12a6da11aeaa2b9be6))
+* **examples:** add a Playwright box and a Python data box, on both runtimes ([#44](https://github.com/escalay/loaner/issues/44)) ([aa57e10](https://github.com/escalay/loaner/commit/aa57e1085f57a40d6d0c6534a1f616a47b698ccf))
+* **guide:** take an agent from a repository to a checked URL ([#66](https://github.com/escalay/loaner/issues/66)) ([7937260](https://github.com/escalay/loaner/commit/79372600aee64b6a8498699b34fbb449dd1a6be1))
+* plan one-step deployments ([#52](https://github.com/escalay/loaner/issues/52)) ([3cd35f9](https://github.com/escalay/loaner/commit/3cd35f9007aec3e3f4ec1fe334b0e961965238c6))
+* record the README demo as the browser fix ([#47](https://github.com/escalay/loaner/issues/47)) ([039be1a](https://github.com/escalay/loaner/commit/039be1a78e923a616bc863c9bd934f5f0a628a12))
+* **releases:** lead 0.5.0's notes with deployments and the CLI ([#68](https://github.com/escalay/loaner/issues/68)) ([c90b392](https://github.com/escalay/loaner/commit/c90b3923768a1f0de012599fcae84cb8e0544097))
+
 ## [0.4.0](https://github.com/escalay/loaner/compare/v0.3.0...v0.4.0) (2026-11-30)
 
 
