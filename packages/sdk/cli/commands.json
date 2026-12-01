@@ -6,7 +6,7 @@
       "name": "deploy",
       "job": "deploy",
       "summary": "Put a folder online at a URL of its name, built and kept running",
-      "description": "Packs the folder (inside a git repository what git keeps; never node_modules, .git or .env files), uploads it, and waits while Loaner builds and starts it. Prints its URL, which stays the same when you deploy the same name again. Next.js, Astro, Vite and any app with a \"start\" script need nothing else; a loaner.json says what to run otherwise.",
+      "description": "Packs the folder (inside a git repository what git keeps; never node_modules, .git or .env files), uploads it, and waits while Loaner builds and starts it. Prints its URL, which stays the same when you deploy the same name again. Next.js, Astro, Vite and any app with a \"start\" script listening on $PORT need nothing else; a loaner.json says what to run otherwise. In a monorepo, give the app’s own folder: a lockfile at the top isn’t in it, so it installs with npm install.",
       "positional": [
         "folder"
       ],

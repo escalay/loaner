@@ -69,7 +69,7 @@ describe('loaner deploy, logs and open', () => {
     const folder = mkdtempSync(join(tmpdir(), 'My Site-'))
     expect(nameOf(folder)).toMatch(/^my-site-/)
     writeFileSync(join(folder, 'package.json'), '{"name":"@acme/Docs_Site"}')
-    expect(nameOf(folder)).toBe('docs-site')
+    expect(nameOf(folder)).toBe('acme-docs-site')
     expect(envOf('# keys\nexport API_URL="https://a.b"\nEMPTY=\nTOKEN=\'x=y\'\nnot a pair\n')).toEqual({
       API_URL: 'https://a.b',
       EMPTY: '',
