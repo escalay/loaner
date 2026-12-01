@@ -23,7 +23,7 @@ beforeAll(async () => {
     env: { ...process.env, PORT: String(port) },
   })
   server.kill = () => child.kill()
-  for (let tries = 0; tries < 50; tries++) {
+  for (let tries = 0; tries < 200; tries++) {
     if (
       await fetch(`http://127.0.0.1:${port}/`).then(
         () => true,
@@ -33,7 +33,7 @@ beforeAll(async () => {
       return
     await new Promise((resolve) => setTimeout(resolve, 100))
   }
-})
+}, 30_000)
 afterAll(() => server.kill())
 
 const get = (path: string) => fetch(`http://127.0.0.1:${port}${path}`).then(async (r) => [r.status, await r.text()])
@@ -67,7 +67,8 @@ describe('the static server on a site with its own 404 page', () => {
     try {
       const at = (path: string) =>
         fetch(`http://127.0.0.1:${other}${path}`).then(async (r) => [r.status, await r.text()])
-      for (let tries = 0; tries < 50 && !(await at('/').catch(() => null)); tries++)
+      // A busy CI runner can take seconds to start a Node process
+      for (let tries = 0; tries < 200 && !(await at('/').catch(() => null)); tries++)
         await new Promise((resolve) => setTimeout(resolve, 100))
       expect(await at('/blog/')).toEqual([200, '<title>Blog</title>'])
       expect(await at('/nope')).toEqual([404, '<title>Lost</title>'])
@@ -75,5 +76,5 @@ describe('the static server on a site with its own 404 page', () => {
     } finally {
       child.kill()
     }
-  })
+  }, 30_000)
 })
