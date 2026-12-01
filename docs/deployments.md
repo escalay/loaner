@@ -5,7 +5,8 @@ a git repository, a folder already on a machine, or an upload. Loaner builds it 
 and shares its port at a URL. Next.js, Astro, Vite, Hono, any Node app with a `start` script and plain static sites
 need no settings; anything else says what to run in a `loaner.json`.
 
-Decided on 2026-11-30. Deployments and their supervision are built; stable names and the CLI are next (Status, below).
+Decided on 2026-11-30. Deployments, their supervision and their stable names are built; the CLI is next (Status,
+below).
 
 ## Status
 
@@ -16,7 +17,7 @@ Decided on 2026-11-30. Deployments and their supervision are built; stable names
 | 3 | The kit's CLI engine closes three gaps: following long calls, browser sign-in, raw REST in jobs | in progress, escalay/api-kit |
 | 4 | Deployments as previews: the routes, MCP tools, pipeline and logs | merged, #55, #56 |
 | 5 | Supervision: an app kept running, and deployments of kind `app` | merged, #58 |
-| 6 | Stable names that survive a redeploy | next |
+| 6 | Stable names that survive a redeploy | in review |
 | 7 | The `loaner` CLI, the SDK methods and the examples | after 3 and 6 |
 
 Each step is its own pull request and leaves Loaner working.
@@ -42,9 +43,11 @@ With a deployment the same app is `deploy_app` and one `get_deployment` call.
 - **Two kinds.** `preview` (the default) stops after `ttlMinutes` idle (120 by default), like any machine; visits to
   its URL count as use. `app` keeps running until it is deleted: its machine never idles out. Both are supervised:
   their app starts again when it exits and after a Loaner restart.
-- **Stable names** (step 6). A deployment named `focus` answers at `focus` in the shared-port host template
-  (`focus-loaner.escalay.space` on the maintainers' server) and keeps that URL across redeploys. Until then each
-  deploy gets a new random URL.
+- **Stable names.** A deployment named `focus` answers at `focus` in the shared-port host template
+  (`focus-loaner.escalay.space` on the maintainers' server) and keeps that URL across redeploys. A name is 3 to 40
+  lower-case letters, digits and dashes; one of 24 or more has a dash, so it never looks like a machine share's
+  random slug, and a few words (`api`, `www`, `admin`, `login`, `loaner` and the like) are reserved. The deployment's
+  name is held by one owner, so its URL is too.
 - **Three sources.** A git URL (with a ref, a folder for a monorepo, and a token for a private repository), a folder
   on one of the caller's machines (for an agent that wrote the app there), or a `.tar.gz` upload (the CLI and SDK
   pack a folder, respecting `.gitignore`).
@@ -144,14 +147,15 @@ Both point at ordinary commands, so `read_output` and `GET /api/v1/commands/{id}
 ## Redeploys and failures
 
 - **The same name again** builds the new version on a new machine. The old one keeps serving until the new one is
-  ready, then its machine stops. A failed build leaves the old version serving.
+  ready: its name moves to the new machine once the new version answers, then the old machine stops. The URL
+  answers throughout. A failed build leaves the old version serving.
 - **A newer deploy of a name** supersedes one still building: the older stops at its next step and its machine
   stops.
 - **A failure** before **start** stops the new machine. One at **start** or **share** keeps its machine for its logs
   until it idles out. Either way the version that served before goes on serving, supervised.
 - **At a swap** the machine to retire is read from the stored deployment, so two deploys ending together can't leave
   one running unseen.
-- **Delete** stops the serving machine, and a build in progress stops at its next step.
+- **Delete** ends its URL and stops the serving machine, and a build in progress stops at its next step.
 
 ## Secrets
 
@@ -183,15 +187,11 @@ Supervision is internal: public service routes and tools for any machine are a f
 
 ## Still to build
 
-### 6. Stable names
+### 6. Stable names: rollout
 
-- Shares gain an optional `name`: a DNS label of 3 to 40 characters that contains a dash or is under 24 characters
-  long (so it can never look like a slug), not on a reserved list, held by one owner.
-- `slugOf` reads a label of either shape, for routing and for `/api/ports/tls-ask`.
-- A deployment holds its name. A redeploy moves the name to the new machine only once it answers, then retires the
-  old machine.
-- On the maintainers' server, contabo-1's `loaner-forward.yaml` and contabo-2's `loaner-ports` router accept
-  `^[a-z0-9-]+-loaner\.escalay\.space$`, not only 24-character slugs.
+Built: a deployment's port is shared under its name, moved to the new machine at the swap, and unshared when it is
+deleted. On the maintainers' server, contabo-1's `loaner-forward.yaml` and contabo-2's `loaner-ports` router still
+pass only 24-character slugs; with the release that carries names they accept `^[a-z0-9-]+-loaner\.escalay\.space$`.
 
 ### 7. The CLI and the SDK
 
