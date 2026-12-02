@@ -104,7 +104,9 @@ customers; that slice is the test's, not Loaner's.)
 **Wasm machines from a template held several copies of it.** Each machine made from a wasm template (or forked from a
 wasm machine) kept copies of the saved memory on the server for its whole life, besides the one it runs in: two
 agents and one fork filled the 3 GB. Since 0.7.0 it keeps one: a machine from a template that saved 226 MiB takes
-about 480 MB of the server, where it took 1,160 MB before (Linux, Node 26, 2026-12-01). Installing pandas, matplotlib and DuckDB into a wasm template had not finished
+about 480 MB of the server, where it took 1,160 MB before (Linux, Node 26, 2026-12-01). Since 0.8.2 the machine's
+worker lets go of that one too once the machine is running: three machines from a 512 MiB template holding 64 MiB of
+data took 97 MiB each, where they took 185 MiB (Linux, Node 26, 2026-12-02). Installing pandas, matplotlib and DuckDB into a wasm template had not finished
 after 95 minutes on this box, where a wasm machine runs on one emulated core; plain Python built in 4 minutes, and
 its analysis took 9.3 s where a container takes well under one. Data work belongs on container machines.
 
@@ -120,8 +122,8 @@ its analysis took 9.3 s where a container takes well under one. Data work belong
   and 10 to 15 agents doing data work at once (about 3 per vCPU and 150 MB each while they compute) before the work
   itself slows past 20 s.
 - **Use wasm machines on a small box** when agents mostly run commands, edit files and fork, and compute little. A
-  machine made from a wasm template costs the server about twice what the template saved (its install's files live
-  in memory), whatever its `memoryMiB`.
+  machine made from a wasm template costs the server about what the template saved (its install's files live in
+  memory), whatever its `memoryMiB`.
 - **Keep machines rather than make them** where you can: a machine is reused across commands, and a snapshot or
   template (`fromSnapshot`, `template`) starts with everything installed.
 - Loaner's own database writes no longer wait for the disk (WAL mode, from the release after 0.3.0); on a slow disk that saved 12 ms
