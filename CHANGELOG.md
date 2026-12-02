@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.2](https://github.com/escalay/loaner/compare/v0.8.1...v0.8.2) (2026-12-02)
+
+
+### Fixes
+
+* **unkernel:** let a wasm machine's worker free its restored snapshot ([#101](https://github.com/escalay/loaner/issues/101)) ([191c143](https://github.com/escalay/loaner/commit/191c1433ce7a372cfed537fdaa8c30ac5c6b6db3))
+
 ## [0.8.1](https://github.com/escalay/loaner/compare/v0.8.0...v0.8.1) (2026-12-01)
 
 
