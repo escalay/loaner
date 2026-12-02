@@ -40,3 +40,29 @@ it('keeps no copy of a template’s snapshot for each machine made from it', asy
     await driver.stop?.()
   }
 }, 180_000)
+
+// RSS on macOS keeps freed blocks; Linux (production, CI) returns them at once
+it.runIf(process.platform === 'linux')(
+  'frees the snapshot inside each machine’s worker once it is loaded',
+  async () => {
+    const templatesDir = mkdtempSync(join(tmpdir(), 'wasm-worker-'))
+    const driver = unkernelDriver({ templatesDir })
+    const template = { dockerfile: 'FROM alpine\nRUN head -c 64m /dev/urandom > /opt/blob', memoryMiB: 512 }
+    await driver.template!(template)
+    const settle = () => new Promise((resolve) => setTimeout(resolve, 5000))
+    await settle()
+    const before = process.memoryUsage().rss
+    const guests: Guest[] = []
+    try {
+      for (let copy = 0; copy < 3; copy++)
+        guests.push(await driver.boot({ template, memoryMiB: 512, cpus: 1, network: DEFAULT_NETWORK } as never))
+      await settle()
+      // Measured: about 97 MiB a machine; 185 MiB while the worker kept the snapshot (patches/unkernel@*.patch)
+      expect((process.memoryUsage().rss - before) / 3 / 1048576).toBeLessThan(140)
+    } finally {
+      for (const guest of guests) guest.stop()
+      await driver.stop?.()
+    }
+  },
+  300_000,
+)

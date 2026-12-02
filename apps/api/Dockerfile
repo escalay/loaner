@@ -11,6 +11,7 @@ RUN npm install -g corepack@0.36.0 && corepack enable
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY packages/machine/package.json packages/machine/
 COPY apps/api/package.json apps/api/
+COPY patches patches/
 # Only the packages this image holds: vendor/ is the desktop's, not the API's
 RUN sed -i '/^  - vendor\//d' pnpm-workspace.yaml \
   && pnpm install --prod --ignore-scripts --filter @loaner/api...
