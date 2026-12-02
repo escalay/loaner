@@ -181,6 +181,9 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+patchedDependencies:
+  unkernel@0.3.0-261129-61519ce: a1a3bb614f1e11459024267552c1ea62b54abcb772f256f114f293e783d84dcb
+
 importers:
 
   .:
@@ -226,7 +229,7 @@ importers:
         version: 4.23.15
       unkernel:
         specifier: 0.3.0-261129-61519ce
-        version: 0.3.0-261129-61519ce
+        version: 0.3.0-261129-61519ce(patch_hash=a1a3bb614f1e11459024267552c1ea62b54abcb772f256f114f293e783d84dcb)
       ws:
         specifier: 8.23.1
         version: 8.23.1
@@ -5475,7 +5478,7 @@ snapshots:
 
   unkernel@0.2.0-261128-df6d726: {}
 
-  unkernel@0.3.0-261129-61519ce: {}
+  unkernel@0.3.0-261129-61519ce(patch_hash=a1a3bb614f1e11459024267552c1ea62b54abcb772f256f114f293e783d84dcb): {}
 
   update-browserslist-db@1.4.0(browserslist@4.29.6):
     dependencies:

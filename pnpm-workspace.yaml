@@ -18,3 +18,7 @@ minimumReleaseAgeExclude:
   - wland
   - md4x@0.0.26
   - unkernel@0.3.0-261129-61519ce
+# unkernel's worker keeps the snapshot a machine was restored from for the machine's whole life: the patch
+# detaches it once loaded (upstream pithings/unkernel; drop the patch when a release does the same)
+patchedDependencies:
+  unkernel@0.3.0-261129-61519ce: patches/unkernel@0.3.0-261129-61519ce.patch
