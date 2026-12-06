@@ -1,14 +1,14 @@
 import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterAll, describe, expect, it } from 'vitest'
+import { afterAll, afterEach, describe, expect, it, vi } from 'vitest'
 import { createApp } from '../../app.js'
 import type { Driver } from '../../drivers/index.js'
 import { unkernelDriver } from '../../drivers/unkernel/driver.js'
 import { testDb } from '../../kit/index.js'
 import { SAMPLE_SERVER } from '../ports/index.js'
 import { mergeLabels } from './handlers.js'
-import { expiryOf, stopAllMachines } from './pool.js'
+import { expiryOf, reapAll, stopAllMachines } from './pool.js'
 
 const freshApp = async (env: Record<string, string> = {}, drivers?: Driver[]) => {
   const app = await createApp({
@@ -185,6 +185,59 @@ describe('machines', () => {
       warnAt: Date.parse(at) + 115 * 60_000,
     })
     expect(expiryOf({ lastActiveAt: at, ttlMinutes: 4 }).warnAt).toBe(Date.parse(at) + 3 * 60_000)
+  })
+
+  describe('idle time', () => {
+    afterEach(() => vi.useRealTimers())
+    const minutes = (n: number) => vi.setSystemTime(Date.now() + n * 60_000)
+    type Machine = { id: string; status: string; createdAt: string; lastActiveAt: string; endReason?: string }
+
+    it('starts its idle clock again on every use, and stops it only once unused for its ttl', async () => {
+      const call = await freshApp()
+      const { body: made } = await call<Machine>('/api/v1/machines', {
+        method: 'POST',
+        body: JSON.stringify({ ttlMinutes: 15 }),
+      })
+      vi.useFakeTimers({ toFake: ['Date'], now: Date.now() })
+      minutes(10)
+      const run = await call(`/api/v1/machines/${made.id}/commands`, {
+        method: 'POST',
+        body: JSON.stringify({ cmd: 'true', wait: 10 }),
+      })
+      expect(run.res.status).toBe(201)
+      const used = (await call<Machine>(`/api/v1/machines/${made.id}`)).body
+      expect(Date.parse(used.lastActiveAt) - Date.parse(made.createdAt)).toBeGreaterThanOrEqual(10 * 60_000)
+
+      minutes(10)
+      await reapAll()
+      expect((await call<Machine>(`/api/v1/machines/${made.id}`)).body.status).toBe('running')
+
+      minutes(10)
+      await reapAll()
+      const ended = (await call<Machine>(`/api/v1/machines/${made.id}`)).body
+      expect(ended).toMatchObject({ status: 'stopped', endReason: 'idle for 15 minutes' })
+    }, 60_000)
+
+    it('keeps a machine whose command is still running, however long it runs', async () => {
+      const call = await freshApp()
+      const { body: made } = await call<Machine>('/api/v1/machines', {
+        method: 'POST',
+        body: JSON.stringify({ ttlMinutes: 1 }),
+      })
+      const { body: server } = await call<{ id: string }>(`/api/v1/machines/${made.id}/commands`, {
+        method: 'POST',
+        body: JSON.stringify({ cmd: 'sleep 600', timeoutSeconds: 0, wait: 0 }),
+      })
+      vi.useFakeTimers({ toFake: ['Date'], now: Date.now() })
+      minutes(30)
+      await reapAll()
+      expect((await call<Machine>(`/api/v1/machines/${made.id}`)).body.status).toBe('running')
+
+      await call(`/api/v1/commands/${server.id}/signal`, { method: 'POST', body: JSON.stringify({ signal: 'KILL' }) })
+      minutes(2)
+      await reapAll()
+      expect((await call<Machine>(`/api/v1/machines/${made.id}`)).body.status).toBe('stopped')
+    }, 60_000)
   })
 
   it('merges a label change: null removes, others stay, and it refuses more than 20', () => {

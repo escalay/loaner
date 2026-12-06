@@ -147,7 +147,13 @@ export const machinesTools: McpTool[] = [
           'The most it may write to its disk, in MiB (default 10240), where capabilities.diskQuota: past it, it stops.',
         ),
       cpus: z.number().int().optional().describe('CPUs, 1 to 4 (default 1).'),
-      ttlMinutes: z.number().int().optional().describe('Stop it after this many idle minutes (default 120).'),
+      ttlMinutes: z
+        .number()
+        .int()
+        .optional()
+        .describe(
+          'Stop it after this many idle minutes (default 120). Any call on it, or a command still running, counts as use.',
+        ),
       fromSnapshot: z.string().optional().describe('A snapshot id (list_snapshots) to start from.'),
     }),
     annotations: { openWorldHint: true },

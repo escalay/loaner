@@ -1692,7 +1692,7 @@
           "key": "ttlMinutes",
           "type": "integer",
           "multiple": false,
-          "description": "Stop it after this many idle minutes (default 120).",
+          "description": "Stop it after this many idle minutes (default 120). Any call on it, or a command still running, counts as use.",
           "required": false
         },
         {

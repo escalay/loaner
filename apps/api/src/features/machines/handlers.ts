@@ -60,10 +60,10 @@ export const machineCard = (
   }
 }
 
-/** Guest memory from /proc/meminfo, or nothing when the guest doesn't answer in a second. */
+/** Guest memory from /proc/meminfo, or nothing when the guest doesn't answer in a second. Looking isn't using it. */
 const memoryOf = async (pool: MachinePool, id: string) => {
   try {
-    const guest = await pool.guestOf(id)
+    const guest = await pool.guestOf(id, { use: false })
     const read = guest.exec('cat', ['/proc/meminfo'])
     const r = await Promise.race([read, new Promise<null>((resolve) => setTimeout(() => resolve(null), 1_000))])
     if (!r) return undefined

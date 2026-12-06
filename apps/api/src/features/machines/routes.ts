@@ -159,7 +159,10 @@ const MachineInputSchema = z
       .max(4)
       .optional()
       .openapi({ description: 'CPUs (default 1; more helps parallel builds).' }),
-    ttlMinutes: ttlMinutes.optional().openapi({ description: 'Stop it after this long idle (default 120).' }),
+    ttlMinutes: ttlMinutes.optional().openapi({
+      description:
+        'Stop it after this long idle (default 120). Any call on it, or a command still running, counts as use.',
+    }),
     fromSnapshot: z.string().optional().openapi({
       description:
         'Start as a copy of this snapshot (GET /api/v1/snapshots), with its files and installed tools; its distro, memory and CPUs come with it.',

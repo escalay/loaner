@@ -259,6 +259,12 @@ export const createRunner = ({ repo, pool, logsDir }: { repo: CommandsRepo; pool
       if (entry.row.machineId === event.subject) void finish(id, 'lost', { reason: `its machine ended: ${reason}` })
   })
 
+  /** A machine with a command running is in use, so it doesn't stop idle under a long build or a server. */
+  pool.keepAliveWhile((machineId) => {
+    for (const entry of running.values()) if (entry.row.machineId === machineId) return true
+    return false
+  })
+
   /** What a restart left marked running: its process died with the old server. */
   const recover = async () => {
     for (const row of await repo.running())
