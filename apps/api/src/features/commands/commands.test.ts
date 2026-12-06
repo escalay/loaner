@@ -5,6 +5,7 @@ import { afterAll, describe, expect, it } from 'vitest'
 import { createApp } from '../../app.js'
 import { testDb, type Db } from '../../kit/index.js'
 import { stopAllMachines } from '../machines/pool.js'
+import { commandSummary } from './tools.js'
 
 type Card = {
   id: string
@@ -334,4 +335,31 @@ describe('after a restart', () => {
     const { body: output } = await second.call<{ text: string }>(`/api/v1/commands/${body.id}/output?offset=0`)
     expect(output.text).toBe('before\n')
   }, 30_000)
+})
+
+describe('the command summary', () => {
+  const card = (cmd: string, durationMs: number, exitCode = 0) =>
+    ({
+      id: 'cmd_1',
+      machineId: 'mch_1',
+      cmd,
+      state: 'exited',
+      status: 'done',
+      exitCode,
+      signal: null,
+      endReason: null,
+      durationMs,
+      output: { tail: 'ok\n', bytes: 3, complete: true },
+    }) as never
+
+  it('suggests a snapshot after an install that took over a minute and worked', () => {
+    expect(commandSummary(card('sudo apt-get install -y fuse3 libssl3t64', 104_000))).toContain('save_snapshot')
+    expect(commandSummary(card('cargo build --release', 173_000))).toContain('fromSnapshot')
+  })
+
+  it('stays quiet for quick installs, failed ones, and long jobs that install nothing', () => {
+    expect(commandSummary(card('apt-get install -y jq', 8_000))).not.toContain('save_snapshot')
+    expect(commandSummary(card('apt-get install -y nope', 90_000, 100))).not.toContain('save_snapshot')
+    expect(commandSummary(card('pytest -x', 300_000))).not.toContain('save_snapshot')
+  })
 })

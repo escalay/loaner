@@ -37,6 +37,14 @@ const verdict = (c: Card) =>
       ? `exited ${c.exitCode} after ${seconds(c.durationMs)}${c.exitCode === 0 ? '' : ' (failed)'}`
       : `${c.state.replace('_', ' ')}${c.signal ? ` by SIG${c.signal}` : ''} after ${seconds(c.durationMs)}${c.endReason ? `: ${c.endReason}` : ''}`
 
+/** A set-up this long is worth keeping: an install that took over a minute and worked. */
+const INSTALLS =
+  /\b(apt(-get)? install|apk add|pip3? install|npm (i|install|ci)\b|pnpm (i|install|add)\b|cargo (install|build)|go install|rustup|uv (pip install|sync))/
+const keepHint = (c: Card) =>
+  c.state === 'exited' && c.exitCode === 0 && c.durationMs > 60_000 && INSTALLS.test(c.cmd)
+    ? `That set-up took ${seconds(c.durationMs)}: save_snapshot this machine now, and start the next ones with fromSnapshot instead of installing again.`
+    : ''
+
 /** The whole answer for a command: what it is, how it ended or that it runs, its output's end, and the next call. */
 export const commandSummary = (c: Card) => {
   const head = `${c.id} on ${c.machineId}: ${verdict(c)}`
@@ -57,7 +65,7 @@ export const commandSummary = (c: Card) => {
   const denied = c.networkDenials?.length
     ? `--- the machine refused these connections while it ran (inside: a reset, or a 403 from its proxy) ---\n${c.networkDenials.map((d) => `${d.host}:${d.port}: ${d.why}. To allow: ${d.allow}`).join('\n')}`
     : ''
-  return [head, output, errors, denied, next].filter(Boolean).join('\n')
+  return [head, output, errors, denied, next, keepHint(c)].filter(Boolean).join('\n')
 }
 
 const id = z.string().describe('The command’s id (cmd_…), from run_command or list_commands.')
