@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.9.0](https://github.com/escalay/loaner/compare/v0.8.2...v0.9.0) (2026-12-06)
+
+
+### Features
+
+* **commands:** env on run_command and run_script ([f3419d4](https://github.com/escalay/loaner/commit/f3419d4836c229a6663fdd397e66b6b18af901c1))
+* copy_files, runtime arch and command env; machines stay up in use ([#103](https://github.com/escalay/loaner/issues/103)) ([f3419d4](https://github.com/escalay/loaner/commit/f3419d4836c229a6663fdd397e66b6b18af901c1))
+* **files:** copy files from one machine to another ([f3419d4](https://github.com/escalay/loaner/commit/f3419d4836c229a6663fdd397e66b6b18af901c1))
+* **machines:** runtimes say their architecture, kernel and FUSE ([f3419d4](https://github.com/escalay/loaner/commit/f3419d4836c229a6663fdd397e66b6b18af901c1))
+
+
+### Fixes
+
+* **access:** a deployment's machine no longer counts against its key ([f3419d4](https://github.com/escalay/loaner/commit/f3419d4836c229a6663fdd397e66b6b18af901c1))
+* **machines:** count every use as activity, and running commands too ([f3419d4](https://github.com/escalay/loaner/commit/f3419d4836c229a6663fdd397e66b6b18af901c1))
+* **unkernel:** take the release that lists FUSE folders on 2-CPU machines ([f3419d4](https://github.com/escalay/loaner/commit/f3419d4836c229a6663fdd397e66b6b18af901c1))
+
+
+### Documentation
+
+* **guide:** save set-up as a snapshot, and follow long commands in fewer calls ([f3419d4](https://github.com/escalay/loaner/commit/f3419d4836c229a6663fdd397e66b6b18af901c1))
+
 ## [0.8.2](https://github.com/escalay/loaner/compare/v0.8.1...v0.8.2) (2026-12-02)
 
 
