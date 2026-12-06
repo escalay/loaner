@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.9.1](https://github.com/escalay/loaner/compare/v0.9.0...v0.9.1) (2026-12-06)
+
+
+### Fixes
+
+* **machines:** every machine route takes a running machine's name ([db89091](https://github.com/escalay/loaner/commit/db89091208e793233f7cb65653881f52565467c7))
+* **machines:** every machine route takes a running machine's name ([#105](https://github.com/escalay/loaner/issues/105)) ([db89091](https://github.com/escalay/loaner/commit/db89091208e793233f7cb65653881f52565467c7))
+
+
+### Documentation
+
+* **guide:** mount FUSE without allow_other in build-here-run-there ([db89091](https://github.com/escalay/loaner/commit/db89091208e793233f7cb65653881f52565467c7))
+
 ## [0.9.0](https://github.com/escalay/loaner/compare/v0.8.2...v0.9.0) (2026-12-06)
 
 
