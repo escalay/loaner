@@ -19,6 +19,7 @@ at the deployment's address. Everything it offers is listed in `/llms.txt`.
 | deploy a repository, a folder or a web app at a URL that stays (Next.js, Astro, Vite, Node, a static site) | [deploy-an-app](references/deploy-an-app.md) |
 | stop installing the same tools on every new machine | [save-a-base-machine](references/save-a-base-machine.md) |
 | try several fixes or approaches at once and keep the one that works | [try-in-parallel](references/try-in-parallel.md) |
+| build on one machine and run or mount the result on another (cross-arch, FUSE) | [build-here-run-there](references/build-here-run-there.md) |
 | change code on a machine: find it, edit it, check it | [edit-code](references/edit-code.md) |
 | do many steps or a bulk job (every file, every package) in one go | [bulk-work-with-a-script](references/bulk-work-with-a-script.md) |
 | limit what a machine may reach, or find out why a download failed | [network-rules](references/network-rules.md) |

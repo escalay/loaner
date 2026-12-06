@@ -79,6 +79,12 @@ describe('access', () => {
         .res.status,
     ).toBe(404)
     expect((await agent(`/api/v1/machines/${theirs.id}/files?path=~`)).res.status).toBe(404)
+    // Nor can it copy from someone else's machine into its own
+    const copied = await agent<{ detail: string }>(`/api/v1/machines/${mine.id}/copy`, {
+      method: 'POST',
+      body: JSON.stringify({ from: theirs.id, path: '~' }),
+    })
+    expect([copied.res.status, copied.body.detail]).toEqual([404, expect.stringContaining('of yours')])
     // The owner still sees everything
     const { body: all } = await owner<{ _embedded: { machines: unknown[] } }>('/api/v1/machines')
     expect(all._embedded.machines).toHaveLength(2)

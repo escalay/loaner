@@ -4339,5 +4339,22 @@
         }
       }
     }
+  },
+  "POST /api/v1/machines/{id}/copy": {
+    "200": {
+      "from": "mch_0mxbzlxnbdwsakc947e",
+      "path": "/home/user",
+      "dest": "/home/user/copied",
+      "bytes": 3825,
+      "entries": 5,
+      "_links": {
+        "dir": {
+          "href": "https://machines.example.com/api/v1/machines/mch_0mxbzlx0q8u7gmwvjx6/dir?path=%2Fhome%2Fuser%2Fcopied"
+        },
+        "machine": {
+          "href": "https://machines.example.com/api/v1/machines/mch_0mxbzlx0q8u7gmwvjx6"
+        }
+      }
+    }
   }
 }

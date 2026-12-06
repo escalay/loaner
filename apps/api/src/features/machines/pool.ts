@@ -853,6 +853,8 @@ export const createPool = ({
       network.set(id, policy)
     },
     row: (id: string) => repo.get(id),
+    /** The running machine with this name, if one has it. */
+    named: (name: string) => repo.liveNamed(name),
     running: () => live.size,
     limits,
     save,

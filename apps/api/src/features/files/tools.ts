@@ -192,6 +192,31 @@ export const filesTools: McpTool[] = [
       ].join('\n'),
   }),
   mcpTool({
+    name: 'copy_files',
+    title: 'Copy files between machines',
+    description:
+      'Copies a file or folder from one of your machines to another, server to server: build on a container (native speed), run on a wasm machine (its own kernel, FUSE), or the reverse. Nothing passes through you, and nothing is shared publicly. Up to 50 MB packed. A folder merges into dest; a file replaces it. Check list_runtimes first when the files are programs: a binary runs only on the arch it was built for.',
+    input: z.object({
+      machine: machineId.describe('The machine to copy to (mch_…).'),
+      from: z.string().describe('The machine to copy from: its id (mch_…) or its name.'),
+      path: z.string().describe('The file or folder on `from`, e.g. "~/app/target/release/tool".'),
+      dest: z.string().optional().describe('Where it goes on `machine` (default: the same path).'),
+    }),
+    annotations: { openWorldHint: false },
+    cli: {
+      name: 'file copy',
+      examples: [
+        {
+          run: 'file copy <machine> --from <other> --path ~/build/out --dest ~/out',
+          about: 'Copy a build from one machine to another',
+        },
+      ],
+    },
+    call: ({ machine, ...body }) => ({ method: 'POST', path: `${at(machine)}/copy`, body }),
+    summarize: (r: { from: string; path: string; dest: string; bytes: number; entries: number }) =>
+      `Copied ${r.entries} ${r.entries === 1 ? 'entry' : 'entries'} (${(r.bytes / 1024 / 1024).toFixed(1)} MB packed) from ${r.from}:${r.path} to ${r.dest}.`,
+  }),
+  mcpTool({
     name: 'list_dir',
     title: 'List a folder',
     description:

@@ -38,7 +38,7 @@ describe('the SDK', () => {
     await machine.delete()
   }, 120_000)
 
-  it('reads, writes, edits, lists and searches files', async () => {
+  it('reads, writes, edits, lists, searches and copies files', async () => {
     const { machines } = await appWith()
     const machine = await machines.create()
     await machine.files.writeMany({ '~/app/calc.py': 'def add(a, b):\n    return a - b\n', '~/app/notes.txt': 'x\n' })
@@ -48,6 +48,12 @@ describe('the SDK', () => {
     expect(await machine.files.search('a \\+ b', { path: '~/app' })).toEqual([
       expect.objectContaining({ path: 'calc.py', line: 2 }),
     ])
+    const other = await machines.create()
+    expect(await other.files.copyFrom(machine, '~/app', { dest: '~/copied' })).toMatchObject({
+      dest: '/home/user/copied',
+    })
+    expect(await other.files.read('~/copied/calc.py')).toBe('def add(a, b):\n    return a + b\n')
+    await other.delete()
     await machine.delete()
   }, 120_000)
 

@@ -12,7 +12,7 @@ export const feature: Feature = {
   },
   migrations: [],
   register: async (app, { parts }) => {
-    const handle = filesHandlers(parts.machines)
+    const handle = filesHandlers(parts.machines, parts.access)
     app.openapi(routes.read, handle.read)
     app.openapi(routes.write, handle.write)
     app.openapi(routes.edit, handle.edit)
@@ -20,6 +20,7 @@ export const feature: Feature = {
     app.openapi(routes.batch, handle.batch)
     app.openapi(routes.putArchive, handle.putArchive)
     app.openapi(routes.getArchive, handle.getArchive)
+    app.openapi(routes.copy, handle.copy)
     app.openapi(routes.dir, handle.dir)
   },
   tools: filesTools,
@@ -41,6 +42,7 @@ export const feature: Feature = {
       write_file: { machine, path: '~/notes/a.txt', content: 'a note\n' },
       write_files: { machine, files: [{ path: '~/many/one.txt', content: '1\n' }] },
       list_dir: { machine },
+      copy_files: { machine, from: machine, path: '~/hello.txt', dest: '~/copied/hello.txt' },
     }
   },
 }
