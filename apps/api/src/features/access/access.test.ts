@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
 import { createApp } from '../../app.js'
 import { hashApiKey, testDb } from '../../kit/index.js'
+import { deployments } from '../deployments/schema.js'
 import { stopAllMachines } from '../machines/pool.js'
 
 afterAll(() => stopAllMachines('the test ended'), 60_000)
@@ -11,8 +12,9 @@ afterAll(() => stopAllMachines('the test ended'), 60_000)
 describe('access', () => {
   it('gives a made key only its own machines, within its policy', async () => {
     const admin = 'admin-key'
+    const db = await testDb()
     const app = await createApp({
-      db: await testDb(),
+      db,
       env: {
         STATE_DIR: mkdtempSync(join(tmpdir(), 'access-')),
         MACHINE_MEMORY_MIB: '256',
@@ -83,5 +85,22 @@ describe('access', () => {
     // And the feed shows a key only its own machines
     const { body: feed } = await agent<{ events: { subject: string }[] }>('/api/v1/events?type=machine.created')
     expect(feed.events.map((event) => event.subject)).toEqual([mine.id])
+    // A deployment's machine leaves the count: the key can't delete it
+    const at = new Date().toISOString()
+    await db.insert(deployments).values({
+      name: 'held',
+      createdAt: at,
+      updatedAt: at,
+      kind: 'app',
+      owner: 'agent-1',
+      status: 'ready',
+      machineId: mine.id,
+      source: { kind: 'machine', machine: mine.id, path: '~' } as never,
+      env: {},
+      commands: {},
+    } as never)
+    const { res: second, body: extra } = await agent<{ id: string }>('/api/v1/machines', { method: 'POST', body: '{}' })
+    expect(second.status).toBe(201)
+    await agent(`/api/v1/machines/${extra.id}`, { method: 'DELETE' })
   }, 60_000)
 })
