@@ -55,6 +55,39 @@ describe('running a command', () => {
     expect(res.headers.get('location')).toBe(`/api/v1/commands/${body.id}`)
   }, 30_000)
 
+  it('gives a command its env over MCP, and never keeps or lists the values', async () => {
+    const { app, call, machine } = await freshApp()
+    const secret = 'kept-out-of-every-listing'
+    const res = await app.request('/mcp', {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        accept: 'application/json, text/event-stream',
+        'mcp-protocol-version': '2026-07-28',
+        'mcp-method': 'tools/call',
+        'mcp-name': 'run_command',
+      },
+      body: JSON.stringify({
+        jsonrpc: '2.0',
+        id: 1,
+        method: 'tools/call',
+        params: {
+          name: 'run_command',
+          arguments: { machine, cmd: 'printf %s "$TOKEN" | wc -c', env: { TOKEN: secret } },
+          _meta: {
+            'io.modelcontextprotocol/protocolVersion': '2026-07-28',
+            'io.modelcontextprotocol/clientCapabilities': {},
+          },
+        },
+      }),
+    })
+    const text = await res.text()
+    expect(text).toContain(`exited 0`)
+    expect(text).toContain(String(secret.length))
+    const listed = await call(`/api/v1/commands?machine=${machine}`)
+    expect(JSON.stringify(listed.body)).not.toContain(secret)
+  }, 30_000)
+
   it('answers 202 for a long one, and a waiting GET returns as soon as it ends', async () => {
     const { run, call } = await freshApp()
     const started = await run({ cmd: 'echo begun; sleep 3; echo finished', wait: 1 })

@@ -72,6 +72,10 @@ export const commandsTools: McpTool[] = [
       machine: machineId,
       cmd: z.string().describe('The shell command line, e.g. "apt-get install -y python3 && python3 --version".'),
       cwd: z.string().optional().describe('Where to run it (default the home folder).'),
+      env: z
+        .record(z.string(), z.string())
+        .optional()
+        .describe('Environment variables for this command only, e.g. {"TOKEN": "…"}. Never stored or listed.'),
       timeoutSeconds: z
         .number()
         .int()
@@ -107,6 +111,10 @@ export const commandsTools: McpTool[] = [
       args: z.array(z.string()).optional().describe('Its arguments.'),
       failFast: z.boolean().optional().describe('bash/sh: stop at the first failing command (default true).'),
       cwd: z.string().optional().describe('Where to run it (default the home folder).'),
+      env: z
+        .record(z.string(), z.string())
+        .optional()
+        .describe('Environment variables for this command only, e.g. {"TOKEN": "…"}. Never stored or listed.'),
       timeoutSeconds: z.number().int().optional().describe('Stop it after this long (default 600). 0: never.'),
       wait: z
         .number()

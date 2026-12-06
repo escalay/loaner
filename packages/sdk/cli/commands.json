@@ -448,6 +448,14 @@
           "required": false
         },
         {
+          "name": "env",
+          "key": "env",
+          "type": "object",
+          "multiple": false,
+          "description": "Environment variables for this command only, e.g. {\"TOKEN\": \"…\"}. Never stored or listed.",
+          "required": false
+        },
+        {
           "name": "timeout-seconds",
           "key": "timeoutSeconds",
           "type": "integer",
@@ -551,6 +559,14 @@
           "type": "string",
           "multiple": false,
           "description": "Where to run it (default the home folder).",
+          "required": false
+        },
+        {
+          "name": "env",
+          "key": "env",
+          "type": "object",
+          "multiple": false,
+          "description": "Environment variables for this command only, e.g. {\"TOKEN\": \"…\"}. Never stored or listed.",
           "required": false
         },
         {
