@@ -3,9 +3,10 @@
  * through the API (the keys part) reaches only what it made, and its policy bounds what it may make. A deployment key
  * (API_KEYS), the owner, and anyone while auth is open (`AUTH` unset) reach everything.
  */
-import { and, eq, inArray, sql } from 'drizzle-orm'
+import { and, eq, inArray, isNotNull, notInArray, sql } from 'drizzle-orm'
 import type { Context } from 'hono'
 import { ProblemError, randomLetters, type Caller, type Db } from '../../kit/index.js'
+import { deployments } from '../deployments/schema.js'
 import { machines } from '../machines/schema.js'
 import { keyPolicies, type KeyPolicyRow } from './schema.js'
 
@@ -122,7 +123,17 @@ export const createAccess = ({ db, open, fixedKeys }: { db: Db; open: boolean; f
         const [running] = await db
           .select({ count: sql<number>`count(*)` })
           .from(machines)
-          .where(and(eq(machines.owner, caller.name), inArray(machines.status, ['booting', 'running'])))
+          .where(
+            and(
+              eq(machines.owner, caller.name),
+              inArray(machines.status, ['booting', 'running']),
+              // A deployment's machine is the deployment's: the key can't delete it, so it doesn't use a slot
+              notInArray(
+                machines.id,
+                db.select({ id: deployments.machineId }).from(deployments).where(isNotNull(deployments.machineId)),
+              ),
+            ),
+          )
         const have = Number(running?.count ?? 0)
         if (have + count > rules.maxMachines)
           throw refuse(

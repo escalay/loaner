@@ -103,6 +103,8 @@ const DISK_EVERY_MS = 60_000
 const DISK_WARN_AT = 0.9
 const REAP_EVERY_MS = 15_000
 const PRUNE_EVERY_REAPS = 240
+/** A machine's use is written down at most this often, so a busy agent doesn't write on every call. */
+const TOUCH_EVERY_MS = 30_000
 
 /**
  * When an idle machine stops, and when it is warned first (`machine.expiring`): five minutes before, or a quarter of
@@ -125,10 +127,16 @@ export const nameTaken = (name: string, existing: string) =>
 const pools = new Set<{
   stopAll(reason: string, options?: { keepAdoptable?: boolean }): Promise<void>
   checkDisks(): Promise<void>
+  reap(): Promise<void>
 }>()
 /** Checks every pool's disks now, instead of on its next minute (tests). */
 export const checkAllDisks = async () => {
   await Promise.all([...pools].map((pool) => pool.checkDisks()))
+}
+
+/** Runs every pool's idle check now, instead of on its next 15 s (tests). */
+export const reapAll = async () => {
+  await Promise.all([...pools].map((pool) => pool.reap()))
 }
 
 export const stopAllMachines = async (
@@ -181,6 +189,10 @@ export const createPool = ({
     events.emit(type, { subject: id, owner: owners.get(id) ?? null, ...(data ? { data } : {}) })
   /** Machines already warned that they are about to stop idle; a use clears it. */
   const warned = new Set<string>()
+  /** When each machine's use was last written down (`TOUCH_EVERY_MS`). */
+  const lastTouch = new Map<string, number>()
+  /** Says whether a machine has work in flight (a running command), which keeps it from stopping idle. */
+  let busy: (id: string) => boolean = () => false
   let reaps = 0
   /** Slots promised to boots in flight, so machines booting at once can't pass the limit together. */
   let reserved = 0
@@ -205,6 +217,7 @@ export const createPool = ({
     diskUse.delete(id)
     diskWarned.delete(id)
     warned.delete(id)
+    lastTouch.delete(id)
     const consoleLog = consoles.get(id)
     if (consoleLog) {
       consoles.delete(id)
@@ -621,11 +634,14 @@ export const createPool = ({
     return { source, forks }
   }
 
-  /** The running guest of a machine, or a problem that says why there isn't one. Counts as activity. */
-  const guestOf = async (id: string): Promise<Guest> => {
+  /** The running guest of a machine, or a problem that says why there isn't one. Counts as activity unless `use: false`. */
+  const guestOf = async (id: string, { use = true }: { use?: boolean } = {}): Promise<Guest> => {
     const guest = live.get(id)
     if (guest) {
-      void touch(id)
+      if (!use) return guest
+      warned.delete(id)
+      if (Date.now() - (lastTouch.get(id) ?? 0) >= TOUCH_EVERY_MS)
+        touch(id).catch((error: Error) => console.error(`machine ${id}: its use was not recorded: ${error.message}`))
       return guest
     }
     const row = await repo.get(id)
@@ -638,9 +654,11 @@ export const createPool = ({
     })
   }
 
-  const touch = (id: string) => {
+  /** Records a use: the idle clock starts again. Drizzle runs an update only when awaited, so this awaits it. */
+  const touch = async (id: string) => {
     warned.delete(id)
-    return repo.update(id, { lastActiveAt: now() })
+    lastTouch.set(id, Date.now())
+    await repo.update(id, { lastActiveAt: now() })
   }
 
   /** Powers a machine off: a clean poweroff, then a hard stop if it doesn't go within a few seconds. */
@@ -670,6 +688,10 @@ export const createPool = ({
    */
   const reap = async () => {
     for (const id of live.keys()) {
+      if (busy(id)) {
+        if (Date.now() - (lastTouch.get(id) ?? 0) >= TOUCH_EVERY_MS) await touch(id)
+        continue
+      }
       const row = await repo.get(id)
       if (!row) continue
       const { expiresAt, warnAt } = expiryOf(row)
@@ -679,7 +701,7 @@ export const createPool = ({
         await emit('machine.expiring', id, {
           expiresAt: new Date(expiresAt).toISOString(),
           ttlMinutes: row.ttlMinutes,
-          keepAlive: `PATCH /api/v1/machines/${id} {"ttlMinutes": …}, or any call on it`,
+          keepAlive: `PATCH /api/v1/machines/${id} {"ttlMinutes": …}, or any call on it (a running command keeps it too)`,
         })
       }
     }
@@ -772,6 +794,10 @@ export const createPool = ({
     stop,
     recover,
     reap,
+    /** Machines this says are busy never stop idle; the commands runner says which have a command running. */
+    keepAliveWhile: (check: (id: string) => boolean) => {
+      busy = check
+    },
     isLive: (id: string) => live.has(id),
     /** A machine's console log: live while it runs, from its file afterwards. */
     consoleOf: (id: string): Log | undefined => {
@@ -827,6 +853,8 @@ export const createPool = ({
       network.set(id, policy)
     },
     row: (id: string) => repo.get(id),
+    /** The running machine with this name, if one has it. */
+    named: (name: string) => repo.liveNamed(name),
     running: () => live.size,
     limits,
     save,
@@ -857,6 +885,9 @@ export const createPool = ({
         egress: 'packets',
         diskQuota: false,
         templates: false,
+        arch: 'unknown',
+        kernel: 'shared',
+        fuse: false,
       },
     /** Saved bytes nothing will boot from again. */
     discard: async (runtime: Runtime, bytes: Uint8Array) => {

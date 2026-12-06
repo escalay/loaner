@@ -272,6 +272,53 @@ export const routes = {
       ...problemResponses(400, 401, 404, 410, 413),
     },
   }),
+  copy: createRoute({
+    method: 'post',
+    path: `${MACHINES}/{id}/copy`,
+    operationId: 'copyFiles',
+    tags: [TAG],
+    summary: 'Copy from another machine',
+    description: `Copies a file or folder from another of your machines (\`from\`) to this one, server to server: build on one machine, run on another, with nothing going through you or out to the internet. Up to ${MAX_ARCHIVE_BYTES / 1024 / 1024} MB packed. A folder merges into \`dest\`; a file replaces it.`,
+    request: {
+      params: z.object({ id: machineParam }),
+      body: {
+        required: true,
+        content: {
+          'application/json': {
+            schema: z
+              .object({
+                from: z.string().openapi({
+                  description: 'The machine to copy from: its id (mch_…) or its name.',
+                  example: 'build-box',
+                }),
+                path: path.openapi({ description: 'The file or folder there.', example: '~/app' }),
+                dest: path.optional().openapi({
+                  description: 'Where it goes on this machine (default: the same path).',
+                  example: '~/copied',
+                }),
+              })
+              .openapi('CopyInput', { description: 'What to copy, from which machine, and where it goes.' }),
+          },
+        },
+      },
+    },
+    responses: {
+      200: ok(
+        'Where it went.',
+        z
+          .object({
+            from: z.string(),
+            path: z.string().openapi({ description: 'The full path it came from.' }),
+            dest: z.string().openapi({ description: 'The full path it went to.' }),
+            bytes: z.number().int().openapi({ description: 'Its size packed (tar.gz).' }),
+            entries: z.number().int().openapi({ description: 'Files and folders copied.' }),
+            _links: LinksSchema,
+          })
+          .openapi('FilesCopied', { description: 'What was copied, from where to where.' }),
+      ),
+      ...problemResponses(400, 401, 404, 410, 413),
+    },
+  }),
   getArchive: createRoute({
     method: 'get',
     path: `${MACHINES}/{id}/archive`,

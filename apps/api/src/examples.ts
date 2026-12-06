@@ -23,6 +23,7 @@ const REQUESTS: Record<string, unknown> = {
     ttlMinutes: 60,
   },
   'PATCH /api/v1/machines/{id}': { labels: { team: 'search', stage: 'review' }, ttlMinutes: 120 },
+  'POST /api/v1/machines/{id}/copy': { from: 'build-box', path: '~', dest: '~/copied' },
   'POST /api/v1/machines/{id}/fork': { count: 2, commands: ['uname -m', 'head -1 /etc/os-release'], wait: 25 },
   'POST /api/v1/machines/{id}/commands': { cmd: 'uname -a && df -h /', wait: 20 },
   'POST /api/v1/machines/{id}/scripts': {

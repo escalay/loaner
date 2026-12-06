@@ -448,6 +448,14 @@
           "required": false
         },
         {
+          "name": "env",
+          "key": "env",
+          "type": "object",
+          "multiple": false,
+          "description": "Environment variables for this command only, e.g. {\"TOKEN\": \"…\"}. Never stored or listed.",
+          "required": false
+        },
+        {
           "name": "timeout-seconds",
           "key": "timeoutSeconds",
           "type": "integer",
@@ -551,6 +559,14 @@
           "type": "string",
           "multiple": false,
           "description": "Where to run it (default the home folder).",
+          "required": false
+        },
+        {
+          "name": "env",
+          "key": "env",
+          "type": "object",
+          "multiple": false,
+          "description": "Environment variables for this command only, e.g. {\"TOKEN\": \"…\"}. Never stored or listed.",
           "required": false
         },
         {
@@ -1028,6 +1044,58 @@
         {
           "run": "feature switch webhooks --state off --preview",
           "about": "What switching it off would stop"
+        }
+      ],
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "file copy",
+      "tool": "copy_files",
+      "route": "POST /api/v1/machines/{machine}/copy",
+      "summary": "Copy files between machines",
+      "description": "Copies a file or folder from one of your machines to another, server to server: build on a container (native speed), run on a wasm machine (its own kernel, FUSE), or the reverse. Nothing passes through you, and nothing is shared publicly. Up to 50 MB packed. A folder merges into dest; a file replaces it. Check list_runtimes first when the files are programs: a binary runs only on the arch it was built for.",
+      "positional": [
+        "machine"
+      ],
+      "flags": [
+        {
+          "name": "machine",
+          "key": "machine",
+          "type": "string",
+          "multiple": false,
+          "description": "The machine to copy to (mch_…).",
+          "required": true
+        },
+        {
+          "name": "from",
+          "key": "from",
+          "type": "string",
+          "multiple": false,
+          "description": "The machine to copy from: its id (mch_…) or its name.",
+          "required": true
+        },
+        {
+          "name": "path",
+          "key": "path",
+          "type": "string",
+          "multiple": false,
+          "description": "The file or folder on `from`, e.g. \"~/app/target/release/tool\".",
+          "required": true
+        },
+        {
+          "name": "dest",
+          "key": "dest",
+          "type": "string",
+          "multiple": false,
+          "description": "Where it goes on `machine` (default: the same path).",
+          "required": false
+        }
+      ],
+      "examples": [
+        {
+          "run": "file copy <machine> --from <other> --path ~/build/out --dest ~/out",
+          "about": "Copy a build from one machine to another"
         }
       ],
       "readOnly": false,
@@ -1660,7 +1728,7 @@
             "container",
             "vm"
           ],
-          "description": "What runs it, if this server has more than one (list_runtimes): wasm (memory forks, slower compute) or container (Docker: native speed, file-only forks, network through an HTTP proxy). Default: the server’s first.",
+          "description": "What runs it, among the ones this server has (list_runtimes says which, and each one’s CPU architecture): wasm (aarch64, its own kernel, FUSE mounts, memory forks, slower compute) or container (Docker: native speed, file-only forks, network through an HTTP proxy, no FUSE). Default: the server’s first.",
           "required": false
         },
         {
@@ -1692,7 +1760,7 @@
           "key": "ttlMinutes",
           "type": "integer",
           "multiple": false,
-          "description": "Stop it after this many idle minutes (default 120).",
+          "description": "Stop it after this many idle minutes (default 120). Any call on it, or a command still running, counts as use.",
           "required": false
         },
         {

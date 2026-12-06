@@ -5,6 +5,7 @@ import { afterAll, describe, expect, it } from 'vitest'
 import { createApp } from '../../app.js'
 import { testDb, type Db } from '../../kit/index.js'
 import { stopAllMachines } from '../machines/pool.js'
+import { commandSummary } from './tools.js'
 
 type Card = {
   id: string
@@ -53,6 +54,39 @@ describe('running a command', () => {
       output: { tail: 'hello\noops\n', complete: true },
     })
     expect(res.headers.get('location')).toBe(`/api/v1/commands/${body.id}`)
+  }, 30_000)
+
+  it('gives a command its env over MCP, and never keeps or lists the values', async () => {
+    const { app, call, machine } = await freshApp()
+    const secret = 'kept-out-of-every-listing'
+    const res = await app.request('/mcp', {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        accept: 'application/json, text/event-stream',
+        'mcp-protocol-version': '2026-07-28',
+        'mcp-method': 'tools/call',
+        'mcp-name': 'run_command',
+      },
+      body: JSON.stringify({
+        jsonrpc: '2.0',
+        id: 1,
+        method: 'tools/call',
+        params: {
+          name: 'run_command',
+          arguments: { machine, cmd: 'printf %s "$TOKEN" | wc -c', env: { TOKEN: secret } },
+          _meta: {
+            'io.modelcontextprotocol/protocolVersion': '2026-07-28',
+            'io.modelcontextprotocol/clientCapabilities': {},
+          },
+        },
+      }),
+    })
+    const text = await res.text()
+    expect(text).toContain(`exited 0`)
+    expect(text).toContain(String(secret.length))
+    const listed = await call(`/api/v1/commands?machine=${machine}`)
+    expect(JSON.stringify(listed.body)).not.toContain(secret)
   }, 30_000)
 
   it('answers 202 for a long one, and a waiting GET returns as soon as it ends', async () => {
@@ -301,4 +335,31 @@ describe('after a restart', () => {
     const { body: output } = await second.call<{ text: string }>(`/api/v1/commands/${body.id}/output?offset=0`)
     expect(output.text).toBe('before\n')
   }, 30_000)
+})
+
+describe('the command summary', () => {
+  const card = (cmd: string, durationMs: number, exitCode = 0) =>
+    ({
+      id: 'cmd_1',
+      machineId: 'mch_1',
+      cmd,
+      state: 'exited',
+      status: 'done',
+      exitCode,
+      signal: null,
+      endReason: null,
+      durationMs,
+      output: { tail: 'ok\n', bytes: 3, complete: true },
+    }) as never
+
+  it('suggests a snapshot after an install that took over a minute and worked', () => {
+    expect(commandSummary(card('sudo apt-get install -y fuse3 libssl3t64', 104_000))).toContain('save_snapshot')
+    expect(commandSummary(card('cargo build --release', 173_000))).toContain('fromSnapshot')
+  })
+
+  it('stays quiet for quick installs, failed ones, and long jobs that install nothing', () => {
+    expect(commandSummary(card('apt-get install -y jq', 8_000))).not.toContain('save_snapshot')
+    expect(commandSummary(card('apt-get install -y nope', 90_000, 100))).not.toContain('save_snapshot')
+    expect(commandSummary(card('pytest -x', 300_000))).not.toContain('save_snapshot')
+  })
 })

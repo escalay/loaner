@@ -120,3 +120,71 @@ describe('files', () => {
     expect(body.content).toBe('TODO: tidy\n')
   })
 })
+
+describe('copying between machines', () => {
+  type Copied = { from: string; path: string; dest: string; bytes: number; entries: number; detail?: string }
+  let other = ''
+  let otherId = ''
+  const sourceId = () => files.split('/').at(-1)!
+  beforeAll(async () => {
+    const { body } = await call<{ id: string }>('/api/v1/machines', {
+      method: 'POST',
+      body: JSON.stringify({ memoryMiB: 512 }),
+    })
+    otherId = body.id
+    other = `/api/v1/machines/${otherId}`
+  }, 30_000)
+
+  it('copies a folder into another machine, merging it into dest', async () => {
+    await call(`${other}/files?path=~/dest/kept.txt`, { method: 'PUT', body: JSON.stringify({ content: 'kept\n' }) })
+    const { res, body } = await call<Copied>(`${other}/copy`, {
+      method: 'POST',
+      body: JSON.stringify({ from: sourceId(), path: '~/app', dest: '~/dest' }),
+    })
+    expect(res.status).toBe(200)
+    expect(body).toMatchObject({ from: sourceId(), path: '/home/user/app', dest: '/home/user/dest' })
+    expect(body.entries).toBeGreaterThanOrEqual(2)
+    const listed = await call<{ entries: { name: string }[] }>(`${other}/dir?path=~/dest`)
+    expect(listed.body.entries.map((entry) => entry.name)).toEqual(expect.arrayContaining(['kept.txt', 'main.py']))
+    const read = await call<{ content: string }>(`${other}/files?path=~/dest/main.py`)
+    expect(read.body.content).toContain('def login()')
+  }, 60_000)
+
+  it('copies one file to the same path when dest is left out', async () => {
+    const { res, body } = await call<Copied>(`${other}/copy`, {
+      method: 'POST',
+      body: JSON.stringify({ from: sourceId(), path: '~/app/main.py' }),
+    })
+    expect([res.status, body.dest]).toEqual([200, '/home/user/app/main.py'])
+    expect((await call<{ content: string }>(`${other}/files?path=~/app/main.py`)).body.content).toContain('logout')
+  }, 60_000)
+
+  it('says what is missing: a path, or a machine', async () => {
+    const missingPath = await call<Copied>(`${other}/copy`, {
+      method: 'POST',
+      body: JSON.stringify({ from: sourceId(), path: '~/nothing-here' }),
+    })
+    expect(missingPath.res.status).toBe(404)
+    const missingMachine = await call<Copied>(`${other}/copy`, {
+      method: 'POST',
+      body: JSON.stringify({ from: 'mch_nope', path: '~/app' }),
+    })
+    expect([missingMachine.res.status, missingMachine.body.detail]).toEqual([
+      404,
+      expect.stringContaining('No running machine mch_nope of yours'),
+    ])
+  }, 60_000)
+
+  it('refuses more than 50 MB packed, and says how to get there instead', async () => {
+    const big = await call<{ id: string }>(`/api/v1/machines/${otherId}/commands`, {
+      method: 'POST',
+      body: JSON.stringify({ cmd: 'head -c 52m /dev/urandom > ~/big.bin', wait: 25 }),
+    })
+    expect(big.res.status).toBe(201)
+    const { res, body } = await call<Copied>(`${files}/copy`, {
+      method: 'POST',
+      body: JSON.stringify({ from: otherId, path: '~/big.bin' }),
+    })
+    expect([res.status, body.detail]).toEqual([413, expect.stringContaining('over 50 MB')])
+  }, 120_000)
+})

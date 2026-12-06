@@ -1,6 +1,7 @@
 /** The files routes' handlers: request → a script on the machine (bytes over exec) → HAL answer. */
 import type { RouteHandler } from '@hono/zod-openapi'
 import { linksOf, originOf, pathWith, ProblemError } from '../../kit/index.js'
+import type { Access } from '../access/access.js'
 import type { MachinePool } from '../machines/pool.js'
 import { applyEdit, snippetsOf } from './edit.js'
 import { MAX_ARCHIVE_BYTES, MAX_FILE_BYTES, type routes } from './routes.js'
@@ -21,7 +22,7 @@ const TYPES: Record<string, 'file' | 'dir' | 'link'> = {
 const base = (id: string) => `/api/v1/machines/${id}`
 const quote = (etag: string) => `"${etag}"`
 
-export const filesHandlers = (machines: MachinePool) => {
+export const filesHandlers = (machines: MachinePool, access: Access) => {
   const read: RouteHandler<Routes['read']> = async (c) => {
     const { id } = c.req.valid('param')
     const { path, lines } = c.req.valid('query')
@@ -214,6 +215,47 @@ export const filesHandlers = (machines: MachinePool) => {
     )
   }
 
+  const copy: RouteHandler<Routes['copy']> = async (c) => {
+    const { id } = c.req.valid('param')
+    const { from: named, path, dest = path } = c.req.valid('json')
+    const source = (await machines.row(named)) ?? (await machines.named(named))
+    if (!source || !access.canSee(c, source.owner) || source.status !== 'running')
+      throw new ProblemError('not_found', { detail: `No running machine ${named} of yours: list_machines shows them.` })
+    const from = source.id
+    // stderr's first line: the full path; stdout: the item packed with its own name at the top
+    const packed = await run(
+      await machines.guestOf(from),
+      '[ -e "$p" ] || { echo "no such file" >&2; exit 2; }; cd -- "$(dirname -- "$p")" && d=$(pwd) && ' +
+        'printf "%s/%s\\n" "${d%/}" "$(basename -- "$p")" >&2 && tar -czf - -- "$(basename -- "$p")"',
+      path,
+    )
+    if (packed.exitCode !== 0) fail(`${path} on ${from}`, packed.stderr, packed.exitCode)
+    if (packed.stdout.length > MAX_ARCHIVE_BYTES)
+      throw new ProblemError('payload_too_large', {
+        detail: `${path} is ${Math.round(packed.stdout.length / 1024 / 1024)} MB packed, over ${MAX_ARCHIVE_BYTES / 1024 / 1024} MB: copy its parts one by one, or build it on this machine.`,
+      })
+    const fullPath = text(packed.stderr).trim().split('\n')[0] ?? path
+    // Unpacked beside the destination, then a folder merges into it and a file replaces it
+    const unpack =
+      't=$(mktemp -d) || exit 1; tar -xzvf - -C "$t" && n=$(ls -A "$t") && mkdir -p -- "$(dirname -- "$p")" && ' +
+      'if [ -d "$t/$n" ]; then mkdir -p -- "$p" && cp -a "$t/$n/." "$p/"; else cp -a "$t/$n" "$p"; fi; rc=$?; ' +
+      'rm -rf "$t"; cd -- "$(dirname -- "$p")" && printf "%s/%s" "$(pwd)" "$(basename -- "$p")" >&2; exit $rc'
+    const r = await run(await machines.guestOf(id), unpack, dest, { input: packed.stdout })
+    if (r.exitCode !== 0) fail(dest, r.stderr, r.exitCode)
+    const full = text(r.stderr).trim().split('\n').at(-1) ?? dest
+    return c.json(
+      {
+        from,
+        path: fullPath,
+        dest: full,
+        bytes: packed.stdout.length,
+        entries: text(r.stdout).split('\n').filter(Boolean).length,
+        _links: linksOf(originOf(c), { dir: pathWith(`${base(id)}/dir`, { path: full }), machine: base(id) }),
+      },
+      200,
+    )
+  }
+
   const getArchive: RouteHandler<Routes['getArchive']> = async (c) => {
     const { id } = c.req.valid('param')
     const { path } = c.req.valid('query')
@@ -261,5 +303,5 @@ export const filesHandlers = (machines: MachinePool) => {
     )
   }
 
-  return { read, write, edit, search, batch, putArchive, getArchive, dir }
+  return { read, write, edit, search, batch, putArchive, getArchive, copy, dir }
 }

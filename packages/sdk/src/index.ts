@@ -142,6 +142,12 @@ export interface Machine {
       pattern: string,
       options?: { path?: string; glob?: string },
     ): Promise<{ path: string; line: number; text: string }[]>
+    /** Copies a file or folder from another of your machines into this one, server to server. */
+    copyFrom(
+      from: string | { id: string },
+      path: string,
+      options?: { dest?: string },
+    ): Promise<{ from: string; path: string; dest: string; bytes: number; entries: number }>
   }
   ports: {
     wait(port: number, options?: { seconds?: number }): Promise<boolean>
@@ -232,6 +238,10 @@ const machineOf = (http: Http, card: MachineCard): Machine => {
             query: { path, pattern, glob },
           })
         ).matches,
+      copyFrom: (from: string | { id: string }, path: string, { dest }: { dest?: string } = {}) =>
+        http<{ from: string; path: string; dest: string; bytes: number; entries: number }>('POST', `${at}/copy`, {
+          body: { from: typeof from === 'string' ? from : from.id, path, ...(dest ? { dest } : {}) },
+        }),
     },
     ports: {
       /** Waits (up to `seconds`, at most 25 per try) until something listens on `port`. */

@@ -35,6 +35,14 @@ export const NetworkSchema = z
 export const CapabilitiesSchema = z
   .object({
     runtime: z.enum(RUNTIMES),
+    arch: z.string().openapi({
+      description:
+        'The CPU architecture its programs are built for (`uname -m`): `x86_64` or `aarch64` (`mixed` when its engines differ). A binary built on one runs only on the same.',
+    }),
+    kernel: z.enum(['own', 'shared']).openapi({
+      description: '`own`: each machine runs its own Linux kernel; `shared`: machines share their host’s (containers).',
+    }),
+    fuse: z.boolean().openapi({ description: 'Whether a machine can mount FUSE filesystems (sshfs, bindfs, rclone).' }),
     fork: z.enum(['memory', 'files', 'none']).openapi({
       description: '`memory`: a fork copies running processes too; `files`: only its files; `none`: no fork.',
     }),
@@ -159,7 +167,10 @@ const MachineInputSchema = z
       .max(4)
       .optional()
       .openapi({ description: 'CPUs (default 1; more helps parallel builds).' }),
-    ttlMinutes: ttlMinutes.optional().openapi({ description: 'Stop it after this long idle (default 120).' }),
+    ttlMinutes: ttlMinutes.optional().openapi({
+      description:
+        'Stop it after this long idle (default 120). Any call on it, or a command still running, counts as use.',
+    }),
     fromSnapshot: z.string().optional().openapi({
       description:
         'Start as a copy of this snapshot (GET /api/v1/snapshots), with its files and installed tools; its distro, memory and CPUs come with it.',

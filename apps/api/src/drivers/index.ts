@@ -107,6 +107,12 @@ export interface Capabilities {
   diskQuota: boolean
   /** Whether machines can start from a template: an image or a Dockerfile (`Driver.template`). */
   templates: boolean
+  /** The CPU architecture programs in a guest are built for (`uname -m`): `x86_64`, `aarch64`, or `mixed` engines. */
+  arch: string
+  /** `own`: each guest runs its own Linux kernel; `shared`: guests share their host's (containers). */
+  kernel: 'own' | 'shared'
+  /** Whether a guest can mount FUSE filesystems (`/dev/fuse`, fusermount) without extra rights. */
+  fuse: boolean
 }
 
 /** What a template is made from: an image to start from, or a Dockerfile (FROM, RUN, ENV: no files to COPY). */
