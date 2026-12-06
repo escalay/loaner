@@ -56,8 +56,12 @@ describe('running a command', () => {
     expect(res.headers.get('location')).toBe(`/api/v1/commands/${body.id}`)
   }, 30_000)
 
-  it('gives a command its env over MCP, and never keeps or lists the values', async () => {
-    const { app, call, machine } = await freshApp()
+  it('gives a command its env over MCP, on a machine named by its name, and never keeps or lists the values', async () => {
+    const { app, call } = await freshApp()
+    const name = 'env-box'
+    const { id: machine } = (
+      await call<{ id: string }>('/api/v1/machines', { method: 'POST', body: JSON.stringify({ name }) })
+    ).body
     const secret = 'kept-out-of-every-listing'
     const res = await app.request('/mcp', {
       method: 'POST',
@@ -74,7 +78,7 @@ describe('running a command', () => {
         method: 'tools/call',
         params: {
           name: 'run_command',
-          arguments: { machine, cmd: 'printf %s "$TOKEN" | wc -c', env: { TOKEN: secret } },
+          arguments: { machine: name, cmd: 'printf %s "$TOKEN" | wc -c', env: { TOKEN: secret } },
           _meta: {
             'io.modelcontextprotocol/protocolVersion': '2026-07-28',
             'io.modelcontextprotocol/clientCapabilities': {},

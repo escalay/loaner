@@ -20,6 +20,7 @@ import { mcpTool, type McpTool } from '../../kit/mcp/index.js'
 import { webhooksTable } from '../../kit/webhooks/index.js'
 import { commands } from '../commands/schema.js'
 import type { Feature } from '../index.js'
+import { NAMED_HEADER } from '../machines/named.js'
 import { machines } from '../machines/schema.js'
 import { snapshots } from '../snapshots/schema.js'
 import { callerOf, type Access, type KeyPolicy } from './access.js'
@@ -166,10 +167,10 @@ const guard =
     if (access.seesAll(callerOf(c))) return next()
     const id = c.req.param('id')
     const row = id ? await ownerOf(db, id) : undefined
-    // Someone else's reads as missing, so a key can't learn what others have
+    // Someone else's reads as missing, so a key can't learn what others have: not even the id behind a name
     if (row && !access.canSee(c, row.owner))
       return problemResponse(c, 'not_found', {
-        detail: `No ${noun} ${id}. Your key sees only what it made: list them to find yours.`,
+        detail: `No ${noun} ${c.req.header(NAMED_HEADER) ?? id}. Your key sees only what it made: list them to find yours.`,
       })
     return next()
   }

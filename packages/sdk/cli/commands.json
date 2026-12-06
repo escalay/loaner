@@ -196,7 +196,7 @@
           "key": "machine",
           "type": "string",
           "multiple": false,
-          "description": "The machine’s id (mch_…), from create_machine or list_machines.",
+          "description": "The machine’s id (mch_…), from create_machine or list_machines, or the name of a running one.",
           "required": true
         },
         {
@@ -428,7 +428,7 @@
           "key": "machine",
           "type": "string",
           "multiple": false,
-          "description": "The machine’s id (mch_…), from create_machine or list_machines.",
+          "description": "The machine’s id (mch_…), from create_machine or list_machines, or the name of a running one.",
           "required": true
         },
         {
@@ -512,7 +512,7 @@
           "key": "machine",
           "type": "string",
           "multiple": false,
-          "description": "The machine’s id (mch_…), from create_machine or list_machines.",
+          "description": "The machine’s id (mch_…), from create_machine or list_machines, or the name of a running one.",
           "required": true
         },
         {
@@ -1064,7 +1064,7 @@
           "key": "machine",
           "type": "string",
           "multiple": false,
-          "description": "The machine to copy to (mch_…).",
+          "description": "The machine to copy to: its id (mch_…) or its name.",
           "required": true
         },
         {
@@ -1116,7 +1116,7 @@
           "key": "machine",
           "type": "string",
           "multiple": false,
-          "description": "The machine’s id (mch_…), from create_machine or list_machines.",
+          "description": "The machine’s id (mch_…), from create_machine or list_machines, or the name of a running one.",
           "required": true
         },
         {
@@ -1200,7 +1200,7 @@
           "key": "machine",
           "type": "string",
           "multiple": false,
-          "description": "The machine’s id (mch_…), from create_machine or list_machines.",
+          "description": "The machine’s id (mch_…), from create_machine or list_machines, or the name of a running one.",
           "required": true
         },
         {
@@ -1236,7 +1236,7 @@
           "key": "machine",
           "type": "string",
           "multiple": false,
-          "description": "The machine’s id (mch_…), from create_machine or list_machines.",
+          "description": "The machine’s id (mch_…), from create_machine or list_machines, or the name of a running one.",
           "required": true
         },
         {
@@ -1280,7 +1280,7 @@
           "key": "machine",
           "type": "string",
           "multiple": false,
-          "description": "The machine’s id (mch_…), from create_machine or list_machines.",
+          "description": "The machine’s id (mch_…), from create_machine or list_machines, or the name of a running one.",
           "required": true
         },
         {
@@ -1356,7 +1356,7 @@
           "key": "machine",
           "type": "string",
           "multiple": false,
-          "description": "The machine’s id (mch_…), from create_machine or list_machines.",
+          "description": "The machine’s id (mch_…), from create_machine or list_machines, or the name of a running one.",
           "required": true
         },
         {
@@ -1412,7 +1412,7 @@
           "key": "machine",
           "type": "string",
           "multiple": false,
-          "description": "The machine’s id (mch_…), from create_machine or list_machines.",
+          "description": "The machine’s id (mch_…), from create_machine or list_machines, or the name of a running one.",
           "required": true
         },
         {
@@ -1625,7 +1625,7 @@
           "key": "machine",
           "type": "string",
           "multiple": false,
-          "description": "The machine’s id (mch_…), from create_machine or list_machines.",
+          "description": "The machine’s id (mch_…), from create_machine or list_machines, or the name of a running one.",
           "required": true
         },
         {
@@ -1796,7 +1796,7 @@
           "key": "machine",
           "type": "string",
           "multiple": false,
-          "description": "The machine’s id (mch_…), from create_machine or list_machines.",
+          "description": "The machine’s id (mch_…), from create_machine or list_machines, or the name of a running one.",
           "required": true
         }
       ],
@@ -1824,7 +1824,7 @@
           "key": "machine",
           "type": "string",
           "multiple": false,
-          "description": "The machine’s id (mch_…), from create_machine or list_machines.",
+          "description": "The machine’s id (mch_…), from create_machine or list_machines, or the name of a running one.",
           "required": true
         },
         {
@@ -1860,7 +1860,7 @@
           "key": "machine",
           "type": "string",
           "multiple": false,
-          "description": "The machine’s id (mch_…), from create_machine or list_machines.",
+          "description": "The machine’s id (mch_…), from create_machine or list_machines, or the name of a running one.",
           "required": true
         },
         {
@@ -2033,7 +2033,7 @@
           "key": "machine",
           "type": "string",
           "multiple": false,
-          "description": "The machine’s id (mch_…), from create_machine or list_machines.",
+          "description": "The machine’s id (mch_…), from create_machine or list_machines, or the name of a running one.",
           "required": true
         },
         {
@@ -2069,7 +2069,7 @@
           "key": "machine",
           "type": "string",
           "multiple": false,
-          "description": "The machine’s id (mch_…), from create_machine or list_machines.",
+          "description": "The machine’s id (mch_…), from create_machine or list_machines, or the name of a running one.",
           "required": true
         },
         {
@@ -2121,7 +2121,7 @@
           "key": "machine",
           "type": "string",
           "multiple": false,
-          "description": "The machine’s id (mch_…), from create_machine or list_machines.",
+          "description": "The machine’s id (mch_…), from create_machine or list_machines, or the name of a running one.",
           "required": true
         }
       ],
@@ -2149,7 +2149,7 @@
           "key": "machine",
           "type": "string",
           "multiple": false,
-          "description": "The machine’s id (mch_…), from create_machine or list_machines.",
+          "description": "The machine’s id (mch_…), from create_machine or list_machines, or the name of a running one.",
           "required": true
         },
         {
@@ -2205,7 +2205,7 @@
           "key": "machine",
           "type": "string",
           "multiple": false,
-          "description": "The machine’s id (mch_…), from create_machine or list_machines.",
+          "description": "The machine’s id (mch_…), from create_machine or list_machines, or the name of a running one.",
           "required": true
         }
       ],
@@ -2234,7 +2234,7 @@
           "key": "machine",
           "type": "string",
           "multiple": false,
-          "description": "The machine’s id (mch_…), from create_machine or list_machines.",
+          "description": "The machine’s id (mch_…), from create_machine or list_machines, or the name of a running one.",
           "required": true
         },
         {
@@ -2310,7 +2310,7 @@
           "key": "machine",
           "type": "string",
           "multiple": false,
-          "description": "The machine’s id (mch_…), from create_machine or list_machines.",
+          "description": "The machine’s id (mch_…), from create_machine or list_machines, or the name of a running one.",
           "required": true
         }
       ],
@@ -2339,7 +2339,7 @@
           "key": "machine",
           "type": "string",
           "multiple": false,
-          "description": "The machine’s id (mch_…), from create_machine or list_machines.",
+          "description": "The machine’s id (mch_…), from create_machine or list_machines, or the name of a running one.",
           "required": true
         },
         {
@@ -2376,7 +2376,7 @@
           "key": "machine",
           "type": "string",
           "multiple": false,
-          "description": "The machine’s id (mch_…), from create_machine or list_machines.",
+          "description": "The machine’s id (mch_…), from create_machine or list_machines, or the name of a running one.",
           "required": true
         },
         {
@@ -2413,7 +2413,7 @@
           "key": "machine",
           "type": "string",
           "multiple": false,
-          "description": "The machine’s id (mch_…), from create_machine or list_machines.",
+          "description": "The machine’s id (mch_…), from create_machine or list_machines, or the name of a running one.",
           "required": true
         },
         {
@@ -2519,7 +2519,7 @@
           "key": "machine",
           "type": "string",
           "multiple": false,
-          "description": "The machine’s id (mch_…), from create_machine or list_machines.",
+          "description": "The machine’s id (mch_…), from create_machine or list_machines, or the name of a running one.",
           "required": true
         },
         {

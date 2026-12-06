@@ -55,6 +55,7 @@ import { machinesRepo } from './features/machines/repo.js'
 import { createEvents, type Events } from './kit/events/index.js'
 import { createAccess, type Access } from './features/access/access.js'
 import { createNetwork } from './features/network/network.js'
+import { machineByName as byName } from './features/machines/named.js'
 import { createWebhooks, timerJobs, type DeliveryJob, type Webhooks } from './kit/webhooks/index.js'
 import { snapshotStore, type SnapshotStore } from './features/snapshots/store.js'
 // kit:imports (a part's imports, `kit add <part> --wire`; each marker below is where it writes)
@@ -383,8 +384,10 @@ export const createApp = async ({
   const hosts = portHosts({ template: env.PORTS_HOST, domain: env.PORTS_DOMAIN })
   const askTls = tlsAsk({ db, hosts, publicHost: env.PUBLIC_HOST })
   const servePort = sharedPortServer({ db, pool: machines, hosts, publicHost: env.PUBLIC_HOST })
+  const machineByName = byName(machines.named)
   const api = app.fetch.bind(app)
-  app.fetch = async (request, ...rest) => (await askTls(request)) ?? (await servePort(request)) ?? api(request, ...rest)
+  app.fetch = async (request, ...rest) =>
+    (await askTls(request)) ?? (await servePort(request)) ?? api(await machineByName(request), ...rest)
   // The server sends the usage report once a day (src/server.ts); this says whether it went and why not
   return Object.assign(app, { sendUsage: () => usage.sendDaily(db, telemetryEnv(env)) })
 }

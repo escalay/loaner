@@ -78,6 +78,20 @@ describe('access', () => {
       (await agent(`/api/v1/machines/${theirs.id}/commands`, { method: 'POST', body: JSON.stringify({ cmd: 'true' }) }))
         .res.status,
     ).toBe(404)
+    // By name too, and the 404 doesn't give its id away
+    const byName = await agent<{ detail: string }>('/api/v1/machines/owner-box/commands', {
+      method: 'POST',
+      body: JSON.stringify({ cmd: 'true' }),
+    })
+    expect(byName.res.status).toBe(404)
+    expect(byName.body.detail).not.toContain(theirs.id)
+    expect(byName.body.detail).toContain('owner-box')
+    const { res: ran, body: run } = await owner<{ machineId: string }>('/api/v1/machines/owner-box/commands', {
+      method: 'POST',
+      body: JSON.stringify({ cmd: 'true' }),
+    })
+    expect(ran.status).toBe(201)
+    expect(run.machineId).toBe(theirs.id)
     expect((await agent(`/api/v1/machines/${theirs.id}/files?path=~`)).res.status).toBe(404)
     // Nor can it copy from someone else's machine into its own
     const copied = await agent<{ detail: string }>(`/api/v1/machines/${mine.id}/copy`, {
