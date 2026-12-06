@@ -27,6 +27,9 @@ const counting = () => {
       egress: 'proxy',
       diskQuota: false,
       templates: true,
+      arch: 'x86_64',
+      kernel: 'shared',
+      fuse: false,
     },
     distros: ['debian'],
     template: async () => {

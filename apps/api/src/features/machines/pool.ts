@@ -883,6 +883,9 @@ export const createPool = ({
         egress: 'packets',
         diskQuota: false,
         templates: false,
+        arch: 'unknown',
+        kernel: 'shared',
+        fuse: false,
       },
     /** Saved bytes nothing will boot from again. */
     discard: async (runtime: Runtime, bytes: Uint8Array) => {

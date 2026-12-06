@@ -165,6 +165,10 @@ export const unkernelDriver = ({ templatesDir }: { templatesDir?: string } = {})
       egress: 'packets',
       diskQuota: false,
       templates: true,
+      // unkernel emulates an aarch64 CPU whatever the host is
+      arch: 'aarch64',
+      kernel: 'own',
+      fuse: true,
     },
     distros: DISTROS,
     boot: async (spec) => {

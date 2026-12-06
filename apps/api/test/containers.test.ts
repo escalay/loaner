@@ -52,7 +52,13 @@ describe.skipIf(!engine)('the container runtime, end to end', () => {
     expect(box).toMatchObject({ runtime: 'container', capabilities: { fork: 'files', egress: 'proxy' } })
     const { body: wasm } = await call('/api/v1/machines', { method: 'POST', body: { runtime: 'wasm', memoryMiB: 256 } })
     expect(wasm).toMatchObject({ runtime: 'wasm', capabilities: { fork: 'memory' } })
-    expect(await run(wasm.id, 'uname -m')).toMatchObject({ exitCode: 0 })
+    // Each runtime's arch is what its programs see, so a binary built on one is known to run there or not
+    expect(await run(wasm.id, 'uname -m')).toMatchObject({
+      exitCode: 0,
+      output: { tail: `${wasm.capabilities.arch}\n` },
+    })
+    expect(await run(box.id, 'uname -m')).toMatchObject({ exitCode: 0, output: { tail: `${box.capabilities.arch}\n` } })
+    expect(box.capabilities).toMatchObject({ kernel: 'shared', fuse: false })
     await call(`/api/v1/machines/${wasm.id}`, { method: 'DELETE' })
     expect(await run(box.id, 'whoami; echo $HOME; sudo -n true && echo sudo-ok')).toMatchObject({
       status: 'done',

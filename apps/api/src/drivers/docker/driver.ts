@@ -6,7 +6,7 @@
  * with its own gateway.
  */
 import Docker from 'dockerode'
-import type { Driver, Guest } from '../index.js'
+import type { Capabilities, Driver, Guest } from '../index.js'
 import { CAPABILITIES, DISTROS, engineDriver } from './engine.js'
 
 export { DISTROS }
@@ -116,11 +116,24 @@ export const dockerDriver = ({
     return part
   }
 
+  /** Its own copy: `arch` is the engines' once they answer, `mixed` when they differ. */
+  const capabilities: Capabilities = { ...CAPABILITIES }
+  const learnArch = async () => {
+    const answers = await Promise.allSettled(engines.map((docker) => docker.info()))
+    const archs = new Set(
+      answers.flatMap((answer) =>
+        answer.status === 'fulfilled' ? [(answer.value as { Architecture: string }).Architecture] : [],
+      ),
+    )
+    if (archs.size) capabilities.arch = archs.size === 1 ? [...archs][0]! : 'mixed'
+  }
+
   return {
     name: 'docker',
-    capabilities: CAPABILITIES,
+    capabilities,
     distros: DISTROS,
     prepare: async () => {
+      void learnArch().catch(() => undefined)
       const results = await Promise.allSettled(parts.map((part) => part.prepare!()))
       const failed = results.flatMap((result, index) =>
         result.status === 'rejected' ? [`engine ${index}: ${(result.reason as Error).message}`] : [],

@@ -1676,7 +1676,7 @@
             "container",
             "vm"
           ],
-          "description": "What runs it, if this server has more than one (list_runtimes): wasm (memory forks, slower compute) or container (Docker: native speed, file-only forks, network through an HTTP proxy). Default: the server’s first.",
+          "description": "What runs it, among the ones this server has (list_runtimes says which, and each one’s CPU architecture): wasm (aarch64, its own kernel, FUSE mounts, memory forks, slower compute) or container (Docker: native speed, file-only forks, network through an HTTP proxy, no FUSE). Default: the server’s first.",
           "required": false
         },
         {

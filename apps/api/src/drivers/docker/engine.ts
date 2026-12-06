@@ -24,6 +24,11 @@ export const CAPABILITIES = {
   egress: 'proxy',
   diskQuota: true,
   templates: true,
+  // Until the engines answer (`prepare`): containers run on the host's CPU
+  arch: process.arch === 'arm64' ? 'aarch64' : 'x86_64',
+  kernel: 'shared',
+  // A container gets neither /dev/fuse nor CAP_SYS_ADMIN: wasm machines mount FUSE
+  fuse: false,
 } as const satisfies Driver['capabilities']
 
 /** The proxy settings every tool reads; `NODE_USE_ENV_PROXY` makes Node's own fetch use them too. */

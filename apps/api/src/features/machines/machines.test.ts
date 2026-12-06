@@ -322,8 +322,22 @@ describe('runtimes', () => {
     })
     expect(wasm).toMatchObject({
       runtime: 'wasm',
-      capabilities: { runtime: 'wasm', fork: 'memory', snapshots: 'memory', liveNetwork: true, console: true },
+      capabilities: {
+        runtime: 'wasm',
+        fork: 'memory',
+        snapshots: 'memory',
+        liveNetwork: true,
+        console: true,
+        arch: 'aarch64',
+        kernel: 'own',
+        fuse: true,
+      },
     })
+    const uname = await plain<{ output: { tail: string } }>(`/api/v1/machines/${wasm.id}/commands`, {
+      method: 'POST',
+      body: JSON.stringify({ cmd: 'uname -m', wait: 20 }),
+    })
+    expect(uname.body.output.tail).toBe('aarch64\n')
     await plain(`/api/v1/machines/${wasm.id}`, { method: 'DELETE' })
 
     // A driver that can't save or change rules live: its machines say so, and those calls are 409s

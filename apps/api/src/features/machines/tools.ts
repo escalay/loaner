@@ -1,6 +1,7 @@
 /** The machines routes as MCP tools: thin calls to the routes. */
 import { z } from '@hono/zod-openapi'
 import { mcpTool, type McpTool } from '../../kit/mcp/index.js'
+import { RUNTIMES } from '../../drivers/index.js'
 import { PATH } from './routes.js'
 
 type Card = {
@@ -80,6 +81,9 @@ interface Capabilities {
   liveNetwork: boolean
   console: boolean
   egress: string
+  arch: string
+  kernel: string
+  fuse: boolean
 }
 
 export const machinesTools: McpTool[] = [
@@ -96,7 +100,7 @@ export const machinesTools: McpTool[] = [
       r.runtimes
         .map(
           (c) =>
-            `${c.runtime}${c.runtime === r.default ? ' (default)' : ''}: fork ${c.fork}, snapshots ${c.snapshots}, network ${c.egress === 'proxy' ? 'through an HTTP proxy only' : 'any TCP/UDP'}${c.liveNetwork ? ', rules change live' : ''}${c.console ? ', console log' : ''}`,
+            `${c.runtime}${c.runtime === r.default ? ' (default)' : ''}: ${c.arch}, ${c.kernel === 'own' ? 'own kernel' : 'shared kernel'}${c.fuse ? ', FUSE mounts' : ', no FUSE'}, fork ${c.fork}, snapshots ${c.snapshots}, network ${c.egress === 'proxy' ? 'through an HTTP proxy only' : 'any TCP/UDP'}${c.liveNetwork ? ', rules change live' : ''}${c.console ? ', console log' : ''}`,
         )
         .join('\n'),
   }),
@@ -133,10 +137,10 @@ export const machinesTools: McpTool[] = [
         .optional()
         .describe('Start from this template (list_templates): an image or Dockerfile with its tools installed once.'),
       runtime: z
-        .enum(['wasm', 'container', 'vm'])
+        .enum(RUNTIMES)
         .optional()
         .describe(
-          'What runs it, if this server has more than one (list_runtimes): wasm (memory forks, slower compute) or container (Docker: native speed, file-only forks, network through an HTTP proxy). Default: the server’s first.',
+          'What runs it, among the ones this server has (list_runtimes says which, and each one’s CPU architecture): wasm (aarch64, its own kernel, FUSE mounts, memory forks, slower compute) or container (Docker: native speed, file-only forks, network through an HTTP proxy, no FUSE). Default: the server’s first.',
         ),
       memoryMiB: z.number().int().optional().describe('Guest memory in MiB (default 1024).'),
       diskMiB: z
