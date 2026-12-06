@@ -34,6 +34,12 @@ const ready = async (guest: Guest) => {
   }
 }
 
+/** The distro images have no /etc/mtab, so fusermount warns on every mount; snapshots and templates keep the link. */
+const addMtab = async (guest: Guest) => {
+  await ready(guest)
+  await guest.exec('/bin/sh', ['-c', '[ -e /etc/mtab ] || ln -s /proc/self/mounts /etc/mtab'], { user: 'root' })
+}
+
 /** Where a template keeps its ENV inside the machine, so its machines and every copy of them carry it. */
 const ENV_FILE = '/etc/loaner/env.json'
 
@@ -133,6 +139,7 @@ export const unkernelDriver = ({ templatesDir }: { templatesDir?: string } = {})
           : {}),
       })) as unknown as Guest
       void guest.exited.then(() => paths.delete(path))
+      if (!snapshot) addMtab(guest).catch(() => undefined)
       return Object.assign(guest, {
         setNetwork: (policy: NetworkPolicy) => {
           const open = paths.get(path)

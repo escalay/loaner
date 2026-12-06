@@ -66,3 +66,51 @@ it.runIf(process.platform === 'linux')(
   },
   300_000,
 )
+
+const shell = async (guest: Guest, script: string) =>
+  (await guest.exec('/bin/sh', ['-c', script], { user: 'root' } as never)) as { exitCode: number; stdout: string }
+
+it('gives a fresh machine an /etc/mtab, so fusermount mounts without a warning', async () => {
+  const driver = unkernelDriver()
+  const guest = await driver.boot({ distro: 'debian', memoryMiB: 256, cpus: 1, network: { mode: 'off' } } as never)
+  try {
+    let link = ''
+    for (let attempt = 0; attempt < 40 && link !== '/proc/self/mounts'; attempt++) {
+      link = (await shell(guest, 'readlink /etc/mtab').catch(() => ({ stdout: '' }))).stdout.trim()
+      if (link !== '/proc/self/mounts') await new Promise((resolve) => setTimeout(resolve, 250))
+    }
+    expect(link).toBe('/proc/self/mounts')
+  } finally {
+    guest.stop()
+    await driver.stop?.()
+  }
+}, 60_000)
+
+// Installs bindfs from Debian's mirror (minutes on wasm): run with SLOW_EXAMPLES=1
+it.runIf(Boolean(process.env.SLOW_EXAMPLES))(
+  'lists a FUSE folder on a machine with two CPUs (unkernel#93: readdir answered ENOMEM)',
+  async () => {
+    const driver = unkernelDriver()
+    const guest = await driver.boot({ distro: 'debian', memoryMiB: 512, cpus: 2, network: DEFAULT_NETWORK } as never)
+    try {
+      for (let attempt = 0; !(await shell(guest, 'true').catch(() => undefined)); attempt++) {
+        if (attempt > 120) throw new Error('the machine never answered')
+        await new Promise((resolve) => setTimeout(resolve, 250))
+      }
+      const install = await shell(
+        guest,
+        'apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq bindfs >/dev/null',
+      )
+      expect(install.exitCode).toBe(0)
+      const listed = await shell(
+        guest,
+        'mkdir -p /src /mnt/fuse && for i in $(seq 1 300); do : > /src/file-$i; done && bindfs /src /mnt/fuse && [ "$(nproc)" = 2 ] && ls /mnt/fuse | wc -l',
+      )
+      expect(listed).toMatchObject({ exitCode: 0, stdout: '300\n' })
+    } finally {
+      guest.stop()
+      await driver.stop?.()
+    }
+  },
+  900_000,
+)
