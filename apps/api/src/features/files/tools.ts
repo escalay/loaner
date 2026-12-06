@@ -197,7 +197,7 @@ export const filesTools: McpTool[] = [
     description:
       'Copies a file or folder from one of your machines to another, server to server: build on a container (native speed), run on a wasm machine (its own kernel, FUSE), or the reverse. Nothing passes through you, and nothing is shared publicly. Up to 50 MB packed. A folder merges into dest; a file replaces it. Check list_runtimes first when the files are programs: a binary runs only on the arch it was built for.',
     input: z.object({
-      machine: machineId.describe('The machine to copy to (mch_…).'),
+      machine: machineId.describe('The machine to copy to: its id (mch_…) or its name.'),
       from: z.string().describe('The machine to copy from: its id (mch_…) or its name.'),
       path: z.string().describe('The file or folder on `from`, e.g. "~/app/target/release/tool".'),
       dest: z.string().optional().describe('Where it goes on `machine` (default: the same path).'),

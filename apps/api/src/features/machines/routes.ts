@@ -278,7 +278,7 @@ export const id = z
   .string()
   .min(1)
   .max(80)
-  .openapi({ description: 'The machine’s id, from list_machines or create_machine.' })
+  .openapi({ description: 'The machine’s id, from list_machines or create_machine, or the name of a running one.' })
 const ok = <Schema extends z.ZodTypeAny>(description: string, schema: Schema) => ({
   content: { [HAL_JSON]: { schema } },
   description,

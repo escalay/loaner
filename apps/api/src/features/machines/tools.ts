@@ -72,7 +72,9 @@ const commandLine = (command: ForkCommand) => {
   return `   ${command.id}: ${end}${tail ? `\n      ${tail}` : ''}`
 }
 
-export const machineId = z.string().describe('The machine’s id (mch_…), from create_machine or list_machines.')
+export const machineId = z
+  .string()
+  .describe('The machine’s id (mch_…), from create_machine or list_machines, or the name of a running one.')
 
 interface Capabilities {
   runtime: string
