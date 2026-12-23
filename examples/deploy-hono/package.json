@@ -7,6 +7,6 @@
   },
   "dependencies": {
     "@hono/node-server": "2.1.8",
-    "hono": "4.13.19"
+    "hono": "4.13.28"
   }
 }
