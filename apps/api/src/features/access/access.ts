@@ -5,7 +5,7 @@
  */
 import { and, eq, inArray, isNotNull, notInArray, sql } from 'drizzle-orm'
 import type { Context } from 'hono'
-import { ProblemError, randomLetters, type Caller, type Db } from '../../kit/index.js'
+import { callerKey, ProblemError, randomLetters, type Caller, type Db } from '../../kit/index.js'
 import { deployments } from '../deployments/schema.js'
 import { machines } from '../machines/schema.js'
 import { keyPolicies, type KeyPolicyRow } from './schema.js'
@@ -19,18 +19,14 @@ export interface KeyPolicy {
 
 export const callerOf = (c: Context) => c.get('caller' as never) as Caller | undefined
 
-/**
- * What a caller's things are filed under: a key's name, a person's email, a signed-in agent's own client (each
- * client its own, whoever approved it); null when no one signed in.
- */
-export const ownerOf = (caller: Caller | undefined): string | null =>
-  !caller
-    ? null
-    : caller.kind === 'key'
-      ? caller.name
-      : caller.kind === 'person'
-        ? caller.email
-        : `agent:${caller.client ?? caller.owner}`
+/** Preserve existing ownership keys and scope customer access by stable account ID. */
+export const ownerOf = (caller: Caller | undefined): string | null => {
+  if (!caller) return null
+  if (caller.kind === 'key') return caller.name
+  if (caller.kind === 'person') return caller.email
+  if (caller.kind === 'user') return callerKey(caller)
+  return `agent:${caller.client ?? caller.owner}`
+}
 
 const policyOf = (row: KeyPolicyRow | undefined): KeyPolicy | null =>
   row

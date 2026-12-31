@@ -26,6 +26,28 @@ reaches D1 through `scripts/migrations.ts` (`kit add` prints the line an older o
 
 ## Wire it
 
+### In an app made by `kit init`
+
+`pnpm exec kit add events --wire` adds the streams feature, the `list_events` MCP tool,
+`GET /api/v1/events` and an hourly cleanup. The same caller filter applies to JSON pages and live streams.
+Emit an event when your feature changes something.
+
+```ts
+import { eventsOf } from './features/events/index.js'
+import { activityOwner } from './features/streams/index.js'
+
+await eventsOf(app).emit('build.ended', {
+  owner: activityOwner(caller),
+  subject: build.id,
+  data: { status: 'done' },
+})
+```
+
+Omit `owner` only for events every authenticated reader and subscriber may see.
+The feed keeps seven days or 100,000 rows, whichever comes first.
+
+### Register a custom feed
+
 ```ts
 import { createEvents, followEvents, resumeAfter, type AppEvent, type EventQuery } from './kit/events/index.js'
 import { applyWait, waitSeconds } from './kit/streams/index.js'   // ?wait= and Prefer: wait: `kit add streams`
@@ -132,8 +154,9 @@ sequenceDiagram
 
 ## Limits
 
-- One table in the app's database: one writer (SQLite or D1), up to `maxRows` rows kept. Reads use the primary key
-  and `(scope, seq)`; a filter on `subject` or `types` alone scans what is after `after`.
+- SQLite and D1 serialize writes. PostgreSQL takes a transaction lock before assigning each event's sequence
+  number so a reader cannot skip an earlier uncommitted event. Reads use the primary key and `(scope, seq)`.
+  A filter on `subject` or `types` alone scans what is after `after`.
 - The instant wake is in-process. Across instances (several Node servers, Worker isolates) a wait sees a new event
   within `pollMs`, each poll one query.
 - A live follow holds a connection and polls while quiet; on Workers each follow is one request held open.

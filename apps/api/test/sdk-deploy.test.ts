@@ -49,7 +49,11 @@ const unpack = (archive: Uint8Array) => {
 }
 
 const git = (folder: string, ...args: string[]) =>
-  execFileSync('git', ['-c', 'user.email=t@t', '-c', 'user.name=t', ...args], { cwd: folder, stdio: 'pipe' })
+  execFileSync('git', ['-c', 'user.email=t@t', '-c', 'user.name=t', ...args], {
+    cwd: folder,
+    env: { PATH: process.env.PATH },
+    stdio: 'pipe',
+  })
 
 describe('packing a folder', () => {
   it('keeps everything but node_modules, .git and .env files, with long paths, modes and links', async () => {

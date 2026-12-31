@@ -9,7 +9,7 @@ import type { Caller } from '../core/auth.js'
  * Who a switch is resolved for. `targetingKey` names one caller (`person:ana@example.com`, `key:laptop`); empty means
  * everyone (work no caller started, such as incoming mail or a scheduled job).
  */
-export type FlagContext = { targetingKey?: string; kind?: 'person' | 'key'; email?: string; key?: string; agent?: string }
+export type FlagContext = { targetingKey?: string; kind?: 'person' | 'key' | 'user'; email?: string; key?: string; user?: string; workspace?: string; agent?: string }
 
 /** Why a provider answered as it did, in OpenFeature's words. */
 export type FlagReason = 'STATIC' | 'TARGETING_MATCH' | 'DEFAULT' | 'DISABLED' | 'ERROR' | 'CACHED' | 'SPLIT' | 'UNKNOWN'
@@ -38,13 +38,13 @@ export type FlagProvider = {
   /** Present when the app may change switches here (the owner's `PATCH`). */
   write?: (change: FlagChange, options?: ResolveOptions) => Promise<void>
   /** The stored switches, for the list of features. */
-  overrides?: (options?: ResolveOptions) => Promise<FlagOverride[]>
+  overrides?: (options?: ResolveOptions & { scopes?: string[] }) => Promise<FlagOverride[]>
 }
 
 /** A scope a switch can be stored for: everyone, one person, or one API key. */
-const SCOPE = /^(everyone|person:[^\s@]+@[^\s@]+|key:[\w.-]+)$/
+const SCOPE = /^(everyone|person:[^\s@]+@[^\s@]+|key:[\w.-]+|user:[\w-]+)$/
 
-/** isScope says whether a string is a scope a switch can be stored for: `everyone`, `person:<email>` or `key:<name>`. @example isScope('key:laptop') // true */
+/** isScope says whether a string is a scope a switch can be stored for: `everyone`, `person:<email>`, `key:<name>` or `user:<id>`. @example isScope('key:laptop') // true */
 export const isScope = (scope: string) => SCOPE.test(scope)
 
 /**
@@ -58,6 +58,7 @@ export const contextOf = (caller: Caller | undefined): FlagContext => {
   if (!caller) return {}
   if (caller.kind === 'key') return { targetingKey: `key:${caller.name}`, kind: 'key', key: caller.name }
   if (caller.kind === 'person') return { targetingKey: `person:${caller.email}`, kind: 'person', email: caller.email }
+  if (caller.kind === 'user') return { targetingKey: `user:${caller.id}`, kind: 'user', user: caller.id, ...(caller.workspace ? { workspace: caller.workspace } : {}) }
   return { targetingKey: `person:${caller.owner}`, kind: 'person', email: caller.owner, agent: caller.name }
 }
 
@@ -66,6 +67,7 @@ export const contextOfScope = (scope: string): FlagContext => {
   if (scope === 'everyone') return {}
   const [kind, ...rest] = scope.split(':')
   const name = rest.join(':')
+  if (kind === 'user') return { targetingKey: scope, kind: 'user', user: name }
   return kind === 'key' ? { targetingKey: scope, kind: 'key', key: name } : { targetingKey: scope, kind: 'person', email: name }
 }
 
@@ -119,26 +121,27 @@ const within = <T>(ms: number, work: Promise<T>) =>
  */
 export const fromSdk = ({ name, flagKeyOf = (key) => key, isOn, allFlags, cacheMs = 5000, timeoutMs = 300 }: SdkOptions): FlagProvider => {
   if (!isOn && !allFlags) throw new Error(`fromSdk "${name}" needs allFlags or isOn.`)
-  const cache = new Map<string, { at: number; answers: Record<string, FlagAnswer | undefined> }>()
+  const cache = new Map<string, { at: number; values: Record<string, FlagValue> }>()
+  const flagsFor = (keys: readonly string[], flags: Record<string, FlagValue>) =>
+    Object.fromEntries(keys.map((key) => {
+      const value = valueAsOn(flags[flagKeyOf(key)])
+      return [key, value === undefined ? undefined : { value, reason: 'TARGETING_MATCH' as const }]
+    }))
   const ask = async (keys: readonly string[], context: FlagContext) => {
-    if (allFlags) {
-      const flags = await allFlags(context)
-      return Object.fromEntries(keys.map((key) => [key, valueAsOn(flags[flagKeyOf(key)])]))
-    }
-    return Object.fromEntries(await Promise.all(keys.map(async (key) => [key, valueAsOn(await isOn!(flagKeyOf(key), context))] as const)))
+    if (allFlags) return allFlags(context)
+    return Object.fromEntries(await Promise.all(keys.map(async (key) => [flagKeyOf(key), await isOn!(flagKeyOf(key), context)] as const)))
   }
   return {
     name,
     resolve: async (keys, context, { fresh } = {}) => {
       const who = context.targetingKey ?? 'everyone'
       const kept = cache.get(who)
-      if (!fresh && kept && Date.now() - kept.at < cacheMs && keys.every((key) => Object.hasOwn(kept.answers, key))) return kept.answers
+      if (!fresh && kept && Date.now() - kept.at < cacheMs && (allFlags || keys.every((key) => Object.hasOwn(kept.values, flagKeyOf(key))))) return flagsFor(keys, kept.values)
       try {
         const values = await within(timeoutMs, ask(keys, context))
-        const answers = Object.fromEntries(Object.entries(values).map(([key, value]) => [key, value === undefined ? undefined : { value, reason: 'TARGETING_MATCH' as const }]))
         if (cache.size >= SDK_CACHE_LIMIT) cache.delete(cache.keys().next().value!)
-        cache.set(who, { at: Date.now(), answers })
-        return answers
+        cache.set(who, { at: Date.now(), values })
+        return flagsFor(keys, values)
       } catch (error) {
         console.warn(`flags: ${name} skipped: ${(error as Error).message}`)
         return {}
