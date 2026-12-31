@@ -2,6 +2,10 @@
 # What CI runs, before anything leaves this machine (`git push --no-verify` skips it once): the API's gate, the
 # packages' tests and every typecheck. `pnpm install` points git here (the root `prepare` script).
 set -e
+# Tests run Git in disposable repositories outside the pushed worktree.
+for name in $(git rev-parse --local-env-vars); do
+  unset "$name"
+done
 pnpm -C apps/api gate
 pnpm test
 pnpm typecheck
