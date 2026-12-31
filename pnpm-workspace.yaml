@@ -26,3 +26,4 @@ patchedDependencies:
 
 overrides:
   'ws@>=8 <8.23.4': '^8.23.4'
+  'vite-prerender-plugin@0.5.14>node-html-parser': '9.1.0'
