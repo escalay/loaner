@@ -1,6 +1,6 @@
 /**
  * One call gives an app the whole standard: an `OpenAPIHono` whose every error is problem+json, every request has an
- * id, the OpenAPI 3.1 document at `/openapi.json` describes auth, tags and the agent guide, Scalar renders it at
+ * id, the OpenAPI 3.2 document at `/openapi.json` describes auth, tags and the agent guide, Scalar renders it at
  * `/docs`, `/problems/{code}` explains each error, and `/api/health` answers without a key. The app then adds its own
  * routes with `createRoute` and `app.openapi`.
  *
@@ -13,6 +13,7 @@
  * })
  * app.openapi(getAppRoute, (c) => c.json(appOf(c.req.valid('param').id), 200))
  */
+import { OpenApiGeneratorV32 } from '@asteasolutions/zod-to-openapi'
 import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi'
 import { Scalar } from '@scalar/hono-api-reference'
 import type { MiddlewareHandler } from 'hono'
@@ -21,7 +22,7 @@ import { requestId } from 'hono/request-id'
 import { secureHeaders } from 'hono/secure-headers'
 import { authenticate, DEFAULT_SCOPES, DOCS_CLIENT, OAUTH_OPEN_PATHS, SCOPES, type OAuthServer } from './auth.js'
 import { cacheControl, CACHE, recentlyUsed } from './cache.js'
-import { idempotency, type AddressTrust, type GuardStore, type IdempotencyOptions } from './guards.js'
+import { idempotency, readWithin, type AddressTrust, type GuardStore, type IdempotencyOptions } from './guards.js'
 import { API_CATALOG_TYPE, apiCatalog, LINK_HEADER, markdownTokens, MARKDOWN_TYPE, poppyJson, publicOriginOf, recordMounted, robotsTxt, sendPublic, sitemapXml, WELL_KNOWN, wantsMarkdown, type AgentBrand, type DiscoveryConfig } from './discovery.js'
 import { HAL_JSON, originOf } from './hal.js'
 import { errorHandler, notFoundHandler, PROBLEMS, problemResponse, problemResponses, validationHook, type ProblemCode } from './problem.js'
@@ -62,7 +63,9 @@ export type AgentApiConfig = {
    * @example
    * guards: { store: await dbGuardStore(db), skip: ['/join/*'] }
    */
-  guards?: Pick<IdempotencyOptions, 'store' | 'keep' | 'skip'>
+  guards?: Pick<IdempotencyOptions, 'store' | 'keep' | 'skip' | 'maxReplayBytes'>
+  /** Maximum bytes before body hashing, decoding or validation. */
+  bodyLimit?: number
   /**
    * Where a caller's address is read for the guards and every part that counts by it (default 'headers': today's read,
    * as sent). Behind Cloudflare `{ header: 'cf-connecting-ip' }`, behind a proxy that appends
@@ -225,6 +228,20 @@ export const createAgentApi = (config: AgentApiConfig) => {
     if (c.res.status < 300 && c.req.path !== '/api/health' && c.res.headers.get('content-type')?.startsWith('application/json')) c.res.headers.set('content-type', HAL_JSON)
   })
   app.use('*', rejectUnknownQuery(app))
+  const { bodyLimit } = config
+  if (bodyLimit !== undefined) {
+    if (!Number.isSafeInteger(bodyLimit) || bodyLimit < 0) throw new RangeError('Invalid bodyLimit')
+    app.use('*', async (c, next) => {
+      const request = c.req.raw
+      if (!request.body) return next()
+      const tooLarge = () => problemResponse(c, 'payload_too_large', { detail: `Send a request body of at most ${bodyLimit} bytes.` })
+      if (Number(request.headers.get('content-length')) > bodyLimit) return tooLarge()
+      const bytes = await readWithin(request.body, bodyLimit)
+      if (!bytes) return tooLarge()
+      c.req.raw = new Request(request, { body: bytes })
+      return next()
+    })
+  }
   // After auth: a retried POST is recognised per caller
   app.use('*', idempotency(config.guards))
   app.onError(errorHandler)
@@ -233,14 +250,18 @@ export const createAgentApi = (config: AgentApiConfig) => {
   app.openAPIRegistry.registerComponent('securitySchemes', SECURITY_SCHEME, {
     type: 'http',
     scheme: 'bearer',
-    description: 'An API key per client: `Authorization: Bearer <key>`. People reach the same routes through the single sign-on in front of the site.',
+    description: config.auth.users
+      ? 'Send a personal key as a Bearer token for the workspace selected when the key was created. Account settings require an interactive session.'
+      : 'An API key per client: `Authorization: Bearer <key>`. People reach the same routes through the single sign-on in front of the site.',
   })
   if (config.oauth) {
     app.openAPIRegistry.registerComponent('securitySchemes', 'oauth', {
       type: 'oauth2',
-      description: 'An OAuth token the owner approved: authorization code with PKCE (clients register at `/oauth/register`), or agent registration as `/auth.md` describes.',
+      description: config.auth.users
+        ? 'Sign in and approve access to one workspace. Customer grants cannot administer the service. Public clients use the authorization code flow with PKCE.'
+        : 'An OAuth token the owner approved: authorization code with PKCE (clients register at `/oauth/register`), or agent registration as `/auth.md` describes.',
       // The x- fields are the API reference's: its built-in client, PKCE and every scope, so "Get a token" works with nothing typed and reaches every route in it
-      'x-default-scopes': [...SCOPES],
+      'x-default-scopes': config.auth.users ? ['read'] : [...SCOPES],
       flows: { authorizationCode: { 'x-scalar-client-id': DOCS_CLIENT, 'x-usePkce': 'SHA-256', authorizationUrl: '/oauth/authorize', tokenUrl: '/oauth/token', refreshUrl: '/oauth/token', scopes: Object.fromEntries(SCOPES.map((scope) => [scope, { read: 'Read everything', write: 'Make changes', admin: 'Manage the service itself: settings, team, providers' }[scope]])) } },
     })
     config.oauth.mount(app)
@@ -279,8 +300,8 @@ export const createAgentApi = (config: AgentApiConfig) => {
     const key = `${originOf(c)} ${config.oauth?.issuerOf?.(c) ?? ''}`
     const kept = specs.get(key)
     if (kept !== undefined) return c.body(kept, 200, { 'content-type': 'application/json' })
-    const doc = app.getOpenAPI31Document({
-      openapi: '3.1.0',
+    const doc = new OpenApiGeneratorV32(app.openAPIRegistry.definitions).generateDocument({
+      openapi: '3.2.1',
       info: { title: config.title, version: config.version, description: config.description, ...(brand ? { 'x-logo': { url: originOf(c) + brand.logo, backgroundColor: brand.background, altText: brand.title }, ...(brand.termsUrl ? { termsOfService: brand.termsUrl } : {}) } : {}) },
       servers: [{ url: originOf(c), description: 'This server' }],
       security: [{ [SECURITY_SCHEME]: [] }, ...(config.oauth ? [{ oauth: [...DEFAULT_SCOPES] }] : [])],

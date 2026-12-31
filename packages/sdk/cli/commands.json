@@ -997,7 +997,7 @@
       "tool": "switch_feature",
       "route": "PATCH /api/features/{key}",
       "summary": "Switch a feature",
-      "description": "Switches a feature on or off for everyone, one person (person:<email>) or one API key (key:<name>); state default removes that switch, so the next less specific one decides. Owner only, and only on the user’s word: a feature found off is reported to the user, never switched on to finish a task. Features that need it stop too: try with preview first, which changes nothing and lists what would change.",
+      "description": "Switches a feature on or off for everyone, one person (person:<email>), one API key (key:<name>) or one user of the app (user:<id>); state default removes that switch, so the next less specific one decides. Owner only, and only on the user’s word: a feature found off is reported to the user, never switched on to finish a task. Features that need it stop too: try with preview first, which changes nothing and lists what would change.",
       "positional": [
         "key"
       ],
@@ -1028,7 +1028,7 @@
           "key": "scope",
           "type": "string",
           "multiple": false,
-          "description": "everyone (the default), person:<email> or key:<name>.",
+          "description": "everyone (the default), person:<email>, key:<name> or user:<id>.",
           "required": false
         },
         {

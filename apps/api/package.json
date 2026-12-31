@@ -19,21 +19,23 @@
     "recipes": "tsx scripts/recipes.ts"
   },
   "dependencies": {
+    "@asteasolutions/zod-to-openapi": "^9.1.0",
     "@hono/node-server": "^2.1.11",
-    "@hono/zod-openapi": "^1.6.3",
+    "@hono/zod-openapi": "^1.6.4",
     "@loaner/machine": "workspace:*",
-    "@modelcontextprotocol/server": "^2.4.0",
-    "@scalar/hono-api-reference": "^0.12.26",
+    "@modelcontextprotocol/server": "^2.5.0",
+    "@scalar/hono-api-reference": "^0.12.31",
     "dockerode": "^5.0.1",
     "drizzle-orm": "^0.45.4",
-    "hono": "^4.13.23",
-    "jose": "^6.2.18",
+    "hono": "^5.0.1",
+    "jose": "^6.3.1",
     "tsx": "^4.23.15",
     "unkernel": "0.3.0-261202-b033dc7",
     "ws": "8.23.4",
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@escalay/kit": "1.51.1",
     "@resvg/resvg-js": "^2.6.2",
     "@types/dockerode": "^4.0.2",
     "@types/node": "^26.6.11",
@@ -45,6 +47,6 @@
     "vitest": "^5.1.2"
   },
   "engines": {
-    "node": ">=22.16.0"
+    "node": ">=22.19.0"
   }
 }

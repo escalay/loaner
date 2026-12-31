@@ -226,6 +226,7 @@
         "database"
       ],
       "writable": "database",
+      "canSwitch": true,
       "locked": [],
       "unknownOff": [],
       "_embedded": {

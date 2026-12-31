@@ -38,7 +38,7 @@ export const WELL_KNOWN = {
   health: '/api/health',
 } as const
 
-export const OPENAPI_TYPE = 'application/vnd.oai.openapi+json;version=3.1'
+export const OPENAPI_TYPE = 'application/vnd.oai.openapi+json;version=3.2'
 export const MARKDOWN_TYPE = 'text/markdown; charset=utf-8'
 
 // ---- Shared response rules ----
@@ -129,10 +129,10 @@ export const robotsTxt = ({ contentSignal = {}, crawl = false, sitemap, private:
 export const sitemapXml = (origin: string, paths: string[]) =>
   `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${paths.map((path) => `  <url><loc>${origin}${path.replace(/&/g, '&amp;')}</loc></url>`).join('\n')}\n</urlset>\n`
 
-/** `/.well-known/poppy.json` (Personal Agent Protocol draft 0.3, section 3): this origin is the organization and the issuer. */
+/** `/.well-known/poppy.json` (Personal Agent Protocol 1.0, section 3): this origin is the organization and the issuer. */
 export const poppyJson = (origin: string, { name, apis = [], protocols = [], scopes }: NonNullable<DiscoveryConfig['poppy']>, withIssuer: boolean) => ({
-  protocol_version: '0.3',
-  organization: { name, domain: new URL(origin).hostname },
+  protocol_version: '1.0',
+  organization: { name, domain: new URL(origin).host },
   ...(withIssuer
     ? {
         auth: {
@@ -337,6 +337,8 @@ type Mounted = {
   brand?: AgentBrand
   /** The OAuth server's fixed origin (`createAgentApi` records its `issuerOf`): what publicly cached documents name. */
   publicOrigin?: (c: Context) => string
+  /** The app's one configured host name, never one a request named: MCP takes a browser's calls from it. */
+  hostname?: string
 }
 const mountedByApp = new WeakMap<object, Mounted>()
 

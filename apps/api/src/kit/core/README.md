@@ -18,7 +18,7 @@ The API itself: `createAgentApi` builds an OpenAPIHono app that already follows 
 npx @escalay/kit add core
 ```
 
-Needs `hono`, `@hono/zod-openapi`, `zod`, `jose`, `@scalar/hono-api-reference`.
+Needs `hono`, `@hono/zod-openapi`, `@asteasolutions/zod-to-openapi`, `zod`, `jose`, `@scalar/hono-api-reference`.
 
 ## Wire it
 
@@ -47,16 +47,17 @@ app.use('/api/v1/products/:id/gaps', rateLimit({ policy: 'paid', limit: 120, win
 |---|---|---|---|
 | `title`, `version`, `description` | string | required | the OpenAPI `info` and the docs page; `description` is Markdown: what this is, where to start |
 | `tags` | `{ name, description }[]` | required | the OpenAPI tags, in the order the generated guide follows (`Meta` is added) |
-| `tagGroups` | `{ name, tags }[]` | none | Scalar's sidebar groups (`x-tagGroups`) |
+| `tagGroups` | `{ name, tags }[]` | none | Scalar sidebar groups (`x-tagGroups`). With `auth.users`, the reference explains personal keys and starts OAuth scope selection at read-only. |
 | `examples` | `OperationExamples` | none | by operation (`'POST /api/x'`), where a route has none |
 | `auth` | `AuthOptions` | required | who may call (below) |
 | `health` | `() => Record<string, unknown>` | none | extra fields for `/api/health` (not in private mode) |
 | `corsOrigins` | string[] | none | origins allowed to call from a browser; the API's own pages need none |
-| `discovery` | `DiscoveryConfig` | private, no, no, no | robots.txt's Content Signals and crawling, `sitemap`, `poppy` (`discovery.ts`) |
+| `discovery` | `DiscoveryConfig` | private, no, no, no | robots.txt, `sitemap`, Personal Agent Protocol 1.0 discovery via `poppy` (`discovery.ts`) |
 | `home` | `'docs'` \| `'app'` \| `false` | `'docs'` | where `/` sends people: `/docs`, the browser app at `/app/`, or nowhere (the app serves `/`) |
 | `oauth` | `OAuthServer` | none | the app as its own OAuth server (`createOAuth`): mounted here, its tokens accepted beside keys |
 | `brand` | `AgentBrand` | none | the brand part's `createBrand(…)`: its files served, `x-logo`, the docs' head tags, and what the other parts read |
-| `guards` | `{ store?, keep?, skip? }` | memory, a success, none | Idempotency-Key: where answers are kept, which statuses are kept, more paths never kept (below) |
+| `guards` | `{ store?, keep?, skip?, maxReplayBytes? }` | memory | Keep successful writes. Above `maxReplayBytes` return the result once, then a 409 receipt. |
+| `bodyLimit` | bytes | none | Reject larger requests before hashing or parsing (413). |
 | `address` | `AddressTrust` | `'headers'` | where a caller's address is read, for every guard and part that counts by it (below) |
 | `private` | boolean | false | nothing readable without credentials, `noindex` on every response (below) |
 
@@ -71,6 +72,7 @@ app.use('/api/v1/products/:id/gaps', rateLimit({ policy: 'paid', limit: 120, win
 | `open` | string[] | none | more paths that need no credentials, added to the kit's own (patterns, below) |
 | `relay` | string[] | `[mcpPath, '/a2a']` | paths that POST but only relay to routes in-process: a token needs `read` there; replaces the default, so list those too |
 | `session` | `(c) => Promise<{ email, role? } \| null>` | none | a signed-in browser (people part's `sessionOf(db)`), asked when no Bearer is sent, before Access |
+| `users` | `{ of, ofGrant?, paths }` | none | the app's own users, on `paths` only and never `admin` (`docs/STANDARD.md` §7); `requireUser(caller)` in their routes |
 | `tokens`, `resourceMetadata` | | from `oauth` | set by `createAgentApi` from the OAuth server: its `verify` and `resourceMetadataFor` |
 
 `rateLimit(options)` and the guard stores:
@@ -134,17 +136,17 @@ connect: MCP clients through OAuth (the 401 names the resource metadata), others
 |---|---|
 | `api.ts` | `createAgentApi`: request ids, secure headers, CORS, auth, strict query parameters (unknown ones: 400), `Idempotency-Key` replay, `/openapi.json`, `/docs`, `/problems/{code}`, `/api/health`, the discovery it can serve alone; `SECURITY_SCHEME` (the bearer-key scheme routes' `security` names), `hoistParameterDocs` (parameter docs lifted onto it), `applyExamples` |
 | `auth.ts` | who is calling (below) |
-| `guards.ts` | idempotency and `showOnce`, rate limits (below) |
-| `problem.ts` | RFC 9457: `ProblemError` (throw it), `PROBLEMS`, `problemResponses(400, 404…)` for a route's documented errors, `problemResponse`; what `createAgentApi` wires: `validationHook` (OpenAPIHono's `defaultHook`: a failed zod check as a 400 naming every bad field), `errorHandler`, `notFoundHandler` (a wrong path says how to find the right one), `problemBody`, `ProblemSchema`, `PROBLEM_JSON`, `UPSTREAM_RETRY_AFTER` (the seconds an `upstream` problem asks a client to wait) |
+| `guards.ts` | `readWithin(stream, maxBytes)` reads bytes or cancels and returns null. Also replay and rate limits below. |
+| `problem.ts` | RFC 9457 errors with `ProblemError`, `PROBLEMS`, `problemResponses`, `problemResponse`, `problemBody`, `ProblemSchema`, `PROBLEM_JSON`, `UPSTREAM_RETRY_AFTER`. The app installs `validationHook`, `errorHandler` and `notFoundHandler`. |
 | `hal.ts` | `linksOf(origin, { self, next… })`, `originOf(c)` and `originOfRequest(request)` (the public origin behind proxies, a forwarded host only bare), `pathWith(path, query)`, `LinksSchema` (and one link's, `LinkSchema`), `HAL_JSON`, `EXAMPLE_ORIGIN` |
 | `cache.ts` | `snapshotEtag` (on Workers pass `boot: env.CF_VERSION_METADATA.id`), `CACHE` presets, `cacheControl`; `keptForIsolate`, `recentlyUsed` |
 | `discovery.ts` | api-catalog, Link headers, robots.txt with Content Signals, Markdown for agents, skills index, Server Card, `serveAiCatalog`, `publicOriginOf(app, c)` (the origin a cached document names: the OAuth server's `publicOrigin`, else the request's). The documents and helpers, for an app serving one itself: `apiCatalog`, `LINK_HEADER`, `WELL_KNOWN`, `robotsTxt`, `sitemapXml`, `poppyJson`, `skillsIndex`, `frontmatterOf`, `playbookToolsets`, `withToolsetsLine`, `tarGz`, `serverCard`, `reverseDnsName`, `aiCatalog`, `recordMounted` and `mountedOf` (what the guide and MCP serve, for the AI Catalog), `sendPublic` (open CORS, an hour cached, strong ETag), `wantsMarkdown`, `markdownTokens`, `sha256`, `MODERN_PROTOCOL_VERSION`, and the media types and schemas: `OPENAPI_TYPE`, `MARKDOWN_TYPE`, `API_CATALOG_TYPE`, `SKILLS_INDEX_SCHEMA`, `SERVER_CARD_SCHEMA`, `SERVER_CARD_TYPE`, `AI_CATALOG_TYPE` |
 | `hooks.ts` | `tellApp(hook, call)`: tells an app's hook (`onKeyChange`, `onSwitch`, `onTeamChange`, …) once its change is made; one that throws is logged with `console.error`; the request still succeeds |
 | `kv.ts` | `KeyValueStore` (values with expiry) and `memoryStore`, what OAuth and A2A keep |
 | `ids.ts` | `newId(prefix)`: `<prefix>_<time><random>` ids that sort by time made; `randomLetters` |
-| `wait.ts` | `waitFor(look, timeoutSeconds)`: long polling for a route that waits (keep it under ~25 s); `POLL_MS`, how often it looks |
-| `cli.ts` | the command line's names: `cliOf(tool)` and `resourceCli` (a tool's `<noun> <verb>`, positional arguments, examples), `fallbackCliName` (the route rule), `pathKeysOf` (the keys a call puts in its path: the positional ones), `routeOf`, `hintsOf` (read-only: `GET` only), `CallAt` (a call's mount parameters; `PLACEHOLDER_AT`, each as `{name}`, for route readers), `CLI_BUILT_INS` and `CLI_AUTH_VERBS`, and the `_meta` keys `CLI_META`, `PROBLEM_META`, `PENDING_META`, `TOOLS_HASH_META`, `TOOLSETS_META`; the pieces of those names: `toolCli` (a tool's command and positional keys), `templateVariables` (an RFC 6570 template's variables), `singularOf`, `CLI_GLOBAL_FLAGS` (every command's flags) and `CLI_RESOURCE_FLAGS` (a resource's `--out`). In core: `mcp` publishes these names, `testing` audits them without `mcp` |
-| `jobs.ts` | `Jobs<Job>`: work done later at a delay. `queueJobs(env.JOBS)` on Workers (a Cloudflare Queue, delay capped at 12 h), `memoryJobs()` in tests. One message per attempt: a job that must run again sends itself again. `MAX_DELAY_SECONDS`: the 12 h a Queue allows |
+| `wait.ts` | `waitFor(look, seconds, pollMs, { signal, maxPollMs })` polls every `POLL_MS` by default. Set a higher maximum for backoff. |
+| `cli.ts` | Command names and arguments via `cliOf`, `resourceCli`, `fallbackCliName`, `pathKeysOf`, `routeOf`, `hintsOf`, `CallAt`, `PLACEHOLDER_AT`, `toolCli`, `templateVariables`, `singularOf`. Built-ins and flags in `CLI_BUILT_INS`, `CLI_AUTH_VERBS`, `CLI_GLOBAL_FLAGS`, `CLI_RESOURCE_FLAGS`. Metadata keys in `CLI_META`, `PROBLEM_META`, `PENDING_META`, `TOOLS_HASH_META`, `TOOLSETS_META`. |
+| `jobs.ts` | `Jobs<Job>`, `queueJobs(queue, onClamped?)`, `memoryJobs()`. A delay above `MAX_DELAY_SECONDS` (12 h) calls the hook with the requested and applied delays. |
 
 ### Auth (`auth.ts`)
 
@@ -155,6 +157,7 @@ connect: MCP clients through OAuth (the 401 names the resource metadata), others
   refuses for another resource is a 401 `invalid_token` saying why; an agent's caller has its token's `resource`.
 - `SCOPES`, `DEFAULT_SCOPES`, `OAUTH_OPEN_PATHS`, `DOCS_CLIENT` (the client `/docs` signs in as: §6) and the `OAuthServer` shape the oauth part fills (`mcpPath` sets the default relay).
 - `matches(path, pattern)`: the path patterns above. `hasScope`, `Caller`, `Role`, `AuthOptions`, `AccessOptions`.
+- Users: `requireUser`, `callerKey`, `userApprover`, `approvedByUser`, `userScopes`, `UsersOptions`, `UserCaller`.
 
 ### Guards (`guards.ts`)
 
@@ -234,6 +237,7 @@ stateDiagram-v2
 | 401 `invalid_token` with a sentence | a valid OAuth token the server refuses here: it is for another resource (the oauth part's `accepts`) |
 | 403 `insufficient_scope` | a `read` token on a write that is not a relay path |
 | 403 "must come from this site" | a write with the session or Access cookie from another site |
+| 403 "not open to users" | a user off `users.paths` |
 | 403 "not on this deployment's team" | an Access email `roleOf` refuses (the people part) |
 | 400 naming the unknown query parameters | a parameter the operation doesn't declare |
 | 400 "Idempotency-Key is at most 255 characters" | a longer key |

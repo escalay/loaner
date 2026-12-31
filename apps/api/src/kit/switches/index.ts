@@ -116,7 +116,7 @@ const howToSwitchOn = (cause: FeatureState, switchOn: string) =>
     : `An owner switches it on with switch_feature {"key": "${cause.key}", "state": "on"} or PATCH ${switchOn} {"on": true}; ask them rather than retrying, and never switch it yourself to finish a task.`
 
 const callerOf = (c: Context) => c.get('caller' as never) as Caller | undefined
-const nameOf = (caller: Caller | undefined) => (caller?.kind === 'person' ? caller.email : caller?.kind === 'agent' ? caller.owner : (caller?.name ?? 'unknown'))
+const nameOf = (caller: Caller | undefined) => (caller?.kind === 'person' ? caller.email : caller?.kind === 'agent' ? caller.owner : caller?.kind === 'user' ? `user:${caller.id}` : (caller?.name ?? 'unknown'))
 
 /**
  * switches is the app's one feature-switch layer: `isOn` and `assertOn` for code, `gated` and `gate` for routes,
@@ -145,13 +145,13 @@ export const switches = <C extends Catalog>({ catalog, providers, off = [], path
     return Boolean(requires && !state?.grants.includes(requires))
   }
 
-  const ownOf = async (context: FlagContext, fresh?: boolean) => {
+  const ownOf = async (context: FlagContext, fresh?: boolean, requested = keys) => {
     const own: Record<string, Own> = {}
     for (const key of locked) own[key] = { own: false, source: 'locked', reason: 'LOCKED' }
     const granted = await licenseState()
-    for (const key of keys) if (!own[key] && unlicensed(key, granted)) own[key] = { own: false, source: 'license', reason: 'LICENSE' }
+    for (const key of requested) if (!own[key] && unlicensed(key, granted)) own[key] = { own: false, source: 'license', reason: 'LICENSE' }
     for (const provider of providers) {
-      const open = keys.filter((key) => !own[key])
+      const open = requested.filter((key) => !own[key])
       if (!open.length) break
       const answers: Record<string, FlagAnswer | undefined> = await provider.resolve(open, context, options(fresh)).catch((error: Error) => {
         console.warn(`flags: ${provider.name} skipped: ${error.message}`)
@@ -162,14 +162,14 @@ export const switches = <C extends Catalog>({ catalog, providers, off = [], path
         if (answer) own[key] = { own: answer.value, source: provider.name, reason: answer.reason, ...(answer.scope ? { scope: answer.scope } : {}), ...(answer.by ? { changedBy: answer.by } : {}), ...(answer.at ? { changedAt: answer.at } : {}) }
       }
     }
-    for (const key of keys) own[key] ??= { own: catalog[key]!.default ?? true, source: 'default', reason: 'DEFAULT' }
+    for (const key of requested) own[key] ??= { own: catalog[key]!.default ?? true, source: 'default', reason: 'DEFAULT' }
     return own
   }
 
   /** Each feature for a caller: its own switch, turned off by any feature it needs that is off. */
-  const settle = (own: Record<string, Own>): Record<string, FeatureState> =>
+  const settle = (own: Record<string, Own>, requested = keys): Record<string, FeatureState> =>
     Object.fromEntries(
-      keys.map((key) => {
+      requested.map((key) => {
         const blockedBy = needsInOrder(catalog, key).filter((need) => !own[need]!.own)
         return [key, { key, ...own[key]!, on: own[key]!.own && blockedBy.length === 0, blockedBy }]
       }),
@@ -178,8 +178,13 @@ export const switches = <C extends Catalog>({ catalog, providers, off = [], path
   /** Every feature for one caller (everyone when no context), in one call per provider. */
   const stateOf = async (context: FlagContext = {}, { fresh }: { fresh?: boolean } = {}) => settle(await ownOf(context, fresh))
 
+  const stateFor = async (key: Key, context: FlagContext, fresh?: boolean) => {
+    const requested = [key, ...needsInOrder(catalog, key)]
+    return settle(await ownOf(context, fresh, requested), requested)
+  }
+
   /** Whether one feature works for a caller; `fresh` skips the caches, for an action that leaves the app. */
-  const isOn = async (key: Key, context: FlagContext = {}, { fresh }: { fresh?: boolean } = {}) => (await stateOf(context, { fresh }))[key]!.on
+  const isOn = async (key: Key, context: FlagContext = {}, { fresh }: { fresh?: boolean } = {}) => (await stateFor(key, context, fresh))[key]!.on
 
   /** A 403 that names the feature, who it is off for, who switched it and how it comes back on. */
   const disabled = async (state: FeatureState, all: Record<string, FeatureState>) => {
@@ -204,7 +209,7 @@ export const switches = <C extends Catalog>({ catalog, providers, off = [], path
 
   /** Throws `feature_disabled` (403) unless the feature works for the caller. */
   const assertOn = async (key: Key, context: FlagContext = {}, { fresh }: { fresh?: boolean } = {}) => {
-    const all = await stateOf(context, { fresh })
+    const all = await stateFor(key, context, fresh)
     if (!all[key]!.on) throw await disabled(all[key]!, all)
   }
 
@@ -266,7 +271,7 @@ export const switches = <C extends Catalog>({ catalog, providers, off = [], path
 
   /** The checks before a change, as a problem; nothing when it may go ahead. */
   const refusalOf = async (key: string, scope: string): Promise<ProblemError | undefined> => {
-    if (!isScope(scope)) return new ProblemError('bad_request', { detail: `"${scope}" is not a scope: use everyone, person:<email> or key:<name>.` })
+    if (!isScope(scope)) return new ProblemError('bad_request', { detail: `"${scope}" is not a scope: use everyone, person:<email>, key:<name> or user:<id>.` })
     if (locked.has(key)) return new ProblemError('conflict', { detail: `"${key}" is switched off by FEATURES_OFF in the environment; remove it there to switch it here.` })
     if (unlicensed(key, await licenseState()))
       return new ProblemError('conflict', { detail: `"${key}" needs a license granting ${catalog[key]!.requires}, which this deployment does not have${license?.upgrade ? `: ${license.upgrade}` : ''}.` })
@@ -291,7 +296,8 @@ export const switches = <C extends Catalog>({ catalog, providers, off = [], path
     const context = contextOf(callerOf(c))
     const state = await stateOf(context, { fresh: true })
     const visible = (override: FlagOverride) => owner || override.scope === 'everyone' || override.scope === context.targetingKey
-    const overrides: FlagOverride[] = ((await writer?.overrides?.(options(true))) ?? []).filter(visible)
+    const scopes = owner ? undefined : context.targetingKey ? ['everyone', context.targetingKey] : ['everyone']
+    const overrides: FlagOverride[] = ((await writer?.overrides?.({ ...options(true), scopes })) ?? []).filter(visible)
     const granted = await licenseState()
     const origin = originOf(c)
     const waits: Partial<Record<string, string>> = unavailable
@@ -334,13 +340,15 @@ export const switches = <C extends Catalog>({ catalog, providers, off = [], path
     }
 
     const list: RouteHandler<SwitchRoutes['list']> = async (c) => {
-      const { featureOf, licenseView } = await listFor(c, await isOwner(c))
+      const owner = await isOwner(c)
+      const { featureOf, licenseView } = await listFor(c, owner)
       return c.json(
         {
           count: keys.length,
           license: licenseView,
           providers: providers.map((provider) => provider.name),
           writable: writer?.name ?? null,
+          canSwitch: owner && Boolean(writer),
           locked: [...locked],
           unknownOff,
           _embedded: { features: keys.map(featureOf) },

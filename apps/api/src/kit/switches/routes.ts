@@ -9,7 +9,7 @@ export const switchRoutes = ({ path, tag, keys }: { path: string; tag: string; k
   const shown = example ?? 'digest'
   const featureExample = { key: shown, title: 'Daily digest', description: 'One mail a day with what changed.', on: true, own: true, source: 'database', reason: 'STATIC', scope: 'everyone', changedBy: 'owner@example.com', changedAt: '2026-11-14T09:00:00.000Z', blockedBy: [], default: true, locked: false, needs: [], alsoOff: [], unavailable: null, overrides: [{ scope: 'everyone', on: true, changedBy: 'owner@example.com', changedAt: '2026-11-14T09:00:00.000Z' }], _links: { self: { href: `${EXAMPLE_ORIGIN}${path}/${shown}` }, list: { href: `${EXAMPLE_ORIGIN}${path}` } } }
   const OverrideSchema = z.object({
-    scope: z.string().openapi({ description: 'Who it applies to: `everyone`, `person:<email>` or `key:<name>`.', example: 'everyone' }),
+    scope: z.string().openapi({ description: 'Who it applies to: `everyone`, `person:<email>`, `key:<name>` or `user:<id>`.', example: 'everyone' }),
     on: z.boolean(),
     changedBy: z.string().openapi({ description: 'Who switched it: an email or a key’s name.', example: 'owner@example.com' }),
     changedAt: z.string().openapi({ example: '2026-11-14T09:00:00.000Z' }),
@@ -83,12 +83,13 @@ export const switchRoutes = ({ path, tag, keys }: { path: string; tag: string; k
                     .openapi({ description: 'The deployment’s license, when the app sells features; null when it has no paid features.' }),
                   providers: z.array(z.string()).openapi({ description: 'Where switches come from, asked in this order.', example: ['database'] }),
                   writable: z.string().nullable().openapi({ description: 'The provider the switch route changes; null: none, switches are changed where they come from.', example: 'database' }),
+                  canSwitch: z.boolean().openapi({ description: 'Whether this caller owns the switches and this deployment has a writable provider.', example: true }),
                   locked: z.array(z.string()).openapi({ description: 'Features switched off by `FEATURES_OFF`.' }),
                   unknownOff: z.array(z.string()).openapi({ description: 'Names in `FEATURES_OFF` that are no feature: they switch nothing off.' }),
                   _embedded: z.object({ features: z.array(FeatureSchema) }),
                   _links: LinksSchema,
                 })
-                .openapi('FeatureList', { description: 'The features and their switches.', example: { count: 1, license: null, providers: ['database'], writable: 'database', locked: [], unknownOff: [], _embedded: { features: [featureExample] }, _links: { self: { href: `${EXAMPLE_ORIGIN}${path}` } } } }),
+                .openapi('FeatureList', { description: 'The features and their switches.', example: { count: 1, license: null, providers: ['database'], writable: 'database', canSwitch: true, locked: [], unknownOff: [], _embedded: { features: [featureExample] }, _links: { self: { href: `${EXAMPLE_ORIGIN}${path}` } } } }),
             },
           },
           description: 'The features.',
@@ -124,7 +125,7 @@ export const switchRoutes = ({ path, tag, keys }: { path: string; tag: string; k
               schema: z
                 .object({
                   on: z.boolean().nullable().openapi({ description: 'true on, false off, null to remove this scope’s switch.', example: false }),
-                  scope: z.string().optional().openapi({ description: 'Who it applies to: `everyone` (the default), `person:<email>` or `key:<name>`.', example: 'everyone' }),
+                  scope: z.string().optional().openapi({ description: 'Who it applies to: `everyone` (the default), `person:<email>`, `key:<name>` or `user:<id>`.', example: 'everyone' }),
                 })
                 .openapi('FeatureSwitch', { description: 'The switch.', example: { on: false, scope: 'everyone' } }),
             },
