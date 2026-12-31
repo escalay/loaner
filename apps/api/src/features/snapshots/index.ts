@@ -112,18 +112,24 @@ export const feature: Feature = {
   },
   tools,
   samples: async (request) => {
-    const { id: machine } = (await (
-      await request('/api/v1/machines', {
-        method: 'POST',
-        body: JSON.stringify({ name: 'snapshot sample', memoryMiB: 256 }),
-      })
-    ).json()) as { id: string }
-    const { id } = (await (
-      await request(`/api/v1/machines/${machine}/snapshots`, {
+    const created = await request('/api/v1/machines', {
+      method: 'POST',
+      body: JSON.stringify({ name: 'snapshot sample', memoryMiB: 256 }),
+    })
+    const { id: machine, detail } = (await created.json()) as { id?: string; detail?: string }
+    if (!created.ok || !machine) throw new Error(`Sample machine (${created.status}): ${detail ?? 'missing ID'}`)
+
+    for (let attempt = 1; ; attempt++) {
+      const saved = await request(`/api/v1/machines/${machine}/snapshots`, {
         method: 'POST',
         body: JSON.stringify({ name: 'to delete' }),
       })
-    ).json()) as { id: string }
-    return { save_snapshot: { machine, name: 'sample' }, list_snapshots: {}, delete_snapshot: { id } }
+      const snapshot = (await saved.json()) as { id?: string; detail?: string }
+      if (saved.ok && snapshot.id)
+        return { save_snapshot: { machine, name: 'sample' }, list_snapshots: {}, delete_snapshot: { id: snapshot.id } }
+      if (attempt >= 3 || saved.status !== 409 || !snapshot.detail?.includes('snapshot: vsock packets in flight'))
+        throw new Error(`Sample snapshot (${saved.status}): ${snapshot.detail ?? 'missing ID'}`)
+      await new Promise((resolve) => setTimeout(resolve, 100 * attempt))
+    }
   },
 }
