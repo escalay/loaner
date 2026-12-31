@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.9.2](https://github.com/escalay/loaner/compare/v0.9.1...v0.9.2) (2026-12-31)
+
+
+### Fixes
+
+* **deps:** require ws 8.23.4 for affected 8.x installs ([#109](https://github.com/escalay/loaner/issues/109)) ([5081195](https://github.com/escalay/loaner/commit/5081195c7416fdc8d7544cb58520cfcd0614d231))
+* **deps:** update selector dependencies in prerendering and astro ([#112](https://github.com/escalay/loaner/issues/112)) ([a62e035](https://github.com/escalay/loaner/commit/a62e0357f4d26e21c3136db40f233d0cec779b63))
+* **test:** isolate pre-push checks from the active Git worktree ([ef9d6bd](https://github.com/escalay/loaner/commit/ef9d6bdf3322506a3068097b778b0f2bf123a5c9))
+
 ## [0.9.1](https://github.com/escalay/loaner/compare/v0.9.0...v0.9.1) (2026-12-06)
 
 
