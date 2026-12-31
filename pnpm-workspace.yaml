@@ -22,3 +22,6 @@ minimumReleaseAgeExclude:
 # detaches it once loaded (upstream pithings/unkernel; drop the patch when a release does the same)
 patchedDependencies:
   unkernel@0.3.0-261202-b033dc7: patches/unkernel@0.3.0-261202-b033dc7.patch
+
+overrides:
+  'ws@>=8 <8.23.4': '^8.23.4'
