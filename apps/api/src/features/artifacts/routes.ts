@@ -106,7 +106,7 @@ const InvitedSchema = PersonSchema.extend({
   _links: LinksSchema,
 }).openapi('ArtifactInvited', { description: 'A person, with a new personal link.' })
 const personParams = params.extend({
-  person: z.string().min(1).max(80).openapi({ description: 'Their id, or `me` for yourself.', example: 'me' }),
+  person: z.string().min(1).max(80).openapi({ description: 'Their id, or `me` for yourself.' }),
 })
 
 export const routes = {
@@ -392,6 +392,29 @@ export const routes = {
       ),
     },
     responses: { 201: ok('The link.', InvitedSchema), ...problemResponses(400, 401, 404) },
+  }),
+  changePerson: createRoute({
+    method: 'patch',
+    path: `${PATH}/{name}/people/{person}`,
+    operationId: 'changeArtifactPerson',
+    tags: [TAG],
+    summary: 'Rename someone, or change what they may do',
+    description: 'Their links go on working. You are called "Owner" until you give yourself (`me`) a name.',
+    request: {
+      params: personParams,
+      body: body(
+        z
+          .object({
+            name: z.string().trim().min(1).max(80).optional(),
+            level: z.enum(['write', 'admin']).optional().openapi({ description: 'The owner’s stays admin.' }),
+          })
+          .openapi('ArtifactPersonChange', { description: 'What to change.' }),
+      ),
+    },
+    responses: {
+      200: ok('The person.', PersonSchema.extend({ _links: LinksSchema })),
+      ...problemResponses(400, 401, 404),
+    },
   }),
   uninvite: createRoute({
     method: 'delete',

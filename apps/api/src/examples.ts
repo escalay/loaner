@@ -67,6 +67,7 @@ const REQUESTS: Record<string, unknown> = {
   },
   'POST /api/v1/artifacts/{name}/restore': { baseVersion: 1, version: 1 },
   'POST /api/v1/artifacts/{name}/people': { name: 'Ana', level: 'write' },
+  'PATCH /api/v1/artifacts/{name}/people/{person}': { name: 'Nour' },
   'POST /api/v1/artifacts/{name}/people/{person}/links': { endOthers: false },
   'POST /api/v1/artifact-uploads': { title: 'Team lunch' },
   'POST /api/v1/data/{name}/query': {

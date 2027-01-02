@@ -188,6 +188,9 @@ describe('the guide', () => {
   it('names only classes and colours the theme has', async () => {
     const { url } = await publish(index('Themed'))
     const css = await (await visit(url, '/_loaner/theme-1.css')).text()
+    // Readable at the API's own address too, with no key, before anything is published
+    expect(await (await app.request('/_loaner/theme-1.css')).text()).toBe(css)
+    expect((await app.request('/_loaner/loaner-1.js')).status).toBe(200)
     const { text } = (await api('/api/v1/artifact-guide?topic=design')).body
     const named = [
       ...[...text.matchAll(/`(\.[a-z]+)`/g)].map(([, name]) => name),

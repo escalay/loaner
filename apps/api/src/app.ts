@@ -58,7 +58,7 @@ import { createNetwork } from './features/network/network.js'
 import { machineByName as byName } from './features/machines/named.js'
 import { createWebhooks, timerJobs, type DeliveryJob, type Webhooks } from './kit/webhooks/index.js'
 import { createArtifacts, type Artifacts } from './features/artifacts/store.js'
-import { artifactServer } from './features/artifacts/serve.js'
+import { artifactServer, ownFile } from './features/artifacts/serve.js'
 import { createPeople, type People } from './features/artifacts/people.js'
 import { UPLOADS_PATH as ARTIFACT_UPLOADS } from './features/artifacts/routes.js'
 import { createDataEndpoint } from './features/data/endpoint.js'
@@ -440,6 +440,7 @@ export const createApp = async ({
     (await serveArtifact(request)) ??
     (await servePort(request)) ??
     (await serveAppData(request)) ??
+    ownFile(request) ??
     api(await machineByName(request), ...rest)
   // The server sends the usage report once a day (src/server.ts); this says whether it went and why not
   return Object.assign(app, { sendUsage: () => usage.sendDaily(db, telemetryEnv(env)) })

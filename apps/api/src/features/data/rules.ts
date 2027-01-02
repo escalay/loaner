@@ -12,8 +12,11 @@ import { isPath } from './paths.js'
 /** What a person may do: `view` (anyone with the URL), `write` (invited), `admin` (its owner, and co-owners). */
 export const PERSON_LEVELS = ['view', 'write', 'admin'] as const
 export type PersonLevel = (typeof PERSON_LEVELS)[number]
-/** What a rule may ask for; `self` is a level nobody holds, so only the person whose part it is passes. */
-export const RULE_LEVELS = [...PERSON_LEVELS, 'self'] as const
+/**
+ * What a rule may ask for. `creator`, for writing: anyone invited may make a document, and only whoever made it, or an
+ * admin, may change it. `self` is a level nobody holds, so only the person whose part it is passes.
+ */
+export const RULE_LEVELS = [...PERSON_LEVELS, 'creator', 'self'] as const
 export type RuleLevel = (typeof RULE_LEVELS)[number]
 
 export interface Rule {
@@ -29,7 +32,7 @@ export interface Viewer {
 }
 
 const SELF = '/{self}'
-const RANK: Record<RuleLevel, number> = { view: 0, write: 1, admin: 2, self: 3 }
+const RANK: Record<RuleLevel, number> = { view: 0, write: 1, creator: 1.5, admin: 2, self: 3 }
 const OWN_PART: Rule = { path: `data/users${SELF}` }
 const ROOT = { read: 'view', write: 'write' } as const
 export const MAX_RULES = 64
@@ -46,11 +49,17 @@ export const checkRules = (rules: Rule[]): Rule[] => {
   for (const rule of rules) {
     const plain = isSelf(rule) ? topOf(rule) : rule.path
     if ((plain !== '' || isSelf(rule)) && !isPath(plain))
-      throw refuse(rule, 'needs a path like "votes", "votes/{self}", or "" for everything.')
+      throw refuse(
+        rule,
+        'needs a path like "votes", "votes/{self}", or "" for everything. {self} goes at the end only, and there are no other placeholders: a rule holds for everything under its path.',
+      )
     if (seen.has(rule.path)) throw refuse(rule, 'is there twice.')
     seen.add(rule.path)
     if (rule.read === undefined && rule.write === undefined && !isSelf(rule))
       throw refuse(rule, 'sets neither read nor write.')
+    if (rule.read === 'creator') throw refuse(rule, 'can use "creator" for write only.')
+    if (isSelf(rule) && rule.write === 'creator')
+      throw refuse(rule, 'already belongs to one person: use write or admin.')
     if (rule.read && rule.write && RANK[rule.read] > RANK[rule.write])
       throw refuse(rule, 'lets people write what they can’t read: raise write or lower read.')
     if (isSelf(rule) && (rule.read === 'self' || rule.write === 'self'))
@@ -77,12 +86,18 @@ const levelsAt = (rules: Rule[], path: string) =>
       ROOT,
     )
 
-/** What this person may do at a path. Someone who may write there may always read it. */
-export const accessTo = (rules: Rule[], viewer: Viewer, path: string) => {
+/**
+ * What this person may do at a path. Someone who may write there may always read it. `creator` is who made the document
+ * that is there: null when nobody known did, left out when there is none yet.
+ */
+export const accessTo = (rules: Rule[], viewer: Viewer, path: string, creator?: string | null) => {
   const holds = (level: RuleLevel) => RANK[viewer.level] >= RANK[level]
   const allowed = (levels: { read: RuleLevel; write: RuleLevel }) => ({
     read: holds(levels.read) || holds(levels.write),
-    write: holds(levels.write),
+    write:
+      levels.write === 'creator'
+        ? holds('admin') || (holds('write') && viewer.id !== null && (creator === undefined || creator === viewer.id))
+        : holds(levels.write),
   })
   const selves = rules.some((rule) => rule.path === OWN_PART.path)
     ? rules.filter(isSelf)

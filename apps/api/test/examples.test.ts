@@ -131,6 +131,7 @@ describe('the OpenAPI examples', () => {
     )
 
     const doomedPerson = await call<{ id: string }>('POST', `/api/v1/artifacts/${lunch}/people`, { name: 'Ben' })
+
     const uploading = await call<{ url: string }>('POST', '/api/v1/artifact-uploads', {})
     const site = mkdtempSync(join(tmpdir(), 'examples-site-'))
     writeFileSync(join(site, 'index.html'), '<title>Team lunch</title>')

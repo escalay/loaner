@@ -68,6 +68,15 @@ const decoded = (path: string) => {
   }
 }
 
+/** One of Loaner's own files, on any host: on the API's too, so the theme and the runtime can be read before publishing. */
+export const ownFile = (request: Request) => {
+  const own = OWN_FILES.get(new URL(request.url).pathname)
+  if (!own || (request.method !== 'GET' && request.method !== 'HEAD')) return undefined
+  return new Response(request.method === 'HEAD' ? null : own.body, {
+    headers: { ...HEADERS, 'content-type': own.type, 'cache-control': 'public, max-age=3600' },
+  })
+}
+
 /** Where a personal link leads: it opens the artifact as the person it was made for. */
 export const JOIN = `/${RESERVED_PATH}/join/`
 const ProfilesSchema = z.object({ ids: z.array(z.string().max(80)).max(200) })
@@ -179,11 +188,8 @@ export const artifactServer = ({
     if (!row || !(await isOn())) return undefined
     const path = decoded(url.pathname)
     const reading = request.method === 'GET' || request.method === 'HEAD'
-    const own = path === undefined ? undefined : OWN_FILES.get(path)
-    if (own && reading)
-      return new Response(request.method === 'HEAD' ? null : own.body, {
-        headers: { ...HEADERS, 'content-type': own.type, 'cache-control': 'public, max-age=3600' },
-      })
+    const own = ownFile(request)
+    if (own) return own
     if (path?.startsWith(JOIN) && request.method === 'GET') return join(row.name, path.slice(JOIN.length))
     if (path?.startsWith(`/${RESERVED_PATH}/`))
       try {

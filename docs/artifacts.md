@@ -30,6 +30,8 @@ Decided and built on 2027-01-02. An owner can turn it all off with the `artifact
   Loaner's database from a copy, which must never undo what visitors wrote.
 
 - **Rules belong to the artifact, not to a version.** Going back to an older page never changes who may write.
+- **Who made a document is kept with it.** So a rule can say "first come, and nobody takes it from them" (`creator`), which
+  a seat, a dish or a comment needs and a page's own code can't promise.
 - **Every document has a version.** An agent can't change one it hasn't read; a page can ask for the same (`ifVersion`).
 - **Pages are told what changed, not what it is now.** The stream names paths, and the page reads them again as the
   person it is. So what someone may not read never goes out, and taking someone off works at once.

@@ -400,8 +400,10 @@ export interface StoredDocument<Data = Record<string, unknown>> {
   path: string
   data: Data
   /** Pass it as `ifVersion` to change this document. */
-  version: number
+    version: number
   updatedAt: string
+  /** The id of whoever made it. */
+  by: string | null
 }
 
 const ARTIFACTS = '/api/v1/artifacts'

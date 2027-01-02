@@ -4338,7 +4338,7 @@
   "GET /api/v1/artifact-guide": {
     "200": {
       "topic": "design",
-      "text": "# Design a page\n\nDecide what the reader should know or do in the first five seconds, and give that most of the first screen. A page is\ndone when removing anything would lose something.\n\n## Start from what it is\n\n| Page | First screen |\n|---|---|\n| report or dashboard | the finding as the title, its key figures with their change, the chart that shows it |\n| proposal or document | the conclusion and what the reader must decide, then why |\n| tool, calculator, board, game | the thing itself, ready to use, with sensible values in it |\n| explainer | the mechanism working, its parts labelled in place |\n| invitation, landing page, personal page | one strong picture or object from the subject's own world |\n\n## The theme: a loan slip\n\n`/_loaner/theme-1.css` styles plain HTML, in light and dark and down to a phone. Use it for work pages: reports,\ndashboards, documents, tools. Write elements, not styles:\n\n| Want | Write |\n|---|---|\n| the green head with a torn edge | `<header>` straight in `<body>`: `h1`, a `p`, and a `.stamp` or `.actions` on the right |\n| a date or word that settles something | `<div class=\"stamp\"><small>Due</small>14 Nov</div>`, once on a page |\n| key figures | `.tiles` of `<div><span class=\"figure\">71%</span><span>label</span><small>change</small></div>`; one may be `.strong` |\n| facts on ruled lines | `<dl><div><dt>Owner</dt><dd>Tool desk</dd></div></dl>` |\n| a wide column beside a narrow one | `.split` (one column on a phone); `.columns` for equal ones |\n| a table | `<table>` inside `.scroll`; numbers in `.number` cells |\n| bars | `<ul class=\"bars\"><li style=\"--value:71\"><span>Cargo</span><strong>71%</strong></li></ul>` |\n| a state | `<span class=\"status good\">Returned</span>` (`good`, `warn`, `bad`), always with its word |\n| a board | `.board` of sections, each holding `<article>` cards |\n| section links on a long page | `<nav>` between the header and `<main>` |\n| buttons | `<button>`; `.plain` for every one but the main one; links as buttons take `.button` |\n\nPut the content in `<main>` as `<section>`s with an `h2`. Your own CSS goes in a `<style>` after the link and uses the\ntheme's colours: `--ground`, `--tile`, `--ink`, `--quiet`, `--line`, `--accent`, `--stamp`, `--chart-1` to `--chart-5`.\n\n**When not to use it:** a brand, a named mood or a subject with its own world (a wedding, a game, a café) gets its\nown colours, type and layout. Take them from the subject: its materials, its signs, its print. Pick one idea and\ncarry it through.\n\n## Holds for every page\n\n- Headings say the point (\"Loans rose every week but one\"), not the topic (\"Loans\"). Sentence case.\n- Body text 16 px or more, lines under 70 characters, contrast 4.5:1 or better in light and in dark.\n- Nothing wider than a 360 px screen: wrap rows, put wide tables in `.scroll`, never fix a width in pixels.\n- Controls at least 44 px tall, labelled, with visible focus. Motion short, and off under `prefers-reduced-motion`.\n- Build dialogs with `<dialog>`. Bring back what someone typed after a reload if losing it would hurt.\n- Text from data, files or people goes in with `textContent`, or escaped: never straight into `innerHTML`.\n- Leave out: filler sections, numbers said twice, icons beside every heading, gradients and shadows that carry nothing.\n- Look at it before you call it done, at phone width and in dark, if you have a browser.\n",
+      "text": "# Design a page\n\nDecide what the reader should know or do in the first five seconds, and give that most of the first screen. A page is\ndone when removing anything would lose something.\n\n## Start from what it is\n\n| Page | First screen |\n|---|---|\n| report or dashboard | the finding as the title, its key figures with their change, the chart that shows it |\n| proposal or document | the conclusion and what the reader must decide, then why |\n| tool, calculator, board, game | the thing itself, ready to use, with sensible values in it |\n| explainer | the mechanism working, its parts labelled in place |\n| invitation, landing page, personal page | one strong picture or object from the subject's own world |\n\n## The theme: a loan slip\n\n`/_loaner/theme-1.css` styles plain HTML, in light and dark and down to a phone. (You can read it, and\n`/_loaner/loaner-1.js`, at Loaner's own address too.) Use it for work pages: reports,\ndashboards, documents, tools. Write elements, not styles:\n\n| Want | Write |\n|---|---|\n| the green head with a torn edge | `<header>` straight in `<body>`: `h1`, a `p`, and a `.stamp` or `.actions` on the right |\n| a date or word that settles something | `<div class=\"stamp\"><small>Due</small>14 Nov</div>`, once on a page |\n| key figures | `.tiles` of `<div><span class=\"figure\">71%</span><span>label</span><small>change</small></div>`; one may be `.strong` |\n| facts on ruled lines | `<dl><div><dt>Owner</dt><dd>Tool desk</dd></div></dl>` |\n| a wide column beside a narrow one | `.split` (one column on a phone); `.columns` for equal ones |\n| a table | `<table>` inside `.scroll`; numbers in `.number` cells |\n| bars | `<ul class=\"bars\"><li style=\"--value:71\"><span>Cargo</span><strong>71%</strong></li></ul>` |\n| a state | `<span class=\"status good\">Returned</span>` (`good`, `warn`, `bad`), always with its word |\n| a board | `.board` of sections, each holding `<article>` cards |\n| section links on a long page | `<nav>` between the header and `<main>` |\n| buttons | `<button>`; `.plain` for every one but the main one; links as buttons take `.button` |\n\nPut the content in `<main>` as `<section>`s with an `h2`. Your own CSS goes in a `<style>` after the link and uses the\ntheme's colours: `--ground`, `--tile`, `--ink`, `--quiet`, `--line`, `--accent`, `--stamp`, `--chart-1` to `--chart-5`.\n\n**When not to use it:** a brand, a named mood or a subject with its own world (a wedding, a game, a café) gets its\nown colours, type and layout. Take them from the subject: its materials, its signs, its print. Pick one idea and\ncarry it through.\n\n## Holds for every page\n\n- Headings say the point (\"Loans rose every week but one\"), not the topic (\"Loans\"). Sentence case.\n- Body text 16 px or more, lines under 70 characters, contrast 4.5:1 or better in light and in dark.\n- Nothing wider than a 360 px screen: wrap rows, put wide tables in `.scroll`, never fix a width in pixels.\n- Controls at least 44 px tall, labelled, with visible focus. Motion short, and off under `prefers-reduced-motion`.\n- Build dialogs with `<dialog>`. Bring back what someone typed after a reload if losing it would hurt.\n- Text from data, files or people goes in with `textContent`, or escaped: never straight into `innerHTML`.\n- Leave out: filler sections, numbers said twice, icons beside every heading, gradients and shadows that carry nothing.\n- Look at it before you call it done, at phone width and in dark, if you have a browser.\n",
       "topics": [
         {
           "topic": "publish",
@@ -4402,21 +4402,21 @@
       "_embedded": {
         "artifacts": [
           {
-            "name": "wnfcut6qaua82c3d4jrxur3f",
+            "name": "f285pjn5sj777e5khw796eme",
             "title": "Team lunch",
-            "url": "https://wnfcut6qaua82c3d4jrxur3f.machines.example.com",
+            "url": "https://f285pjn5sj777e5khw796eme.machines.example.com",
             "version": 1,
-            "createdAt": "2027-01-02T14:17:33.884Z",
-            "updatedAt": "2027-01-02T14:17:33.884Z",
+            "createdAt": "2027-01-02T14:31:42.264Z",
+            "updatedAt": "2027-01-02T14:31:42.264Z",
             "_links": {
               "self": {
-                "href": "https://machines.example.com/api/v1/artifacts/wnfcut6qaua82c3d4jrxur3f"
+                "href": "https://machines.example.com/api/v1/artifacts/f285pjn5sj777e5khw796eme"
               },
               "file": {
-                "href": "https://machines.example.com/api/v1/artifacts/wnfcut6qaua82c3d4jrxur3f/file"
+                "href": "https://machines.example.com/api/v1/artifacts/f285pjn5sj777e5khw796eme/file"
               },
               "versions": {
-                "href": "https://machines.example.com/api/v1/artifacts/wnfcut6qaua82c3d4jrxur3f/versions"
+                "href": "https://machines.example.com/api/v1/artifacts/f285pjn5sj777e5khw796eme/versions"
               },
               "list": {
                 "href": "https://machines.example.com/api/v1/artifacts"
@@ -4424,43 +4424,21 @@
             }
           },
           {
-            "name": "khr95rs7p52tvtcr56qujrsk",
-            "title": "Restored",
-            "url": "https://khr95rs7p52tvtcr56qujrsk.machines.example.com",
-            "version": 1,
-            "createdAt": "2027-01-02T14:17:07.967Z",
-            "updatedAt": "2027-01-02T14:17:07.967Z",
-            "_links": {
-              "self": {
-                "href": "https://machines.example.com/api/v1/artifacts/khr95rs7p52tvtcr56qujrsk"
-              },
-              "file": {
-                "href": "https://machines.example.com/api/v1/artifacts/khr95rs7p52tvtcr56qujrsk/file"
-              },
-              "versions": {
-                "href": "https://machines.example.com/api/v1/artifacts/khr95rs7p52tvtcr56qujrsk/versions"
-              },
-              "list": {
-                "href": "https://machines.example.com/api/v1/artifacts"
-              }
-            }
-          },
-          {
-            "name": "gwejuzjthw6437r6zj8ywr2e",
+            "name": "begsud95q7yxq64aw2jgk4v3",
             "title": "Doomed",
-            "url": "https://gwejuzjthw6437r6zj8ywr2e.machines.example.com",
+            "url": "https://begsud95q7yxq64aw2jgk4v3.machines.example.com",
             "version": 1,
-            "createdAt": "2027-01-02T14:17:07.967Z",
-            "updatedAt": "2027-01-02T14:17:07.967Z",
+            "createdAt": "2027-01-02T14:31:15.418Z",
+            "updatedAt": "2027-01-02T14:31:15.418Z",
             "_links": {
               "self": {
-                "href": "https://machines.example.com/api/v1/artifacts/gwejuzjthw6437r6zj8ywr2e"
+                "href": "https://machines.example.com/api/v1/artifacts/begsud95q7yxq64aw2jgk4v3"
               },
               "file": {
-                "href": "https://machines.example.com/api/v1/artifacts/gwejuzjthw6437r6zj8ywr2e/file"
+                "href": "https://machines.example.com/api/v1/artifacts/begsud95q7yxq64aw2jgk4v3/file"
               },
               "versions": {
-                "href": "https://machines.example.com/api/v1/artifacts/gwejuzjthw6437r6zj8ywr2e/versions"
+                "href": "https://machines.example.com/api/v1/artifacts/begsud95q7yxq64aw2jgk4v3/versions"
               },
               "list": {
                 "href": "https://machines.example.com/api/v1/artifacts"
@@ -4468,21 +4446,43 @@
             }
           },
           {
-            "name": "terh42w8nh9e2ch93uy7dedy",
+            "name": "v7junzbu44p6qwcuumxk4qp9",
+            "title": "Restored",
+            "url": "https://v7junzbu44p6qwcuumxk4qp9.machines.example.com",
+            "version": 1,
+            "createdAt": "2027-01-02T14:31:15.417Z",
+            "updatedAt": "2027-01-02T14:31:15.417Z",
+            "_links": {
+              "self": {
+                "href": "https://machines.example.com/api/v1/artifacts/v7junzbu44p6qwcuumxk4qp9"
+              },
+              "file": {
+                "href": "https://machines.example.com/api/v1/artifacts/v7junzbu44p6qwcuumxk4qp9/file"
+              },
+              "versions": {
+                "href": "https://machines.example.com/api/v1/artifacts/v7junzbu44p6qwcuumxk4qp9/versions"
+              },
+              "list": {
+                "href": "https://machines.example.com/api/v1/artifacts"
+              }
+            }
+          },
+          {
+            "name": "hw2jscu3xgbqe488bf5fhbw7",
             "title": "Republished",
-            "url": "https://terh42w8nh9e2ch93uy7dedy.machines.example.com",
+            "url": "https://hw2jscu3xgbqe488bf5fhbw7.machines.example.com",
             "version": 1,
-            "createdAt": "2027-01-02T14:17:07.966Z",
-            "updatedAt": "2027-01-02T14:17:07.966Z",
+            "createdAt": "2027-01-02T14:31:15.416Z",
+            "updatedAt": "2027-01-02T14:31:15.416Z",
             "_links": {
               "self": {
-                "href": "https://machines.example.com/api/v1/artifacts/terh42w8nh9e2ch93uy7dedy"
+                "href": "https://machines.example.com/api/v1/artifacts/hw2jscu3xgbqe488bf5fhbw7"
               },
               "file": {
-                "href": "https://machines.example.com/api/v1/artifacts/terh42w8nh9e2ch93uy7dedy/file"
+                "href": "https://machines.example.com/api/v1/artifacts/hw2jscu3xgbqe488bf5fhbw7/file"
               },
               "versions": {
-                "href": "https://machines.example.com/api/v1/artifacts/terh42w8nh9e2ch93uy7dedy/versions"
+                "href": "https://machines.example.com/api/v1/artifacts/hw2jscu3xgbqe488bf5fhbw7/versions"
               },
               "list": {
                 "href": "https://machines.example.com/api/v1/artifacts"
@@ -4490,21 +4490,21 @@
             }
           },
           {
-            "name": "eyvkyt428knvrpbbfywyr4y3",
+            "name": "np2vutp8vmh23mmdnj7tv3jj",
             "title": "Edited",
-            "url": "https://eyvkyt428knvrpbbfywyr4y3.machines.example.com",
+            "url": "https://np2vutp8vmh23mmdnj7tv3jj.machines.example.com",
             "version": 1,
-            "createdAt": "2027-01-02T14:17:07.965Z",
-            "updatedAt": "2027-01-02T14:17:07.965Z",
+            "createdAt": "2027-01-02T14:31:15.415Z",
+            "updatedAt": "2027-01-02T14:31:15.415Z",
             "_links": {
               "self": {
-                "href": "https://machines.example.com/api/v1/artifacts/eyvkyt428knvrpbbfywyr4y3"
+                "href": "https://machines.example.com/api/v1/artifacts/np2vutp8vmh23mmdnj7tv3jj"
               },
               "file": {
-                "href": "https://machines.example.com/api/v1/artifacts/eyvkyt428knvrpbbfywyr4y3/file"
+                "href": "https://machines.example.com/api/v1/artifacts/np2vutp8vmh23mmdnj7tv3jj/file"
               },
               "versions": {
-                "href": "https://machines.example.com/api/v1/artifacts/eyvkyt428knvrpbbfywyr4y3/versions"
+                "href": "https://machines.example.com/api/v1/artifacts/np2vutp8vmh23mmdnj7tv3jj/versions"
               },
               "list": {
                 "href": "https://machines.example.com/api/v1/artifacts"
@@ -4512,21 +4512,21 @@
             }
           },
           {
-            "name": "try9c2xtx7m2bj8nnjhg9563",
+            "name": "nuc9gb6sgnrkd5j2q5atzzrk",
             "title": "Team lunch",
-            "url": "https://try9c2xtx7m2bj8nnjhg9563.machines.example.com",
+            "url": "https://nuc9gb6sgnrkd5j2q5atzzrk.machines.example.com",
             "version": 1,
-            "createdAt": "2027-01-02T14:17:07.963Z",
-            "updatedAt": "2027-01-02T14:17:07.963Z",
+            "createdAt": "2027-01-02T14:31:15.414Z",
+            "updatedAt": "2027-01-02T14:31:15.414Z",
             "_links": {
               "self": {
-                "href": "https://machines.example.com/api/v1/artifacts/try9c2xtx7m2bj8nnjhg9563"
+                "href": "https://machines.example.com/api/v1/artifacts/nuc9gb6sgnrkd5j2q5atzzrk"
               },
               "file": {
-                "href": "https://machines.example.com/api/v1/artifacts/try9c2xtx7m2bj8nnjhg9563/file"
+                "href": "https://machines.example.com/api/v1/artifacts/nuc9gb6sgnrkd5j2q5atzzrk/file"
               },
               "versions": {
-                "href": "https://machines.example.com/api/v1/artifacts/try9c2xtx7m2bj8nnjhg9563/versions"
+                "href": "https://machines.example.com/api/v1/artifacts/nuc9gb6sgnrkd5j2q5atzzrk/versions"
               },
               "list": {
                 "href": "https://machines.example.com/api/v1/artifacts"
@@ -4539,21 +4539,21 @@
   },
   "POST /api/v1/artifacts": {
     "201": {
-      "name": "ha98tbn8z6ssybcaw9gdkarb",
+      "name": "pzv6atm6a3javdtgemxedx3e",
       "title": "Team lunch",
-      "url": "https://ha98tbn8z6ssybcaw9gdkarb.machines.example.com",
+      "url": "https://pzv6atm6a3javdtgemxedx3e.machines.example.com",
       "version": 1,
-      "createdAt": "2027-01-02T14:17:33.886Z",
-      "updatedAt": "2027-01-02T14:17:33.886Z",
+      "createdAt": "2027-01-02T14:31:42.267Z",
+      "updatedAt": "2027-01-02T14:31:42.267Z",
       "_links": {
         "self": {
-          "href": "https://machines.example.com/api/v1/artifacts/ha98tbn8z6ssybcaw9gdkarb"
+          "href": "https://machines.example.com/api/v1/artifacts/pzv6atm6a3javdtgemxedx3e"
         },
         "file": {
-          "href": "https://machines.example.com/api/v1/artifacts/ha98tbn8z6ssybcaw9gdkarb/file"
+          "href": "https://machines.example.com/api/v1/artifacts/pzv6atm6a3javdtgemxedx3e/file"
         },
         "versions": {
-          "href": "https://machines.example.com/api/v1/artifacts/ha98tbn8z6ssybcaw9gdkarb/versions"
+          "href": "https://machines.example.com/api/v1/artifacts/pzv6atm6a3javdtgemxedx3e/versions"
         },
         "list": {
           "href": "https://machines.example.com/api/v1/artifacts"
@@ -4578,21 +4578,21 @@
   },
   "GET /api/v1/artifacts/{name}": {
     "200": {
-      "name": "gwejuzjthw6437r6zj8ywr2e",
+      "name": "begsud95q7yxq64aw2jgk4v3",
       "title": "Doomed",
-      "url": "https://gwejuzjthw6437r6zj8ywr2e.machines.example.com",
+      "url": "https://begsud95q7yxq64aw2jgk4v3.machines.example.com",
       "version": 1,
-      "createdAt": "2027-01-02T14:17:07.967Z",
-      "updatedAt": "2027-01-02T14:17:07.967Z",
+      "createdAt": "2027-01-02T14:31:15.418Z",
+      "updatedAt": "2027-01-02T14:31:15.418Z",
       "_links": {
         "self": {
-          "href": "https://machines.example.com/api/v1/artifacts/gwejuzjthw6437r6zj8ywr2e"
+          "href": "https://machines.example.com/api/v1/artifacts/begsud95q7yxq64aw2jgk4v3"
         },
         "file": {
-          "href": "https://machines.example.com/api/v1/artifacts/gwejuzjthw6437r6zj8ywr2e/file"
+          "href": "https://machines.example.com/api/v1/artifacts/begsud95q7yxq64aw2jgk4v3/file"
         },
         "versions": {
-          "href": "https://machines.example.com/api/v1/artifacts/gwejuzjthw6437r6zj8ywr2e/versions"
+          "href": "https://machines.example.com/api/v1/artifacts/begsud95q7yxq64aw2jgk4v3/versions"
         },
         "list": {
           "href": "https://machines.example.com/api/v1/artifacts"
@@ -4622,36 +4622,36 @@
           "publishedBy": "tester",
           "files": 1,
           "bytes": 45,
-          "createdAt": "2027-01-02T14:17:07.966Z"
+          "createdAt": "2027-01-02T14:31:15.416Z"
         }
       ],
       "_links": {
         "self": {
-          "href": "https://machines.example.com/api/v1/artifacts/terh42w8nh9e2ch93uy7dedy/versions"
+          "href": "https://machines.example.com/api/v1/artifacts/hw2jscu3xgbqe488bf5fhbw7/versions"
         },
         "artifact": {
-          "href": "https://machines.example.com/api/v1/artifacts/terh42w8nh9e2ch93uy7dedy"
+          "href": "https://machines.example.com/api/v1/artifacts/hw2jscu3xgbqe488bf5fhbw7"
         }
       }
     }
   },
   "POST /api/v1/artifacts/{name}/versions": {
     "201": {
-      "name": "terh42w8nh9e2ch93uy7dedy",
+      "name": "hw2jscu3xgbqe488bf5fhbw7",
       "title": "Republished",
-      "url": "https://terh42w8nh9e2ch93uy7dedy.machines.example.com",
+      "url": "https://hw2jscu3xgbqe488bf5fhbw7.machines.example.com",
       "version": 2,
-      "createdAt": "2027-01-02T14:17:07.966Z",
-      "updatedAt": "2027-01-02T14:17:33.888Z",
+      "createdAt": "2027-01-02T14:31:15.416Z",
+      "updatedAt": "2027-01-02T14:31:42.269Z",
       "_links": {
         "self": {
-          "href": "https://machines.example.com/api/v1/artifacts/terh42w8nh9e2ch93uy7dedy"
+          "href": "https://machines.example.com/api/v1/artifacts/hw2jscu3xgbqe488bf5fhbw7"
         },
         "file": {
-          "href": "https://machines.example.com/api/v1/artifacts/terh42w8nh9e2ch93uy7dedy/file"
+          "href": "https://machines.example.com/api/v1/artifacts/hw2jscu3xgbqe488bf5fhbw7/file"
         },
         "versions": {
-          "href": "https://machines.example.com/api/v1/artifacts/terh42w8nh9e2ch93uy7dedy/versions"
+          "href": "https://machines.example.com/api/v1/artifacts/hw2jscu3xgbqe488bf5fhbw7/versions"
         },
         "list": {
           "href": "https://machines.example.com/api/v1/artifacts"
@@ -4678,21 +4678,21 @@
   },
   "POST /api/v1/artifacts/{name}/edits": {
     "201": {
-      "name": "eyvkyt428knvrpbbfywyr4y3",
+      "name": "np2vutp8vmh23mmdnj7tv3jj",
       "title": "Edited",
-      "url": "https://eyvkyt428knvrpbbfywyr4y3.machines.example.com",
+      "url": "https://np2vutp8vmh23mmdnj7tv3jj.machines.example.com",
       "version": 2,
-      "createdAt": "2027-01-02T14:17:07.965Z",
-      "updatedAt": "2027-01-02T14:17:33.889Z",
+      "createdAt": "2027-01-02T14:31:15.415Z",
+      "updatedAt": "2027-01-02T14:31:42.271Z",
       "_links": {
         "self": {
-          "href": "https://machines.example.com/api/v1/artifacts/eyvkyt428knvrpbbfywyr4y3"
+          "href": "https://machines.example.com/api/v1/artifacts/np2vutp8vmh23mmdnj7tv3jj"
         },
         "file": {
-          "href": "https://machines.example.com/api/v1/artifacts/eyvkyt428knvrpbbfywyr4y3/file"
+          "href": "https://machines.example.com/api/v1/artifacts/np2vutp8vmh23mmdnj7tv3jj/file"
         },
         "versions": {
-          "href": "https://machines.example.com/api/v1/artifacts/eyvkyt428knvrpbbfywyr4y3/versions"
+          "href": "https://machines.example.com/api/v1/artifacts/np2vutp8vmh23mmdnj7tv3jj/versions"
         },
         "list": {
           "href": "https://machines.example.com/api/v1/artifacts"
@@ -4719,7 +4719,7 @@
   },
   "GET /api/v1/artifacts/{name}/file": {
     "200": {
-      "name": "try9c2xtx7m2bj8nnjhg9563",
+      "name": "nuc9gb6sgnrkd5j2q5atzzrk",
       "version": 1,
       "liveVersion": 1,
       "path": "index.html",
@@ -4731,31 +4731,31 @@
       "nextOffset": null,
       "_links": {
         "self": {
-          "href": "https://machines.example.com/api/v1/artifacts/try9c2xtx7m2bj8nnjhg9563/file"
+          "href": "https://machines.example.com/api/v1/artifacts/nuc9gb6sgnrkd5j2q5atzzrk/file"
         },
         "artifact": {
-          "href": "https://machines.example.com/api/v1/artifacts/try9c2xtx7m2bj8nnjhg9563"
+          "href": "https://machines.example.com/api/v1/artifacts/nuc9gb6sgnrkd5j2q5atzzrk"
         }
       }
     }
   },
   "POST /api/v1/artifacts/{name}/restore": {
     "201": {
-      "name": "khr95rs7p52tvtcr56qujrsk",
+      "name": "v7junzbu44p6qwcuumxk4qp9",
       "title": "Restored",
-      "url": "https://khr95rs7p52tvtcr56qujrsk.machines.example.com",
+      "url": "https://v7junzbu44p6qwcuumxk4qp9.machines.example.com",
       "version": 2,
-      "createdAt": "2027-01-02T14:17:07.967Z",
-      "updatedAt": "2027-01-02T14:17:33.890Z",
+      "createdAt": "2027-01-02T14:31:15.417Z",
+      "updatedAt": "2027-01-02T14:31:42.272Z",
       "_links": {
         "self": {
-          "href": "https://machines.example.com/api/v1/artifacts/khr95rs7p52tvtcr56qujrsk"
+          "href": "https://machines.example.com/api/v1/artifacts/v7junzbu44p6qwcuumxk4qp9"
         },
         "file": {
-          "href": "https://machines.example.com/api/v1/artifacts/khr95rs7p52tvtcr56qujrsk/file"
+          "href": "https://machines.example.com/api/v1/artifacts/v7junzbu44p6qwcuumxk4qp9/file"
         },
         "versions": {
-          "href": "https://machines.example.com/api/v1/artifacts/khr95rs7p52tvtcr56qujrsk/versions"
+          "href": "https://machines.example.com/api/v1/artifacts/v7junzbu44p6qwcuumxk4qp9/versions"
         },
         "list": {
           "href": "https://machines.example.com/api/v1/artifacts"
@@ -4834,7 +4834,7 @@
       "count": 2,
       "people": [
         {
-          "id": "prs_0myei9u2pekrzt8wdsv",
+          "id": "prs_0myeirzz06f6srkhxnq",
           "name": "Owner",
           "level": "admin",
           "owner": true,
@@ -4842,58 +4842,58 @@
           "seenAt": null
         },
         {
-          "id": "prs_0myei9u2otsuc8vrfe2",
+          "id": "prs_0myeirzyznmscyws9jp",
           "name": "Ben",
           "level": "write",
           "owner": false,
-          "createdAt": "2027-01-02T14:17:07.968Z",
+          "createdAt": "2027-01-02T14:31:15.419Z",
           "seenAt": null
         }
       ],
       "_links": {
         "self": {
-          "href": "https://machines.example.com/api/v1/artifacts/try9c2xtx7m2bj8nnjhg9563/people"
+          "href": "https://machines.example.com/api/v1/artifacts/nuc9gb6sgnrkd5j2q5atzzrk/people"
         },
         "artifact": {
-          "href": "https://machines.example.com/api/v1/artifacts/try9c2xtx7m2bj8nnjhg9563"
+          "href": "https://machines.example.com/api/v1/artifacts/nuc9gb6sgnrkd5j2q5atzzrk"
         }
       }
     }
   },
   "POST /api/v1/artifacts/{name}/people": {
     "201": {
-      "id": "prs_0myeiae2gnkktgka5wa",
+      "id": "prs_0myeiskolr8vm8feks4",
       "name": "Ana",
       "level": "write",
       "owner": false,
-      "createdAt": "2027-01-02T14:17:33.880Z",
+      "createdAt": "2027-01-02T14:31:42.261Z",
       "seenAt": null,
-      "link": "https://try9c2xtx7m2bj8nnjhg9563.machines.example.com/_loaner/join/example000000000000000000000000000000000",
+      "link": "https://nuc9gb6sgnrkd5j2q5atzzrk.machines.example.com/_loaner/join/example000000000000000000000000000000000",
       "_links": {
         "artifact": {
-          "href": "https://machines.example.com/api/v1/artifacts/try9c2xtx7m2bj8nnjhg9563"
+          "href": "https://machines.example.com/api/v1/artifacts/nuc9gb6sgnrkd5j2q5atzzrk"
         },
         "people": {
-          "href": "https://machines.example.com/api/v1/artifacts/try9c2xtx7m2bj8nnjhg9563/people"
+          "href": "https://machines.example.com/api/v1/artifacts/nuc9gb6sgnrkd5j2q5atzzrk/people"
         }
       }
     }
   },
   "POST /api/v1/artifacts/{name}/people/{person}/links": {
     "201": {
-      "id": "prs_0myei9u2pekrzt8wdsv",
+      "id": "prs_0myeirzz06f6srkhxnq",
       "name": "Owner",
       "level": "admin",
       "owner": true,
       "createdAt": "2027-01-02T12:00:00.000Z",
       "seenAt": null,
-      "link": "https://try9c2xtx7m2bj8nnjhg9563.machines.example.com/_loaner/join/example000000000000000000000000000000000",
+      "link": "https://nuc9gb6sgnrkd5j2q5atzzrk.machines.example.com/_loaner/join/example000000000000000000000000000000000",
       "_links": {
         "artifact": {
-          "href": "https://machines.example.com/api/v1/artifacts/try9c2xtx7m2bj8nnjhg9563"
+          "href": "https://machines.example.com/api/v1/artifacts/nuc9gb6sgnrkd5j2q5atzzrk"
         },
         "people": {
-          "href": "https://machines.example.com/api/v1/artifacts/try9c2xtx7m2bj8nnjhg9563/people"
+          "href": "https://machines.example.com/api/v1/artifacts/nuc9gb6sgnrkd5j2q5atzzrk/people"
         }
       }
     }
@@ -4901,7 +4901,7 @@
   "POST /api/v1/artifact-uploads": {
     "201": {
       "url": "https://machines.example.com/api/v1/artifact-uploads/example000000000000000000000000000000000",
-      "expiresAt": "2027-01-02T15:17:33.881Z",
+      "expiresAt": "2027-01-02T15:31:42.262Z",
       "send": "npx -y loaner-sdk publish <folder> --upload 'https://machines.example.com/api/v1/artifact-uploads/example000000000000000000000000000000000'   (or: tar -czf - -C <folder> . | curl -fsS -T - -H 'content-type: application/gzip' 'https://machines.example.com/api/v1/artifact-uploads/example000000000000000000000000000000000')",
       "_links": {
         "artifacts": {
@@ -4912,21 +4912,21 @@
   },
   "PUT /api/v1/artifact-uploads/{token}": {
     "201": {
-      "name": "wnfcut6qaua82c3d4jrxur3f",
+      "name": "f285pjn5sj777e5khw796eme",
       "title": "Team lunch",
-      "url": "https://wnfcut6qaua82c3d4jrxur3f.machines.example.com",
+      "url": "https://f285pjn5sj777e5khw796eme.machines.example.com",
       "version": 1,
-      "createdAt": "2027-01-02T14:17:33.884Z",
-      "updatedAt": "2027-01-02T14:17:33.884Z",
+      "createdAt": "2027-01-02T14:31:42.264Z",
+      "updatedAt": "2027-01-02T14:31:42.264Z",
       "_links": {
         "self": {
-          "href": "https://machines.example.com/api/v1/artifacts/wnfcut6qaua82c3d4jrxur3f"
+          "href": "https://machines.example.com/api/v1/artifacts/f285pjn5sj777e5khw796eme"
         },
         "file": {
-          "href": "https://machines.example.com/api/v1/artifacts/wnfcut6qaua82c3d4jrxur3f/file"
+          "href": "https://machines.example.com/api/v1/artifacts/f285pjn5sj777e5khw796eme/file"
         },
         "versions": {
-          "href": "https://machines.example.com/api/v1/artifacts/wnfcut6qaua82c3d4jrxur3f/versions"
+          "href": "https://machines.example.com/api/v1/artifacts/f285pjn5sj777e5khw796eme/versions"
         },
         "list": {
           "href": "https://machines.example.com/api/v1/artifacts"
@@ -4947,8 +4947,8 @@
   },
   "GET /api/v1/data/{name}": {
     "200": {
-      "name": "try9c2xtx7m2bj8nnjhg9563",
-      "you": "prs_0myei9u2pekrzt8wdsv",
+      "name": "nuc9gb6sgnrkd5j2q5atzzrk",
+      "you": "prs_0myeirzz06f6srkhxnq",
       "documents": 2,
       "bytes": 54,
       "maxDocuments": 25000,
@@ -4969,10 +4969,10 @@
       "rules": [],
       "_links": {
         "self": {
-          "href": "https://machines.example.com/api/v1/data/try9c2xtx7m2bj8nnjhg9563"
+          "href": "https://machines.example.com/api/v1/data/nuc9gb6sgnrkd5j2q5atzzrk"
         },
         "rules": {
-          "href": "https://machines.example.com/api/v1/data/try9c2xtx7m2bj8nnjhg9563/rules"
+          "href": "https://machines.example.com/api/v1/data/nuc9gb6sgnrkd5j2q5atzzrk/rules"
         }
       }
     }
@@ -4987,14 +4987,15 @@
           "done": false
         },
         "version": 1,
-        "updatedAt": "2027-01-02T12:00:00.000Z"
+        "updatedAt": "2027-01-02T12:00:00.000Z",
+        "by": "prs_0myeirzz06f6srkhxnq"
       },
       "_links": {
         "self": {
-          "href": "https://machines.example.com/api/v1/data/try9c2xtx7m2bj8nnjhg9563"
+          "href": "https://machines.example.com/api/v1/data/nuc9gb6sgnrkd5j2q5atzzrk"
         },
         "rules": {
-          "href": "https://machines.example.com/api/v1/data/try9c2xtx7m2bj8nnjhg9563/rules"
+          "href": "https://machines.example.com/api/v1/data/nuc9gb6sgnrkd5j2q5atzzrk/rules"
         }
       }
     }
@@ -5009,16 +5010,17 @@
             "place": "soup"
           },
           "version": 2,
-          "updatedAt": "2027-01-02T12:00:00.000Z"
+          "updatedAt": "2027-01-02T12:00:00.000Z",
+          "by": "prs_0myeirzz06f6srkhxnq"
         }
       ],
       "next": null,
       "_links": {
         "self": {
-          "href": "https://machines.example.com/api/v1/data/try9c2xtx7m2bj8nnjhg9563"
+          "href": "https://machines.example.com/api/v1/data/nuc9gb6sgnrkd5j2q5atzzrk"
         },
         "rules": {
-          "href": "https://machines.example.com/api/v1/data/try9c2xtx7m2bj8nnjhg9563/rules"
+          "href": "https://machines.example.com/api/v1/data/nuc9gb6sgnrkd5j2q5atzzrk/rules"
         }
       }
     }
@@ -5033,18 +5035,18 @@
       ],
       "_links": {
         "self": {
-          "href": "https://machines.example.com/api/v1/data/try9c2xtx7m2bj8nnjhg9563"
+          "href": "https://machines.example.com/api/v1/data/nuc9gb6sgnrkd5j2q5atzzrk"
         },
         "rules": {
-          "href": "https://machines.example.com/api/v1/data/try9c2xtx7m2bj8nnjhg9563/rules"
+          "href": "https://machines.example.com/api/v1/data/nuc9gb6sgnrkd5j2q5atzzrk/rules"
         }
       }
     }
   },
   "PUT /api/v1/data/{name}/rules": {
     "200": {
-      "name": "try9c2xtx7m2bj8nnjhg9563",
-      "you": "prs_0myei9u2pekrzt8wdsv",
+      "name": "nuc9gb6sgnrkd5j2q5atzzrk",
+      "you": "prs_0myeirzz06f6srkhxnq",
       "documents": 3,
       "bytes": 80,
       "maxDocuments": 25000,
@@ -5079,18 +5081,18 @@
       ],
       "_links": {
         "self": {
-          "href": "https://machines.example.com/api/v1/data/try9c2xtx7m2bj8nnjhg9563"
+          "href": "https://machines.example.com/api/v1/data/nuc9gb6sgnrkd5j2q5atzzrk"
         },
         "rules": {
-          "href": "https://machines.example.com/api/v1/data/try9c2xtx7m2bj8nnjhg9563/rules"
+          "href": "https://machines.example.com/api/v1/data/nuc9gb6sgnrkd5j2q5atzzrk/rules"
         }
       }
     }
   },
   "POST /api/v1/data/{name}/restore": {
     "200": {
-      "name": "try9c2xtx7m2bj8nnjhg9563",
-      "you": "prs_0myei9u2pekrzt8wdsv",
+      "name": "nuc9gb6sgnrkd5j2q5atzzrk",
+      "you": "prs_0myeirzz06f6srkhxnq",
       "documents": 0,
       "bytes": 0,
       "maxDocuments": 25000,
@@ -5112,10 +5114,25 @@
       ],
       "_links": {
         "self": {
-          "href": "https://machines.example.com/api/v1/data/try9c2xtx7m2bj8nnjhg9563"
+          "href": "https://machines.example.com/api/v1/data/nuc9gb6sgnrkd5j2q5atzzrk"
         },
         "rules": {
-          "href": "https://machines.example.com/api/v1/data/try9c2xtx7m2bj8nnjhg9563/rules"
+          "href": "https://machines.example.com/api/v1/data/nuc9gb6sgnrkd5j2q5atzzrk/rules"
+        }
+      }
+    }
+  },
+  "PATCH /api/v1/artifacts/{name}/people/{person}": {
+    "200": {
+      "id": "prs_0myeirzyznmscyws9jp",
+      "name": "Nour",
+      "level": "write",
+      "owner": false,
+      "createdAt": "2027-01-02T14:31:15.419Z",
+      "seenAt": null,
+      "_links": {
+        "people": {
+          "href": "https://machines.example.com/api/v1/artifacts/nuc9gb6sgnrkd5j2q5atzzrk/people"
         }
       }
     }

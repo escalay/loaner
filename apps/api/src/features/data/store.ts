@@ -28,6 +28,8 @@ export interface Doc {
   data: Fields
   version: number
   updatedAt: string
+  /** The id of whoever made it; null for an app's server. */
+  by: string | null
 }
 export type Op =
   | { op: 'set' | 'merge' | 'update' | 'create'; path: string; data: Fields; ifVersion?: number }
@@ -43,7 +45,7 @@ export interface Written {
 }
 
 const SCHEMA = `
-  create table if not exists documents (path text primary key, collection text not null, data text not null, bytes integer not null, version integer not null, updated_at text not null) without rowid;
+  create table if not exists documents (path text primary key, collection text not null, data text not null, bytes integer not null, version integer not null, updated_at text not null, by text) without rowid;
   create index if not exists documents_by_collection on documents (collection, path);
   create table if not exists leases (path text primary key, holder text not null, until integer not null) without rowid;
     create table if not exists counter (only integer primary key check (only = 1), version integer not null, documents integer not null, bytes integer not null);
@@ -58,6 +60,7 @@ interface Row {
   bytes: number
   version: number
   updated_at: string
+  by: string | null
 }
 const docOf = (row: Row): Doc => ({
   id: idOf(row.path),
@@ -65,6 +68,7 @@ const docOf = (row: Row): Doc => ({
   data: JSON.parse(row.data) as Fields,
   version: row.version,
   updatedAt: row.updated_at,
+  by: row.by,
 })
 
 const isObject = (value: unknown): value is Fields =>
@@ -134,7 +138,7 @@ export const createDataStore = ({ dir, maxBytes = DEFAULT_MAX_BYTES }: { dir: st
       bytes: number
     }
   const rowAt = (db: DatabaseSync, path: string) =>
-    db.prepare('select path, data, bytes, version, updated_at from documents where path = ?').get(path) as
+    db.prepare('select path, data, bytes, version, updated_at, by from documents where path = ?').get(path) as
       | Row
       | undefined
   const nextVersion = (db: DatabaseSync) =>
@@ -159,7 +163,7 @@ export const createDataStore = ({ dir, maxBytes = DEFAULT_MAX_BYTES }: { dir: st
       return known.docs
     }
     const rows = (reading(name)
-      ?.prepare('select path, data, bytes, version, updated_at from documents where collection = ? order by path')
+      ?.prepare('select path, data, bytes, version, updated_at, by from documents where collection = ? order by path')
       .all(collection) ?? []) as unknown as Row[]
     const docs = rows.map(docOf)
     const bytes = rows.reduce((sum, row) => sum + row.bytes, 0)
@@ -188,7 +192,8 @@ export const createDataStore = ({ dir, maxBytes = DEFAULT_MAX_BYTES }: { dir: st
     }
   }
 
-  const put = (db: DatabaseSync, path: string, data: Fields) => {
+  /** Writes a document; `by` counts only for one that wasn't there: changing it makes nobody else its creator. */
+  const put = (db: DatabaseSync, path: string, data: Fields, by: string | null) => {
     if (depthOf(data) > MAX_DEPTH)
       throw new ProblemError('bad_request', { detail: `${path} is nested over ${MAX_DEPTH} levels deep.` })
     const text = JSON.stringify(data)
@@ -199,18 +204,22 @@ export const createDataStore = ({ dir, maxBytes = DEFAULT_MAX_BYTES }: { dir: st
       })
     const version = nextVersion(db)
     db.prepare(
-      'insert into documents (path, collection, data, bytes, version, updated_at) values (?, ?, ?, ?, ?, ?) on conflict (path) do update set data = excluded.data, bytes = excluded.bytes, version = excluded.version, updated_at = excluded.updated_at',
-    ).run(path, collectionOf(path), text, bytes, version, new Date().toISOString())
+      'insert into documents (path, collection, data, bytes, version, updated_at, by) values (?, ?, ?, ?, ?, ?, ?) on conflict (path) do update set data = excluded.data, bytes = excluded.bytes, version = excluded.version, updated_at = excluded.updated_at',
+    ).run(path, collectionOf(path), text, bytes, version, new Date().toISOString(), by)
     return version
   }
 
   const apply = (db: DatabaseSync, op: Op, { viewer, rules }: Reader, strict: boolean): Written => {
     const path = documentPath(op.path)
-    if (!accessTo(rules, viewer, path).write)
+    const row = rowAt(db, path)
+    if (row && !accessTo(rules, viewer, path, row.by).write && accessTo(rules, viewer, path).write)
+      throw new ProblemError('forbidden', {
+        detail: `${path} was made by someone else, and its rules let only them or an owner change it.`,
+      })
+    if (!accessTo(rules, viewer, path, row?.by).write)
       throw new ProblemError('forbidden', {
         detail: `${path} can't be written here: its rules ask for more than ${viewer.level === 'view' ? 'the link alone, which only reads' : `"${viewer.level}"`}.`,
       })
-    const row = rowAt(db, path)
     if (op.ifVersion !== undefined ? op.ifVersion !== (row?.version ?? 0) : strict && row && op.op !== 'create')
       throw new ProblemError('conflict', {
         detail:
@@ -233,7 +242,7 @@ export const createDataStore = ({ dir, maxBytes = DEFAULT_MAX_BYTES }: { dir: st
         detail: `${path} doesn't exist, and update changes only what does: use merge or set.`,
       })
     const before = op.op === 'merge' || op.op === 'update' ? (row ? (JSON.parse(row.data) as Fields) : {}) : undefined
-    return { path, version: put(db, path, before ? merged(before, op.data) : op.data) }
+    return { path, version: put(db, path, before ? merged(before, op.data) : op.data, viewer.id) }
   }
 
   const checkRoom = (db: DatabaseSync, before: { documents: number; bytes: number }) => {

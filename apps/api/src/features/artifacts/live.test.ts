@@ -76,6 +76,11 @@ describe('the people of an artifact', () => {
     expect((await api(`${ARTIFACTS}/${name}/people/${ana.id}`, undefined, 'DELETE')).status).toBe(204)
     expect(await codeOf(phone.db.doc('tasks/t2').set({}))).toBe('forbidden')
     expect((await browser(url).open(ana.link)).status).toBe(404)
+    // The owner has a name of their own once given one
+    expect((await api(`${ARTIFACTS}/${name}/people/me`, { name: 'Nour' }, 'PATCH')).body).toMatchObject({
+      name: 'Nour',
+      owner: true,
+    })
     // What she wrote keeps her name
     const owner = browser(url)
     await owner.open((await api(`${ARTIFACTS}/${name}/people/me/links`, {})).body.link)
@@ -210,6 +215,11 @@ describe('the data of an artifact', () => {
       as: 'write',
     })
     expect(wrong.status).toBe(403)
+    const asBen = (path: string) =>
+      api(`/api/v1/data/${name}/write`, { ops: [{ op: 'merge', path, data: {} }], as: people[1]!.id })
+    expect((await asBen(`votes/${people[1]!.id}`)).status).toBe(200)
+    expect((await asBen('votes/someone-else')).status).toBe(403)
+    expect((await api(`/api/v1/data/${name}/document?path=votes/x&as=nobody`)).status).toBe(400)
   })
 
   it('won’t let an agent overwrite what it hasn’t read', async () => {

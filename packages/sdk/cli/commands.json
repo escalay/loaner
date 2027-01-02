@@ -720,6 +720,63 @@
       "destructive": false
     },
     {
+      "name": "artifact rename-person",
+      "tool": "change_artifact_person",
+      "route": "PATCH /api/v1/artifacts/{artifact}/people/{person}",
+      "summary": "Rename someone on an artifact",
+      "description": "Changes what the page calls someone, or whether they are a co-owner; their links go on working. The user is called \"Owner\" on the page until you give them a name here. Part of the feature Artifacts (`artifacts`), which an owner can switch off: then it answers 403 feature_disabled.",
+      "positional": [
+        "artifact",
+        "person"
+      ],
+      "flags": [
+        {
+          "name": "artifact",
+          "key": "artifact",
+          "type": "string",
+          "multiple": false,
+          "description": "The artifact’s name (list_artifacts shows them).",
+          "required": true
+        },
+        {
+          "name": "person",
+          "key": "person",
+          "type": "string",
+          "multiple": false,
+          "description": "Their id from list_artifact_people; leave out for the user.",
+          "required": false
+        },
+        {
+          "name": "name",
+          "key": "name",
+          "type": "string",
+          "multiple": false,
+          "description": "The new name.",
+          "required": false
+        },
+        {
+          "name": "level",
+          "key": "level",
+          "type": "string",
+          "multiple": false,
+          "enum": [
+            "write",
+            "admin"
+          ],
+          "description": "admin for a co-owner.",
+          "required": false
+        }
+      ],
+      "examples": [
+        {
+          "run": "artifact rename-person team-lunch --name Nour",
+          "about": "What it calls you"
+        }
+      ],
+      "readOnly": false,
+      "destructive": false
+    },
+    {
       "name": "artifact restore",
       "tool": "restore_artifact",
       "route": "POST /api/v1/artifacts/{name}/restore",
@@ -1352,12 +1409,7 @@
           "key": "as",
           "type": "string",
           "multiple": false,
-          "enum": [
-            "view",
-            "write",
-            "admin"
-          ],
-          "description": "Answer as a visitor (view) or an invited person (write) would be, to check the rules.",
+          "description": "Do it as someone else, to check the rules: view (a visitor), write (anyone invited), or a person’s id from list_artifact_people.",
           "required": false
         }
       ],
@@ -1461,12 +1513,7 @@
           "key": "as",
           "type": "string",
           "multiple": false,
-          "enum": [
-            "view",
-            "write",
-            "admin"
-          ],
-          "description": "Answer as a visitor (view) or an invited person (write) would be, to check the rules.",
+          "description": "Do it as someone else, to check the rules: view (a visitor), write (anyone invited), or a person’s id from list_artifact_people.",
           "required": false
         }
       ],
@@ -1520,7 +1567,7 @@
       "tool": "db_set_rules",
       "route": "PUT /api/v1/data/{name}/rules",
       "summary": "Who may read and write what",
-      "description": "Replaces the rules of an artifact’s database. Levels: view (anyone with the URL), write (invited), admin (owners). Everyone reads, each changes only their own: [{\"path\":\"votes\",\"read\":\"view\",\"write\":\"admin\"},{\"path\":\"votes/{self}\",\"write\":\"write\"}], with pages writing votes/<the person’s id>. write \"self\" on the first rule keeps even the owner from changing an entry. [] goes back to the default: anyone reads, invited people write. Check with db_query and as. Part of the feature Artifacts (`artifacts`), which an owner can switch off: then it answers 403 feature_disabled.",
+      "description": "Replaces the rules of an artifact’s database. Levels: view (anyone with the URL), write (invited), admin (owners). First come, and nobody takes it from them: [{\"path\":\"seats\",\"read\":\"view\",\"write\":\"creator\"}], with pages calling create on seats/<the seat>. Everyone reads, each changes only their own: [{\"path\":\"votes\",\"read\":\"view\",\"write\":\"admin\"},{\"path\":\"votes/{self}\",\"write\":\"write\"}], with pages writing votes/<the person’s id>. write \"self\" on the first rule keeps even the owner from changing an entry. [] goes back to the default: anyone reads, invited people write. Check with db_query and as. Part of the feature Artifacts (`artifacts`), which an owner can switch off: then it answers 403 feature_disabled.",
       "positional": [
         "name"
       ],
@@ -1582,12 +1629,7 @@
           "key": "as",
           "type": "string",
           "multiple": false,
-          "enum": [
-            "view",
-            "write",
-            "admin"
-          ],
-          "description": "Answer as a visitor (view) or an invited person (write) would be, to check the rules.",
+          "description": "Do it as someone else, to check the rules: view (a visitor), write (anyone invited), or a person’s id from list_artifact_people.",
           "required": false
         }
       ],

@@ -22,17 +22,14 @@ const DocSchema = z
     data: z.record(z.string(), z.unknown()),
     version: z.number().int().openapi({ description: 'Send it as ifVersion to change this document.' }),
     updatedAt: z.string(),
+    by: z.string().nullable().openapi({ description: 'The id of whoever made it.' }),
   })
   .openapi('DataDocument', { description: 'A document.' })
-const name = z
-  .string()
-  .min(1)
-  .max(40)
-  .openapi({ description: 'The artifact’s name, or the deployment’s.', example: 'team-lunch' })
+const name = z.string().min(1).max(40).openapi({ description: 'The artifact’s name, or the deployment’s.' })
 const params = z.object({ name })
-const as = z.enum(PERSON_LEVELS).optional().openapi({
+const as = z.string().max(80).optional().openapi({
   description:
-    'Answer as someone of this level would be answered, to check the rules: view (only the link), write (invited).',
+    'Answer as someone else would be answered, to check the rules: view (only the URL), write (anyone invited), or a person’s id from the artifact’s people.',
 })
 const ok = <Schema extends z.ZodTypeAny>(description: string, schema: Schema) => ({
   content: { [HAL_JSON]: { schema } },
@@ -147,7 +144,7 @@ const routes = {
     tags: [TAG],
     summary: 'Say who may read and write what',
     description:
-      'Replaces an artifact’s rules. Each sets the least someone must be at a path and under it: view (anyone with the URL), write (invited), admin (owners). `"votes/{self}"` is each person’s own part of votes; `self` on the rule above it means nobody else, the owner included. With no rules, anyone reads, invited people write, and data/users/<id>/ is private. Checked at every call, from now on.',
+      'Replaces an artifact’s rules. Each sets the least someone must be at a path and under it: view (anyone with the URL), write (invited), admin (owners); and for writing `creator`: anyone invited may make a document there, and only whoever made it, or an owner, may change or delete it. `"votes/{self}"` is each person’s own part of votes; `self` on the rule above it means nobody else, the owner included. With no rules, anyone reads, invited people write, and data/users/<id>/ is private. Checked at every call, from now on.',
     request: {
       params,
       body: body(z.object({ rules: RulesSchema }).openapi('DataRules', { description: 'All its rules.' })),
@@ -181,9 +178,11 @@ const routes = {
 const at = (database: string, rest = '') => `${PATH}/${encodeURIComponent(database)}${rest}`
 const nameInput = z.string().describe('The artifact’s name, or a deployment’s that was deployed with data: true.')
 const asInput = z
-  .enum(PERSON_LEVELS)
+  .string()
   .optional()
-  .describe('Answer as a visitor (view) or an invited person (write) would be, to check the rules.')
+  .describe(
+    'Do it as someone else, to check the rules: view (a visitor), write (anyone invited), or a person’s id from list_artifact_people.',
+  )
 const lineOf = (doc: Doc) => `${doc.path} (version ${doc.version}) ${JSON.stringify(doc.data)}`
 const ruleLine = (rule: Rule) =>
   `- "${rule.path}":${rule.read ? ` read ${rule.read}` : ''}${rule.write ? ` write ${rule.write}` : ''}`
@@ -294,7 +293,7 @@ const tools: McpTool[] = [
     name: 'db_set_rules',
     title: 'Who may read and write what',
     description:
-      'Replaces the rules of an artifact’s database. Levels: view (anyone with the URL), write (invited), admin (owners). Everyone reads, each changes only their own: [{"path":"votes","read":"view","write":"admin"},{"path":"votes/{self}","write":"write"}], with pages writing votes/<the person’s id>. write "self" on the first rule keeps even the owner from changing an entry. [] goes back to the default: anyone reads, invited people write. Check with db_query and as.',
+      'Replaces the rules of an artifact’s database. Levels: view (anyone with the URL), write (invited), admin (owners). First come, and nobody takes it from them: [{"path":"seats","read":"view","write":"creator"}], with pages calling create on seats/<the seat>. Everyone reads, each changes only their own: [{"path":"votes","read":"view","write":"admin"},{"path":"votes/{self}","write":"write"}], with pages writing votes/<the person’s id>. write "self" on the first rule keeps even the owner from changing an entry. [] goes back to the default: anyone reads, invited people write. Check with db_query and as.',
     input: z.object({
       name: nameInput,
       rules: z
@@ -302,7 +301,7 @@ const tools: McpTool[] = [
           z.object({
             path: z.string().describe('"" for everything, "votes", or "votes/{self}".'),
             read: z.enum(['view', 'write', 'admin', 'self']).optional(),
-            write: z.enum(['view', 'write', 'admin', 'self']).optional(),
+            write: z.enum(['view', 'write', 'creator', 'admin', 'self']).optional(),
           }),
         )
         .describe('All the rules.'),
@@ -360,16 +359,21 @@ export const feature: Feature = {
         artifact,
       }
     }
-    const readerAs = (
-      { you, rules }: Awaited<ReturnType<typeof mine>>,
-      level?: (typeof PERSON_LEVELS)[number],
-    ): Reader => ({
-      rules,
-      viewer:
-        level && level !== 'admin'
-          ? { id: level === 'view' ? null : 'someone-invited', level }
-          : { id: you, level: 'admin' },
-    })
+    /** The owner, or whoever `level` names: a level, or the id of one of the artifact's people. */
+    const readerAs = async (
+      { you, rules, artifact }: Awaited<ReturnType<typeof mine>>,
+      level?: string,
+    ): Promise<Reader> => {
+      if (level === undefined || level === 'admin') return { rules, viewer: { id: you, level: 'admin' } }
+      if (level === 'view') return { rules, viewer: { id: null, level } }
+      if (level === 'write') return { rules, viewer: { id: 'someone-invited', level } }
+      const person = artifact && (await people.get(artifact.name, level))
+      if (!person)
+        throw new ProblemError('bad_request', {
+          detail: `as takes ${PERSON_LEVELS.join(', ')}, or the id of one of the artifact's people: nobody has "${level}".`,
+        })
+      return { rules, viewer: { id: person.id, level: person.level } }
+    }
     const linksFor = (c: Context, database: string) =>
       linksOf(originOf(c), { self: at(database), rules: at(database, '/rules') })
     const infoOf = async (c: Context, database: string) => {
@@ -381,19 +385,19 @@ export const feature: Feature = {
     const get: RouteHandler<typeof routes.get> = async (c) => {
       const { name: database } = c.req.valid('param')
       const query = c.req.valid('query')
-      const reader = readerAs(await mine(c, database), query.as)
+      const reader = await readerAs(await mine(c, database), query.as)
       return c.json({ document: data.get(database, query.path, reader) ?? null, _links: linksFor(c, database) }, 200)
     }
     const query: RouteHandler<typeof routes.query> = async (c) => {
       const { name: database } = c.req.valid('param')
       const { as: level, ...wanted } = c.req.valid('json')
-      const { docs, next } = data.query(database, wanted, readerAs(await mine(c, database), level))
+      const { docs, next } = data.query(database, wanted, await readerAs(await mine(c, database), level))
       return c.json({ documents: docs, next, _links: linksFor(c, database) }, 200)
     }
     const write: RouteHandler<typeof routes.write> = async (c) => {
       const { name: database } = c.req.valid('param')
       const { ops, as: level } = c.req.valid('json')
-      const reader = readerAs(await mine(c, database), level)
+      const reader = await readerAs(await mine(c, database), level)
       return c.json(
         { written: data.write(database, ops as Op[], reader, { strict: true }), _links: linksFor(c, database) },
         200,

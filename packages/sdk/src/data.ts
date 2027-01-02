@@ -18,7 +18,9 @@ export interface DocumentSnapshot {
   exists: boolean
   /** Goes up with every change: pass it as `ifVersion` to change only what you read. */
   version: number | null
-  updatedAt: string | null
+    updatedAt: string | null
+  /** The id of whoever made it. */
+  by: string | null
   /** Its fields, frozen: copy before you change them. */
   data: () => Fields | undefined
   metadata: { fromCache: boolean; hasPendingWrites: boolean }
@@ -103,8 +105,9 @@ interface WireDoc {
   id: string
   path: string
   data: Fields
-  version: number
+    version: number
   updatedAt: string
+  by: string | null
 }
 interface WireQuery {
   collection: string
@@ -155,7 +158,8 @@ const snapshotOf = (path: string, doc: WireDoc | null): DocumentSnapshot => {
     path,
     exists: doc !== null,
     version: doc?.version ?? null,
-    updatedAt: doc?.updatedAt ?? null,
+        updatedAt: doc?.updatedAt ?? null,
+    by: doc?.by ?? null,
     data: () => data,
     metadata: METADATA,
   })

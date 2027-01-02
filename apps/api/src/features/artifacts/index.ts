@@ -267,6 +267,19 @@ export const feature: Feature = {
       )
       return c.json(await invited(c, name, person), 201)
     }
+    const changePerson: RouteHandler<typeof routes.changePerson> = async (c) => {
+      const params = c.req.valid('param')
+      const change = c.req.valid('json')
+      const { name } = await visible(c, params.name)
+      const person = await personOf(name, params.person)
+      if (person.owner && change.level === 'write')
+        throw new ProblemError('bad_request', { detail: 'The owner stays an admin.' })
+      if (change.name || change.level) await people.change(person.id, change)
+      return c.json(
+        { ...personCard({ ...person, ...change }), _links: linksOf(originOf(c), { people: `${PATH}/${name}/people` }) },
+        200,
+      )
+    }
     const uninvite: RouteHandler<typeof routes.uninvite> = async (c) => {
       const params = c.req.valid('param')
       const { name } = await visible(c, params.name)
@@ -344,6 +357,7 @@ export const feature: Feature = {
     app.openapi(routes.people, listPeople)
     app.openapi(routes.invite, invite)
     app.openapi(routes.link, link)
+    app.openapi(routes.changePerson, changePerson)
     app.openapi(routes.uninvite, uninvite)
     app.openapi(routes.upload, upload)
     app.openapi(routes.send, send)
@@ -383,6 +397,7 @@ export const feature: Feature = {
       invite_to_artifact: { artifact: read, name: 'Ben' },
       artifact_link: { artifact: read },
       list_artifact_people: { artifact: read },
+      change_artifact_person: { artifact: read, name: 'Nour' },
       remove_from_artifact: { artifact: read, person: ana.id },
     }
   },

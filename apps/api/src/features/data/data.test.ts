@@ -62,6 +62,16 @@ describe('who may do what', () => {
       ),
     ).toBe('-- rw -- --')
   })
+  it('first come: whoever makes it keeps it, and the owner can step in', () => {
+    const rules = checkRules([{ path: 'seats', read: 'view', write: 'creator' }])
+    const free = [link, ana, ben, owner].map((viewer) => accessTo(rules, viewer, 'seats/1').write)
+    const anas = [link, ana, ben, owner].map((viewer) => accessTo(rules, viewer, 'seats/1', 'ana').write)
+    expect([free, anas]).toEqual([
+      [false, true, true, true],
+      [false, true, false, true],
+    ])
+    expect(accessTo(rules, link, 'seats/1', 'ana').read).toBe(true)
+  })
   it('a deeper rule wins, and a similar name is another place', () => {
     const rules: Rule[] = [{ path: 'admin', read: 'admin', write: 'admin' }]
     expect(all(rules, 'admin/a')).toBe('-- -- -- rw')
@@ -144,6 +154,26 @@ describe('the store', () => {
     store.write('page', [{ op: 'create', path: 'seats/4', data: { by: 'ana' } }], as(ana))
     const second = refusal(() => store.write('page', [{ op: 'create', path: 'seats/4', data: { by: 'ben' } }], as(ben)))
     expect(second.extensions).toMatchObject({ reason: 'already_exists' })
+  })
+
+  it('keeps a taken place with whoever took it, until they give it back', () => {
+    const { store } = fresh()
+    const rules: Rule[] = [{ path: 'dishes', read: 'view', write: 'creator' }]
+    const take = (viewer: Viewer) =>
+      store.write('page', [{ op: 'create', path: 'dishes/soup', data: {} }], as(viewer, rules))
+    take(ana)
+    expect(refusal(() => take(ben)).code).toBe('forbidden')
+    expect(
+      refusal(() => store.write('page', [{ op: 'set', path: 'dishes/soup', data: {} }], as(ben, rules))).code,
+    ).toBe('forbidden')
+    expect(refusal(() => store.write('page', [{ op: 'delete', path: 'dishes/soup' }], as(ben, rules))).code).toBe(
+      'forbidden',
+    )
+    store.write('page', [{ op: 'merge', path: 'dishes/soup', data: { note: 'fixed' } }], as(owner, rules))
+    expect(store.get('page', 'dishes/soup', as(link, rules))!.by).toBe('ana')
+    store.write('page', [{ op: 'delete', path: 'dishes/soup' }], as(ana, rules))
+    take(ben)
+    expect(store.get('page', 'dishes/soup', as(link, rules))!.by).toBe('ben')
   })
 
   it('hides what a person may not read from reads and lists, and refuses what they may not write', () => {

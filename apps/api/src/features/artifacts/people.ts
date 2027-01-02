@@ -89,6 +89,8 @@ export const createPeople = (db: Db) => {
         })
       return add({ artifact, name, level, owner: false })
     },
+    change: (id: string, change: Partial<Pick<Person, 'name' | 'level'>>) =>
+      db.update(people).set(change).where(eq(people.id, id)),
     /** A new link's token, which is never kept and can't be shown again. */
     link: async (person: string) => {
       const token = randomLetters(40).toLowerCase()

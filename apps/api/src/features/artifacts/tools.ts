@@ -294,6 +294,29 @@ export const tools: McpTool[] = [
         .join('\n'),
   }),
   mcpTool({
+    name: 'change_artifact_person',
+    title: 'Rename someone on an artifact',
+    description:
+      'Changes what the page calls someone, or whether they are a co-owner; their links go on working. The user is called "Owner" on the page until you give them a name here.',
+    input: z.object({
+      artifact: name,
+      person: z.string().optional().describe('Their id from list_artifact_people; leave out for the user.'),
+      name: z.string().optional().describe('The new name.'),
+      level: z.enum(['write', 'admin']).optional().describe('admin for a co-owner.'),
+    }),
+    annotations: { idempotentHint: true, openWorldHint: false },
+    cli: {
+      name: 'artifact rename-person',
+      examples: [{ run: 'artifact rename-person team-lunch --name Nour', about: 'What it calls you' }],
+    },
+    call: ({ artifact, person, ...change }) => ({
+      method: 'PATCH',
+      path: at(artifact, `/people/${encodeURIComponent(person ?? 'me')}`),
+      body: change,
+    }),
+    summarize: (p: Omit<Invited, 'link'>) => `${p.id} is ${p.name}, ${p.owner ? 'the owner' : p.level}.`,
+  }),
+  mcpTool({
     name: 'remove_from_artifact',
     title: 'Take someone off an artifact',
     description: 'Stops a person’s links at once. What they wrote stays, under their name.',

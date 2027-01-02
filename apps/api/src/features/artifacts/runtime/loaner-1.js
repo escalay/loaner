@@ -42,6 +42,7 @@
       exists: doc !== null,
       version: doc?.version ?? null,
       updatedAt: doc?.updatedAt ?? null,
+      by: doc?.by ?? null,
       data: () => data,
       metadata: METADATA,
     })

@@ -24,7 +24,23 @@ Over MCP, artifact_guide answers any of these topics; call it once before the fi
 artifact_guide also has whole pages to start from: `starter-dashboard`, `starter-document`, `starter-tracker`
 and `starter-poll`.
 
+## Over HTTP
+
+The playbooks name MCP tools. Without MCP, each is one call, with `Authorization: Bearer <key>` and a JSON body of the
+same fields (`name`, or `artifact` where a tool has one, goes in the address):
+
+| Tool | Call |
+|---|---|
+| artifact_guide | `GET /api/v1/artifact-guide?topic=design` |
+| publish_artifact | `POST /api/v1/artifacts`; a new version: `POST /api/v1/artifacts/{name}/versions` |
+| edit_artifact, read_artifact, restore_artifact | `POST …/{name}/edits`, `GET …/{name}/file`, `POST …/{name}/restore` |
+| invite_to_artifact, list_artifact_people | `POST` and `GET …/{name}/people` |
+| artifact_link, change_artifact_person, remove_from_artifact | `POST …/people/{person}/links`, `PATCH` and `DELETE …/people/{person}`; `me` is the user |
+| db_query, db_get, db_write | `POST /api/v1/data/{name}/query`, `GET …/document?path=`, `POST …/write` |
+| db_info, db_set_rules, db_restore | `GET /api/v1/data/{name}`, `PUT …/rules`, `POST …/restore` |
+
 ## Rules
+
 
 - Write plain, readable HTML. The next change is an edit to this source, so nothing minified or bundled.
 - Fix every warning a publish answers before you give the user the URL: each names something that fails silently.

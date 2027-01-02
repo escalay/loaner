@@ -15,7 +15,8 @@ done when removing anything would lose something.
 
 ## The theme: a loan slip
 
-`/_loaner/theme-1.css` styles plain HTML, in light and dark and down to a phone. Use it for work pages: reports,
+`/_loaner/theme-1.css` styles plain HTML, in light and dark and down to a phone. (You can read it, and
+`/_loaner/loaner-1.js`, at Loaner's own address too.) Use it for work pages: reports,
 dashboards, documents, tools. Write elements, not styles:
 
 | Want | Write |
