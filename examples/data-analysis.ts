@@ -12,6 +12,7 @@ type Runtime = NonNullable<MachineOptions['runtime']>
 const TEMPLATES = {
   container: {
     name: 'py-data',
+    runtime: 'container',
     dockerfile: 'FROM python:3.13-slim\nRUN pip install --no-cache-dir pandas==3.1.1 matplotlib==3.11.2',
   },
   // A wasm machine's disk lives in its memory: pandas and matplotlib want room

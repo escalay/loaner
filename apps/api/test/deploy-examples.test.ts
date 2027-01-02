@@ -108,15 +108,13 @@ describe.skipIf(!engine)('the deploy examples', () => {
       // The supervisor starts it again on the same Node
       const before = logs.app!.command
       const machine = await loaner.get(card.machine!)
-      await machine.run('kill $(cat ~/.loaner/app.pid)')
-      let after = ''
-      for (let tries = 0; tries < 60 && !after; tries++) {
-        await new Promise((resolve) => setTimeout(resolve, 1_000))
-        const [status, body] = await visit(card.url!).catch(() => [0, ''] as const)
-        if (status === 200) after = body
-      }
-      expect(after).toMatch(/^v22\./)
-      expect((await loaner.deployments.logs('pinned-node', { of: 'app' })).app!.command).not.toBe(before)
+      // The whole group: its shell alone would leave the app answering, and nothing to start again
+      await machine.run('kill -- -$(cat ~/.loaner/app.pid)')
+      const running = async () => (await loaner.deployments.logs('pinned-node', { of: 'app' })).app!.command
+      await expect.poll(running, { timeout: 60_000, interval: 1_000 }).not.toBe(before)
+      await expect
+        .poll(() => visit(card.url!).catch(() => undefined), { timeout: 60_000, interval: 1_000 })
+        .toEqual([200, expect.stringMatching(/^v22\./)])
       await loaner.deployments.delete('pinned-node')
     },
     900_000,

@@ -13,6 +13,7 @@ import { ensureTemplate } from './data-analysis.ts'
 export const TEMPLATES = {
   container: {
     name: 'playwright',
+    runtime: 'container',
     dockerfile:
       'FROM mcr.microsoft.com/playwright:v1.65.1-noble\nRUN mkdir -p /opt/pw && cd /opt/pw && npm install playwright-core@1.65.1\nENV NODE_PATH=/opt/pw/node_modules',
   },
