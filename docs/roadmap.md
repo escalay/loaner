@@ -32,6 +32,11 @@ What comes next, in order. Each item becomes issues and pull requests when it st
   CLI, the SDK or an MCP tool. Previews with a time limit beside long-lived apps. The plan:
   [deployments.md](deployments.md).
 
+## Next: artifacts
+
+- **Pages online at once**, with no machine and no build: versions, a built-in theme, a guide for agents, and next a small
+  live database, invited people and data that outlives a deployment's machine. The plan: [artifacts.md](artifacts.md).
+
 ## Later
 
 - **Firecracker machines**: memory snapshots and fast forks at native speed, on hosts with KVM.
