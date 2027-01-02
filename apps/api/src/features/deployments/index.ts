@@ -26,6 +26,8 @@ import { isShareName, portHosts, shareAs, shareUrl, unshareName } from '../ports
 import { commandsRepo } from '../commands/repo.js'
 import { templatesRepo } from '../templates/repo.js'
 import type { Feature } from '../index.js'
+import { artifactsRepo } from '../artifacts/repo.js'
+import { appDataAccess } from '../data/app.js'
 import { runPipeline } from './pipeline.js'
 import { superviseDeployments } from './supervisor.js'
 import { deploymentsRepo } from './repo.js'
@@ -98,6 +100,7 @@ const DeploymentSchema = z
       .string()
       .openapi({ description: 'Where its code came from: an upload, a git URL and ref, or a machine’s folder.' }),
     env: z.array(z.string()).openapi({ description: 'The names of its environment variables (never their values).' }),
+    data: z.boolean().openapi({ description: 'Whether it has a database of its own, kept across deploys.' }),
     ttlMinutes: z.number().int().nullable(),
     memoryMiB: z.number().int().openapi({ description: 'The memory its machine has, for its build and its app.' }),
     upload: z
@@ -145,7 +148,7 @@ const CreateSchema = z
       .openapi({ description: 'Deploy a git repository.' }),
     machine: z
       .object({
-        id: z.string().openapi({ description: 'A machine of yours.' }),
+        id: z.string().openapi({ description: 'A machine of yours, by id or name.' }),
         path: z.string().default('~/app').openapi({ description: 'The app’s folder on it (default ~/app).' }),
       })
       .optional()
@@ -161,6 +164,14 @@ const CreateSchema = z
       .record(z.string(), z.string())
       .optional()
       .openapi({ description: 'Environment for its build and start; PORT and HOST are set for it.' }),
+    password: z.string().min(4).max(200).optional().openapi({
+      description:
+        'Ask whoever opens it for this password, from its first moment. Kept for the next deploys of the name; PUT /api/v1/urls/{name}/password changes it, DELETE takes it off.',
+    }),
+    data: z.boolean().optional().openapi({
+      description:
+        'Give its server a small document database that outlives every deploy, unlike files it writes: sets LOANER_DATA_URL and LOANER_DATA_TOKEN, which `dataClient()` from `loaner-sdk/data` reads. Kept for the next deploys of the name; false takes the access away.',
+    }),
     ttlMinutes: z
       .number()
       .int()
@@ -329,7 +340,7 @@ const routes = {
     operationId: 'deleteDeployment',
     tags: [TAG],
     summary: 'Take a deployment down',
-    description: 'Stops its machine (its URL answers 404 from then on) and forgets it.',
+    description: 'Stops its machine (its URL answers 404 from then on) and forgets it, its database included.',
     request: { params },
     responses: { 204: { description: 'Taken down.' }, ...problemResponses(401, 404) },
   }),
@@ -369,7 +380,7 @@ const tools: McpTool[] = [
       'Puts a web app or repository online at a URL of its name, built, started and kept running on a machine of its own. Code from a git repository (git: url, ref, path for a monorepo folder, token for a private one) or a folder on one of your machines (write the app there first, e.g. ~/app). What runs comes from its files: loaner.json (install, build, start or static, port), else package.json (Next.js, Astro and Vite need nothing; otherwise a "start" script that listens on $PORT on 0.0.0.0); a plain index.html is served as it is. Pass the variables it reads in env. kind "app" keeps it online until deleted; a preview (the default) stops after 2 idle hours. The same name again deploys a new version at the same URL. Answers at once: get_deployment with wait 25 until ready (its url) or failed (step and error say why; deployment_logs has each step). The deploy-an-app prompt walks through it.',
     input: z.object({
       name: z.string().describe('Its name, and its URL’s: 3 to 40 lower-case letters, digits and dashes.'),
-      machine: z.string().optional().describe('A machine of yours with the app’s folder on it.'),
+      machine: z.string().optional().describe('A machine of yours (id or name) with the app’s folder on it.'),
       path: z
         .string()
         .optional()
@@ -385,6 +396,18 @@ const tools: McpTool[] = [
       git: z.string().optional().describe('An https git URL to deploy instead.'),
       ref: z.string().optional().describe('The git branch or tag (default: the repository’s default).'),
       env: z.record(z.string(), z.string()).optional().describe('Environment for its build and start.'),
+      password: z
+        .string()
+        .optional()
+        .describe(
+          'Ask whoever opens it for this password (4 characters or more); the app needs no change. lock_url does it later.',
+        ),
+      data: z
+        .boolean()
+        .optional()
+        .describe(
+          'true gives its server a small database that outlives every deploy (files it writes don’t): dataClient() from loaner-sdk/data. db_query and db_write reach it by the deployment’s name.',
+        ),
       kind: z
         .enum(DEPLOYMENT_KINDS)
         .optional()
@@ -403,7 +426,7 @@ const tools: McpTool[] = [
         { run: 'deployment create --name focus --machine <machine> --path ~/app', about: 'From a machine' },
       ],
     },
-    call: ({ name: deploymentName, machine, path, git, ref, env, kind, memoryMiB, upload }) => ({
+    call: ({ name: deploymentName, machine, path, git, ref, env, kind, memoryMiB, upload, data, password }) => ({
       method: 'POST',
       path: PATH,
       body: {
@@ -412,6 +435,9 @@ const tools: McpTool[] = [
         ...(machine ? { machine: { id: machine, path: path ?? '~/app' } } : {}),
         ...(upload ? { upload: true } : {}),
         ...(env ? { env } : {}),
+        ...(data === undefined ? {} : { data }),
+        ...(password ? { password } : {}),
+
         ...(kind ? { kind } : {}),
         ...(memoryMiB ? { memoryMiB } : {}),
       },
@@ -488,7 +514,7 @@ const tools: McpTool[] = [
   mcpTool({
     name: 'delete_deployment',
     title: 'Take a deployment down',
-    description: 'Stops its machine (its URL answers 404 from then on) and forgets it.',
+    description: 'Stops its machine (its URL answers 404 from then on) and forgets it, its database included.',
     input: z.object({ name: z.string().describe('The deployment’s name.') }),
     annotations: { destructiveHint: true, idempotentHint: true, openWorldHint: false },
     cli: { name: 'deployment delete', examples: [{ run: 'deployment delete docs-site', about: 'Take it down' }] },
@@ -505,7 +531,7 @@ export const feature: Feature = {
     description: 'Apps put online in one call: built, started and shared from a machine of their own.',
   },
   migrations: DEPLOYMENTS_MIGRATIONS,
-  register: async (app, { db, env, parts }) => {
+  register: async (app, { db, env, flags, parts }) => {
     await migrate(db, 'deployments', DEPLOYMENTS_MIGRATIONS)
     const repo = deploymentsRepo(db)
     const templates = templatesRepo(db)
@@ -536,13 +562,15 @@ export const feature: Feature = {
       port: row.port,
       source: sourceOf(row.source),
       env: Object.keys(row.env),
+      data: row.dataToken !== null,
       ttlMinutes: row.ttlMinutes,
       memoryMiB: row.memoryMiB ?? deployMemory,
       createdAt: row.createdAt,
       updatedAt: row.updatedAt,
       _links: linksOf(origin, {
         self: `${PATH}/${row.name}`,
-        ...(row.status === 'building' ? { wait: `${PATH}/${row.name}?wait=25` } : {}),
+        // `result` tells an agent's client to read the card when it is done, never to deploy again
+        ...(row.status === 'building' ? { wait: `${PATH}/${row.name}?wait=25`, result: `${PATH}/${row.name}` } : {}),
         ...(row.source.type === 'archive' ? { upload: `${PATH}/${row.name}/archive` } : {}),
         logs: `${PATH}/${row.name}/logs`,
         ...(row.machineId ? { machine: `/api/v1/machines/${row.machineId}` } : {}),
@@ -554,6 +582,27 @@ export const feature: Feature = {
     const servingStart = async (row?: DeploymentRow) => {
       const start = row?.commands.start
       return start && (await commandsRepo(db).get(start))?.machineId === row?.machineId ? start : undefined
+    }
+
+    /** The access its server needs to its database: the token it had, so the version serving now keeps working. */
+    const dataFor = async (wanted: boolean, existing?: DeploymentRow) => {
+      if (!wanted) return undefined
+      if (!(await flags.isOn('artifacts', {})))
+        throw new ProblemError('forbidden', {
+          detail: 'Databases are switched off on this server: its owner turns on the feature "artifacts".',
+        })
+      const publicHost = env.PUBLIC_HOST && !/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(env.PUBLIC_HOST)
+      const origin = env.DATA_ORIGIN ?? (publicHost ? `https://${env.PUBLIC_HOST}` : undefined)
+      if (!origin)
+        throw new ProblemError('unprocessable', {
+          detail:
+            'An app’s machine can’t reach this server at localhost: set PUBLIC_HOST, or DATA_ORIGIN (http://host.docker.internal:4400 on your own computer).',
+        })
+      const made = appDataAccess(origin)
+      const token = existing?.env.LOANER_DATA_TOKEN
+      return token && existing.dataToken
+        ? { hash: existing.dataToken, env: { ...made.env, LOANER_DATA_TOKEN: token } }
+        : made
     }
 
     /** Starts a deploy of this row in the background; a newer one of the same name supersedes it. */
@@ -583,14 +632,16 @@ export const feature: Feature = {
           detail: `memoryMiB ${input.memoryMiB} is more than this server gives a machine (${maxMemoryMiB}).`,
         })
       const existing = await repo.get(input.name)
-      if (existing && !parts.access.canSee(c, existing.owner))
+      if ((existing && !parts.access.canSee(c, existing.owner)) || (await artifactsRepo(db).get(input.name)))
         throw new ProblemError('conflict', { detail: `"${input.name}" is taken. Pick another name.` })
       if (input.machine) {
-        const source = await parts.machines.row(input.machine.id)
+        const named = input.machine.id
+        const source = (await parts.machines.row(named)) ?? (await parts.machines.named(named))
         if (!source || !parts.access.canSee(c, source.owner) || source.status !== 'running')
           throw new ProblemError('not_found', {
-            detail: `No running machine ${input.machine.id} of yours: list_machines shows them.`,
+            detail: `No running machine ${named} of yours: list_machines shows them.`,
           })
+        input.machine.id = source.id
       }
       const source: DeploymentSource = input.git
         ? {
@@ -602,6 +653,7 @@ export const feature: Feature = {
         : input.machine
           ? { type: 'machine', machine: input.machine.id, path: input.machine.path }
           : { type: 'archive' }
+      const dataAccess = await dataFor(input.data ?? Boolean(existing?.dataToken), existing)
       const at = new Date().toISOString()
       const serving = await servingStart(existing)
       const row: DeploymentRow = {
@@ -617,7 +669,8 @@ export const feature: Feature = {
         slug: existing?.slug ?? null,
         port: existing?.port ?? null,
         source,
-        env: input.env ?? {},
+        env: { ...input.env, ...dataAccess?.env },
+        dataToken: dataAccess?.hash ?? null,
         ttlMinutes: input.kind === 'preview' ? (input.ttlMinutes ?? PREVIEW_TTL_MINUTES) : null,
         memoryMiB: input.memoryMiB ?? existing?.memoryMiB ?? null,
         uploadToken: existing?.uploadToken ?? null,
@@ -634,6 +687,7 @@ export const feature: Feature = {
         row.uploadToken = hashOf(token)
         row.uploadExpires = new Date(Date.now() + UPLOAD_LINK_MINUTES * 60_000).toISOString()
       }
+      if (input.password) await parts.locks.set(row.name, input.password)
       if (existing) await repo.update(row.name, row)
       else await repo.insert(row)
       if (!input.upload) deploy(row, input.git?.token ? { gitToken: input.git.token } : {})
@@ -789,6 +843,8 @@ export const feature: Feature = {
       // Gone from the records first, so nothing starts its app again while its machine stops
       await repo.remove(row.name)
       await unshareName(db, row.name)
+      parts.data.remove(row.name)
+      await parts.locks.remove(row.name)
       if (row.machineId)
         await parts.machines
           .stop(row.machineId, 'requested', `its deployment ${row.name} was taken down`)

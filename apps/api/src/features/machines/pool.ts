@@ -25,6 +25,8 @@ export interface PoolLimits {
   maxMemoryMiB: number
   /** Minutes a machine may sit idle before it is stopped, unless it asks (default 120). */
   defaultTtlMinutes: number
+  /** When a boot counts as hung. Long: on a server's first boot, the machines' image may still be built. */
+  bootMs: number
   /** What a machine may write to its disk unless it asks (default 10240 MiB), and the most it may ask for. */
   defaultDiskMiB: number
   maxDiskMiB: number
@@ -39,6 +41,7 @@ export const DEFAULT_LIMITS: PoolLimits = {
   defaultMemoryMiB: 1024,
   maxMemoryMiB: 4096,
   defaultTtlMinutes: 120,
+  bootMs: 10 * 60_000,
   defaultDiskMiB: 10240,
   maxDiskMiB: 102400,
 }
@@ -503,15 +506,18 @@ export const createPool = ({
     try {
       guest =
         warmGuest ||
-        (await driver.boot({
-          distro,
-          memoryMiB,
-          cpus: row.cpus,
-          snapshot: spec.snapshot?.bytes,
-          network: policy,
-          onDenied: network.attach(row.id, policy, row.owner),
-          ...(spec.template ? { template: spec.template.source } : {}),
-        }))
+        (await inTime(
+          driver.boot({
+            distro,
+            memoryMiB,
+            cpus: row.cpus,
+            snapshot: spec.snapshot?.bytes,
+            network: policy,
+            onDenied: network.attach(row.id, policy, row.owner),
+            ...(spec.template ? { template: spec.template.source } : {}),
+          }),
+          limits.bootMs,
+        ))
       // The guest answers exec only once its user space runs: wait for that before calling it running
       if (!warmGuest) await ready(guest)
     } catch (error) {
@@ -915,6 +921,23 @@ export const createPool = ({
 }
 
 export type MachinePool = ReturnType<typeof createPool>
+
+/** A boot that hangs (a Docker engine that stopped answering) gives its slot back; a guest that comes late is stopped. */
+const inTime = async (booting: Promise<Guest>, limitMs: number) => {
+  let timer: NodeJS.Timeout | undefined
+  let late = false
+  const limit = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      late = true
+      reject(new Error(`it took more than ${limitMs / 1000} s`))
+    }, limitMs)
+  })
+  booting.then(
+    (guest) => late && guest.stop(),
+    () => undefined,
+  )
+  return Promise.race([booting, limit]).finally(() => clearTimeout(timer))
+}
 
 /** Waits for the guest to answer an exec: its user space is up and its command channel listens. */
 const ready = async (guest: Guest) => {

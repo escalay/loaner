@@ -45,7 +45,7 @@ jobs:
       - run: pnpm typecheck
 
   # The API's tests boot real machines (wasm kernels in-process, containers on the runner's Docker), so they run in
-  # three parts on three runners at once
+  # three parts on three runners at once. test/browser.test.ts opens artifacts in the runner's own Chrome
   tests:
     name: tests (${{ matrix.shard }}/3)
     runs-on: ubuntu-24.04

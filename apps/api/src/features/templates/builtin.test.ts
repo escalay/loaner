@@ -101,6 +101,36 @@ describe('built-in templates', () => {
     ).toBe(409)
   })
 
+  it('are waited for by a deploy that comes while they are being built', async () => {
+    let finish = () => {}
+    const { driver } = counting()
+    const app = await createApp({
+      db: await testDb(),
+      drivers: [
+        {
+          ...driver,
+          template: async () => {
+            await new Promise<void>((resolve) => (finish = resolve))
+            return { distro: 'debian' }
+          },
+        },
+      ],
+      env: { STATE_DIR: mkdtempSync(join(tmpdir(), 'builtin-')), TEMPLATES_BUILTIN: 'node' },
+    })
+    const deployment = async () =>
+      (await (await app.request('/api/v1/deployments/early')).json()) as { status: string; error: string | null }
+    await app.request('/api/v1/deployments', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ name: 'early', git: { url: 'https://example.com/app.git' } }),
+    })
+    await settle()
+    expect((await deployment()).status).toBe('building')
+    finish()
+    // Built: it goes on to the machine, which this stand-in can't boot
+    await expect.poll(async () => (await deployment()).error, { timeout: 4_000 }).toContain('did not boot')
+  })
+
   it('are built again when their definition changed or their build failed, and stay when ready', async () => {
     const db = await testDb()
     await appOn(db, '')

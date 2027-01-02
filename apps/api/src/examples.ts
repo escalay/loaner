@@ -45,6 +45,46 @@ const REQUESTS: Record<string, unknown> = {
   'POST /api/v1/machines/{id}/snapshots': { name: 'python-and-git' },
   'POST /api/v1/templates': { name: 'python', image: 'python:3.13-slim' },
   'POST /api/v1/deployments': { name: 'docs-site', upload: true, env: { SITE_TITLE: 'Docs' } },
+  'POST /api/v1/artifacts': {
+    label: 'First version',
+    files: [
+      {
+        path: 'index.html',
+        content:
+          '<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><title>Team lunch</title><link rel="stylesheet" href="site.css"><h1>Team lunch</h1>',
+      },
+      { path: 'site.css', content: 'h1 { color: #2f6b4a }' },
+    ],
+  },
+  'POST /api/v1/artifacts/{name}/versions': {
+    baseVersion: 1,
+    label: 'Add a stylesheet',
+    files: [{ path: 'site.css', content: 'h1 { color: #2f6b4a }' }],
+  },
+  'POST /api/v1/artifacts/{name}/edits': {
+    baseVersion: 1,
+    edits: [{ oldText: '<h1>Team lunch</h1>', newText: '<h1>Team lunch, Friday</h1>' }],
+  },
+  'POST /api/v1/artifacts/{name}/restore': { baseVersion: 1, version: 1 },
+  'POST /api/v1/artifacts/{name}/people': { name: 'Ana', level: 'write' },
+  'PATCH /api/v1/artifacts/{name}/people/{person}': { name: 'Nour' },
+  'POST /api/v1/artifacts/{name}/people/{person}/links': { endOthers: false },
+  'POST /api/v1/artifact-uploads': { title: 'Team lunch' },
+  'POST /api/v1/data/{name}/query': {
+    collection: 'votes',
+    where: [{ field: 'place', op: '==', value: 'soup' }],
+    limit: 20,
+  },
+  'POST /api/v1/data/{name}/write': { ops: [{ op: 'merge', path: 'options/o1', data: { title: 'The soup place' } }] },
+  'PUT /api/v1/data/{name}/rules': {
+    rules: [
+      { path: 'votes', read: 'view', write: 'admin' },
+      { path: 'votes/{self}', write: 'write' },
+    ],
+  },
+  'POST /api/v1/data/{name}/restore': { day: '2027-01-02' },
+  'PUT /api/v1/urls/{name}/password': { password: 'green kettle' },
+  'POST /api/v1/machines/{id}/ports/{port}/share': { password: 'green kettle' },
   'POST /api/v1/machines/{id}/apps/{app}': { wait: 25 },
   'PATCH /api/v1/updates': { check: true },
   'POST /api/v1/updates/requests': {},

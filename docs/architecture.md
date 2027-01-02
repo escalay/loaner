@@ -124,7 +124,8 @@ can't reach the API's cookies or sign-in pages.
 ## Where state lives
 
 Everything worth keeping is in the `/state` volume: the SQLite database (machines, commands, keys, events), command
-logs, snapshots, templates, and the engine with its images and containers. Container machines outlive a restart or an
+logs, snapshots, templates, artifacts' files, the database of each artifact and app (a SQLite file of its own in
+`/state/data`), and the engine with its images and containers. Container machines outlive a restart or an
 update and are adopted again; their running commands are marked lost. Wasm machines end with the process.
 
 ## How it started

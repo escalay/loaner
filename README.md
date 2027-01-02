@@ -24,7 +24,7 @@ An agent that writes code needs somewhere to run it: install a package, start a 
 fixes at once and keep the one that passes. Hosted sandboxes do this well and bill by the second, and your code and
 data go to someone else's cloud. Loaner is the same idea in one image you run yourself.
 
-- **Built for agents first.** Every route is an MCP tool (55 of them), and a command still running after 25 seconds
+- **Built for agents first.** Every route is an MCP tool (86 of them), and a command still running after 25 seconds
   answers with the tool to poll next, so long work never hangs a call. Output reads by byte offset, as a live stream
   or by HTTP range, from any client and after any disconnect. Errors are problem+json with a page per code that says
   what to change. It serves `llms.txt`, skills and an OpenAPI document whose examples work as they are.
@@ -59,6 +59,8 @@ Open http://localhost:4400/docs and try any operation with the `ADMIN_KEY` from 
 is. With a domain pointing at the machine, set `PUBLIC_HOST=loaner.example.com` in `.env` and start it with
 `docker compose --profile https up -d` for automatic certificates. Point `*.loaner.example.com` at it too, and a
 machine's server can be shared at its own `https://<slug>.loaner.example.com`.
+
+What to back up, and how to start again from it: [docs/backups.md](docs/backups.md).
 
 On Coolify or anything else that runs one container: the image is `ghcr.io/escalay/loaner`, it needs `--privileged`
 and a volume at `/state`, and listens on port 80. [apps/api/README.md](apps/api/README.md) has every setting.
@@ -108,6 +110,21 @@ await Promise.all([machine, ...copies.map((copy) => copy.machine)].map((one) => 
 `run` follows a command however long it takes and returns everything it printed with its exit code. The
 [SDK's README](packages/sdk/README.md) covers the rest, and [examples/](examples/) has whole programs to copy: sharing
 a server, a machine held to one host, and the fixes above.
+
+## Put a page online
+
+Not everything needs a machine. Ask your agent for a report, a dashboard, a tracker or a poll, and it publishes an
+**artifact**: a page at a URL of its own, online at once, with every version kept.
+
+```sh
+npx loaner-sdk publish ./site                    # prints its URL
+npx loaner-sdk publish ./site --name team-lunch  # the next version, at the same URL
+```
+
+Anyone with the URL can look, unless you put a password on it: `loaner url lock team-lunch`, which works on a deployed app or a
+shared port too. People you invite by name can write to the page's small live database, and every open page
+shows the change at once. There is a theme, a guide for agents and four pages to start from:
+[how artifacts work](docs/artifacts.md).
 
 ## What a machine can do
 

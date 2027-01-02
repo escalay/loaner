@@ -51,6 +51,8 @@ export type McpTool<Input extends z.ZodObject = z.ZodObject> = {
   summarize: (json: any, args: z.infer<Input>) => string
   /** Images or files worth attaching as `resource_link` blocks (at most a handful). */
   links?: (json: any) => ResourceLinkOut[]
+  /** Paths of pictures to show the agent itself, as `image` blocks (two or three, each within 2,000 px a side). */
+  images?: (json: any) => string[]
   /** The route it calls, `GET /api/v1/recipes/{id}`, when `routeOf` can't read it from `call` (a path built in steps). */
   route?: string
   /** Its command, noun then verb (`'mail wait'`), with examples run without the bin (`'mail wait adr_1 --timeout 30'`). */
@@ -373,6 +375,19 @@ const toolAnswer = (tool: McpTool, response: Response, json: unknown, args: Reco
     _meta: listed,
   }
 }
+/** Pictures as blocks a model sees; one that can't be read is left out. */
+const imagesOf = async (paths: string[], callApi: CallApi, auth: AuthInfo | undefined) =>
+  (
+    await Promise.all(
+      paths.map(async (path) => {
+        const picture = await callApi({ path }, auth)
+        const mimeType = picture.headers.get('content-type') ?? ''
+        if (!picture.ok || !mimeType.startsWith('image/')) return []
+        return [{ type: 'image' as const, data: Buffer.from(await picture.arrayBuffer()).toString('base64'), mimeType }]
+      }),
+    )
+  ).flat()
+
 /**
  * A short hash of what `tools/list` and `resources/templates/list` say: each tool's name, words, schemas, hints and
  * `_meta`, each resource's. Made once per tool list, on the first request (never at global scope, for Workers).
@@ -535,7 +550,8 @@ export const mcpServerFactory = ({ info, instructions, tools, resources = [], pr
           const text = `Still working: run ${pending}. ${poll} until its status is done (the run is also in _meta["${PENDING_META}"])${then}`
           return { content: [{ type: 'text', text }], _meta: { [PENDING_META]: { run: pending, location, ...(linked ? { result: true } : {}) }, ...listed } }
         }
-        return toolAnswer(tool, response, json, args, structured, listed, named, failed)
+        const answer = toolAnswer(tool, response, json, args, structured, listed, named, failed)
+        return answer.isError || !tool.images ? answer : { ...answer, content: [...answer.content, ...(await imagesOf(tool.images(json), callApi, ctx.http?.authInfo))] }
       },
     )
   }

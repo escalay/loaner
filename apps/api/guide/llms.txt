@@ -19,6 +19,19 @@ first, and `POST /api/v1/machines` takes `runtime` to pick one:
 A machine's card says what runs it (`runtime`) and what it can do (`capabilities`: `fork`, `snapshots`, `egress`,
 `liveNetwork`, `console`). A call a machine can't answer is a `409` that says why.
 
+## Which one
+
+| The task | Start with |
+|---|---|
+| a page to read or fill in: a report, dashboard, document, tracker, poll, small tool | [an artifact](#a-page-online-without-a-machine): one call, online at once |
+| an app with a server or a build step, or a repository, at a URL that stays | [a deployment](#deploying-an-app) |
+| run, build, test or edit something | [a machine](#the-loop) |
+| any of those only for some people | [a password on its URL](#a-password-on-any-url) |
+
+Everything here is reached four ways, with the same names and limits: HTTP (`/api/v1/…`), MCP (`/mcp`, tool names in
+brackets below), the command `npx -y loaner-sdk <command>` (`loaner help agents` explains it), and
+`loanerClient()` from the npm package `loaner-sdk`.
+
 ## The loop
 
 1. `POST /api/v1/machines` (create_machine): a running machine and its id. Give it a `name` or `labels` to find it
@@ -40,6 +53,45 @@ A machine's card says what runs it (`runtime`) and what it can do (`capabilities
 5. Done with the machine: `DELETE /api/v1/machines/{id}` powers it off for good (its files go with it; its record
    stays in the list as `stopped`, so you can still read why it ended and its commands' output). An idle machine stops by itself after `ttlMinutes`
    (`expiresInSeconds` says when; `PATCH /api/v1/machines/{id}` with `ttlMinutes`, extend_machine, keeps it).
+
+## A page online, without a machine
+
+An artifact is a page, or a small site of files, served by Loaner itself. Anyone with its URL can open it.
+
+1. `GET /api/v1/artifact-guide?topic=design` (artifact_guide): how to make a good one. Other topics cover charts, diagrams,
+   saved data, people and privacy, and `starter-dashboard`, `starter-document`, `starter-tracker` and `starter-poll` are
+   whole pages to start from.
+2. `POST /api/v1/artifacts` (publish_artifact) with `{"files": [{"path": "index.html", "content": "<!doctype html>…"}]}`
+   answers its `name`, `url`, `version` and `warnings`. Each warning is something a browser would block without a word.
+3. `POST /api/v1/artifacts/{name}/look` (look_at_artifact) opens it in a real browser and answers its `problems`, with a
+   picture of a desktop and of a phone. Fix what it found before you hand the URL over. The first look on a server answers
+   `409` while its browser is built (a few minutes, once).
+4. To change it: `POST /api/v1/artifacts/{name}/edits` (edit_artifact) with `{"baseVersion": 1, "edits": [{"oldText": "…",
+   "newText": "…"}]}`, or `POST /api/v1/artifacts/{name}/versions` (publish_artifact with `name` and `baseVersion`) with
+   whole files. The URL stays. A `409` says which version is live now: read it again
+   (`GET /api/v1/artifacts/{name}/file`, read_artifact), then make your change on that.
+   `POST /api/v1/artifacts/{name}/restore` (restore_artifact) goes back to an earlier one.
+
+A folder in one command: `npx -y loaner-sdk publish ./site`, and with `--name` for its next version. Without a key on
+that computer, `POST /api/v1/artifact-uploads` (upload_artifact) answers a command that needs none.
+
+**Data.** Each artifact has a small live database; its page uses it with `await loaner.use('db')`, and open pages show a
+change at once. You read and write it with `POST /api/v1/data/{name}/query` (db_query) and `POST /api/v1/data/{name}/write`
+(db_write). Visitors with only the URL read; people you invite by name write
+(`POST /api/v1/artifacts/{name}/people`, invite_to_artifact, answers a personal link).
+`PUT /api/v1/data/{name}/rules` (db_set_rules) changes who may do what. An app deployed with `data: true` has the same
+database for its server, and it outlives every deploy.
+
+Every call, over HTTP and from the command line: [without-mcp]({{origin}}/skills/loaner-artifacts/references/without-mcp.md).
+What makes a page good: [the loaner-artifacts skill]({{origin}}/skills/loaner-artifacts/SKILL.md).
+
+## A password on any URL
+
+Artifacts, deployments and shared ports can ask for a password before anyone gets in; the app behind needs no change. Send
+`password` when you make one (publish_artifact, deploy_app, share_port), so it is never open, or
+`PUT /api/v1/urls/{name}/password` (lock_url) later: with `{}` Loaner makes one up and answers it once. A browser is asked once
+in 30 days; a program sends the header `x-loaner-password`. `GET /api/v1/urls` (list_urls) says what is online and what is
+locked; `DELETE` on the same path (unlock_url) opens it again.
 
 ## Status, exactly
 
@@ -65,7 +117,7 @@ A machine that ended says why in `stopReason`: `requested`, `idle`, `boot_failed
   (list_ports) shows what listens, and warns when a server is bound where fetch_port can't reach (use 0.0.0.0).
 - A URL for people or services outside: `POST /api/v1/machines/{id}/ports/{port}/share` (share_port) answers a
   public `url` that anyone can open in a browser or with curl (a preview, a demo, a webhook to receive), with no key.
-  Treat it like a password; `DELETE` the same path (unshare_port) ends it, and so does the machine ending.
+  Treat it like a password, or put one on it (`{"password": "…"}`); `DELETE` the same path (unshare_port) ends it, and so does the machine ending.
 - A program that asks questions: start it with `interactive: true` and answer with
   `POST /api/v1/commands/{id}/input` (send_input, `"y\n"`). Better: pass flags like `-y` so it never asks.
 - `cwd` takes `~` like file paths (`"cwd": "~/app"`). A command that could not start says why in `endReason` and
@@ -162,7 +214,8 @@ What to run comes from `loaner.json` (`install`, `build`, `start`, or `static` f
 on `$PORT` on `$HOST` (`0.0.0.0`; both are set for it); a plain `index.html` is served as it is. It installs with its lockfile's manager (pnpm, bun,
 npm; a `yarn.lock` is ignored), on the Node its `.nvmrc`, `.node-version`, `.tool-versions`, Volta or `engines.node`
 asks for (fetched when Node 26 doesn't fit; a `pnpm-lock.yaml` older than 9.0 gets the pnpm that wrote it). `env` gives its build and start the variables it reads (their names are shown, the
-values never). Its machine has 2048 MiB unless it asks for `memoryMiB` (a build killed with exit 137 ran out:
+values never), `password` asks every visitor for one first, and `data: true` gives its server a database that outlives
+its deploys. Its machine has 2048 MiB unless it asks for `memoryMiB` (a build killed with exit 137 ran out:
 its error names what to ask for), and a built folder with a `404.html` shows it for missing pages.
 
 It answers 202: `GET /api/v1/deployments/{name}?wait=25` (get_deployment) until `status` is `ready` (its `url`) or
@@ -203,8 +256,8 @@ big install wants more `memoryMiB` (a browser 4096); its machines run at that si
   runtime its snapshot was saved on.
 - A deployed box asks for a key (`Authorization: Bearer …`): its admin key, or one the admin key made. MCP clients
   can sign in with OAuth instead (they find it from the 401): the box's owner approves with the admin key, and a
-  signed-in client sees only the machines it makes.
-- With `AUTH=keys`, a key made with `POST /api/keys` (create_key) sees only the machines it made, and
+  signed-in client sees only what it makes: its machines, deployments and artifacts.
+- With `AUTH=keys`, a key made with `POST /api/keys` (create_key) sees only the machines, deployments and artifacts it made, and
   `PUT /api/v1/key-policies/{name}` (set_key_policy) bounds what it may make (names, how many, idle time, network).
 
 ## More
@@ -212,4 +265,6 @@ big install wants more `memoryMiB` (a browser 4096); its machines run at that si
 - Every endpoint, with its parameters: [/agents/endpoints.md]({{origin}}/agents/endpoints.md); the full contract is
   [/openapi.json]({{origin}}/openapi.json), and the reference [/docs]({{origin}}/docs).
 - Every MCP tool and what it takes: [/agents/mcp.md]({{origin}}/agents/mcp.md).
-- This guide, those pages and the skill's playbooks in one file: [/llms-full.txt]({{origin}}/llms-full.txt).
+- The skills, a playbook for each job: [loaner]({{origin}}/skills/loaner/SKILL.md) for machines and deploys,
+  [loaner-artifacts]({{origin}}/skills/loaner-artifacts/SKILL.md) for pages. `npx skills add {{origin}} -y` installs both.
+- This guide, those pages and the skills' playbooks in one file: [/llms-full.txt]({{origin}}/llms-full.txt).

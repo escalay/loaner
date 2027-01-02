@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { serve } from '@hono/node-server'
 import { createApp, VERSION } from './app.js'
 import { stopAllMachines } from './features/machines/pool.js'
+import { copyDatabases } from './features/updates/copies.js'
 import { prepareUpgrade } from './features/updates/upgrade.js'
 import { createUpdates } from './features/updates/updates.js'
 import { openDb } from './kit/index.js'
@@ -60,4 +61,11 @@ const reportUsage = () =>
     (error: unknown) => console.log(`usage report: ${error instanceof Error ? error.message : String(error)}`),
   )
 setInterval(reportUsage, 60 * 60 * 1000).unref()
+// Whole copies of the databases for a backup to take (docs/backups.md): a minute after start, then hourly
+const copyNow = () =>
+  copyDatabases(stateDir, databaseUrl.replace(/^file:/, '')).catch((error: unknown) =>
+    console.error(`backups: ${String(error)}`),
+  )
+setTimeout(copyNow, 60_000).unref()
+setInterval(copyNow, 60 * 60 * 1000).unref()
 // kit:schedule

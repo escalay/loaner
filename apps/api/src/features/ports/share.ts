@@ -7,6 +7,7 @@
  * this machine). A proxy in front asks TLS_ASK before it gets a certificate for one.
  */
 import { createRoute, z, type RouteHandler } from '@hono/zod-openapi'
+import type { MiddlewareHandler } from 'hono'
 import { and, eq, ne } from 'drizzle-orm'
 import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core'
 import { linksOf, migrate, originOf, problemResponses, randomLetters, type Db } from '../../kit/index.js'
@@ -14,6 +15,7 @@ import { mcpTool, type McpTool } from '../../kit/mcp/index.js'
 import type { MachinePool } from '../machines/pool.js'
 import { id as machineParam, PATH as MACHINES } from '../machines/routes.js'
 import { machineId } from '../machines/tools.js'
+import { PASSWORD_HEADER, withoutPass, type Locks } from '../urls/locks.js'
 
 export const sharedPorts = sqliteTable('shared_ports', {
   slug: text('slug').primaryKey(),
@@ -109,15 +111,45 @@ const SharedSchema = z
   })
   .openapi('SharedPort', { description: 'A port of a machine at a public URL.' })
 
+/** A JSON content type over an empty body is a call with no options, as it was before there were any. */
+const emptyIsNone: MiddlewareHandler = async (c, next) => {
+  if (!(await c.req.raw.clone().text())) {
+    const headers = new Headers(c.req.raw.headers)
+    headers.delete('content-type')
+    c.req.raw = new Request(c.req.raw.url, { method: c.req.method, headers })
+  }
+  await next()
+}
+
 const shareRoute = createRoute({
   method: 'post',
   path: `${MACHINES}/{id}/ports/{port}/share`,
   operationId: 'sharePort',
   tags: ['Ports'],
+  middleware: [emptyIsNone] as const,
   summary: 'Share a port at a public URL',
   description:
     'Gives the port an unguessable URL that anyone can open, in a browser or with curl: a web app, an API, a preview. The same port shared again answers the same URL. It ends with DELETE, or with the machine. The server inside must listen on 0.0.0.0 or 127.0.0.1.',
-  request: { params: z.object({ id: machineParam, port: portParam }) },
+  request: {
+    params: z.object({ id: machineParam, port: portParam }),
+    body: {
+      required: false,
+      content: {
+        'application/json': {
+          schema: z
+            .object({
+              password: z
+                .string()
+                .min(4)
+                .max(200)
+                .optional()
+                .openapi({ description: 'Ask whoever opens it for this password.' }),
+            })
+            .openapi('SharePortInput', { description: 'How to share it.' }),
+        },
+      },
+    },
+  },
   responses: {
     200: { content: { 'application/hal+json': { schema: SharedSchema } }, description: 'Shared already.' },
     201: { content: { 'application/hal+json': { schema: SharedSchema } }, description: 'Shared.' },
@@ -145,12 +177,14 @@ export const shareTools: McpTool[] = [
     input: z.object({
       machine: machineId,
       port: z.number().int().min(1).max(65535).describe('The port it listens on.'),
+      password: z.string().optional().describe('Ask whoever opens it for this password.'),
     }),
     annotations: { openWorldHint: false },
     cli: { name: 'port share', examples: [{ run: 'port share <machine> --port 8000', about: 'Its public URL' }] },
-    call: ({ machine, port }) => ({
+    call: ({ machine, port, password }) => ({
       method: 'POST',
       path: `${MACHINES}/${encodeURIComponent(machine)}/ports/${port}/share`,
+      body: password === undefined ? {} : { password },
     }),
     summarize: (shared: { url: string; port: number }) =>
       `Port ${shared.port} is at ${shared.url} (anyone with this URL reaches it; unshare_port ends it).`,
@@ -185,13 +219,20 @@ const urlOf = (origin: string, slug: string, hosts: PortHosts, publicHost?: stri
 }
 
 /** The share of a machine's port: the one it has, or a new one with an unguessable slug. */
-export const sharePort = async (db: Db, machineId: string, port: number) => {
+export const sharePort = async (
+  db: Db,
+  machineId: string,
+  port: number,
+  /** Runs with the new slug before it answers anyone: where a password goes on. */
+  before?: (slug: string) => Promise<void>,
+) => {
   const [existing] = await db
     .select()
     .from(sharedPorts)
     .where(and(eq(sharedPorts.machineId, machineId), eq(sharedPorts.port, port)))
   if (existing) return { row: existing, made: false }
   const row = { slug: randomLetters(24).toLowerCase(), machineId, port, createdAt: new Date().toISOString() }
+  await before?.(row.slug)
   await db.insert(sharedPorts).values(row)
   return { row, made: true }
 }
@@ -221,7 +262,13 @@ export const shareUrl = (origin: string, slug: string, hosts: PortHosts, publicH
 export const registerSharing = async (
   // oxlint-disable-next-line typescript/no-explicit-any -- the app's OpenAPIHono with its own env types
   app: any,
-  { db, pool, hosts, publicHost }: { db: Db; pool: MachinePool; hosts: PortHosts; publicHost?: string },
+  {
+    db,
+    pool,
+    hosts,
+    publicHost,
+    locks,
+  }: { db: Db; pool: MachinePool; hosts: PortHosts; publicHost?: string; locks: Pick<Locks, 'set' | 'remove'> },
 ) => {
   await migrate(db, 'shared_ports', SHARED_PORTS_MIGRATIONS)
   const cardOf = (origin: string, row: typeof sharedPorts.$inferSelect) => ({
@@ -240,12 +287,18 @@ export const registerSharing = async (
   const share: RouteHandler<typeof shareRoute> = async (c) => {
     const { id, port } = c.req.valid('param')
     await pool.guestOf(id)
-    const { row, made } = await sharePort(db, id, port)
+    const password = c.req.valid('json')?.password
+    const { row, made } = await sharePort(db, id, port, password ? (slug) => locks.set(slug, password) : undefined)
+    if (!made && password) await locks.set(row.slug, password)
     return c.json(cardOf(originOf(c), row), made ? 201 : 200)
   }
   const unshare: RouteHandler<typeof unshareRoute> = async (c) => {
     const { id, port } = c.req.valid('param')
-    await db.delete(sharedPorts).where(and(eq(sharedPorts.machineId, id), eq(sharedPorts.port, port)))
+    const ended = await db
+      .delete(sharedPorts)
+      .where(and(eq(sharedPorts.machineId, id), eq(sharedPorts.port, port)))
+      .returning({ slug: sharedPorts.slug })
+    for (const { slug } of ended) await locks.remove(slug)
     return c.body(null, 204)
   }
   app.openapi(shareRoute, share)
@@ -257,13 +310,25 @@ export const registerSharing = async (
  * authority for a name nobody shared. With no domain set, the host must sit under `publicHost`.
  */
 export const tlsAsk =
-  ({ db, hosts, publicHost }: { db: Db; hosts: PortHosts; publicHost?: string }) =>
+  ({
+    db,
+    hosts,
+    publicHost,
+    alsoServed,
+  }: {
+    db: Db
+    hosts: PortHosts
+    publicHost?: string
+    /** Whether something other than a port answers at this name (an artifact). */
+    alsoServed?: (slug: string) => Promise<boolean>
+  }) =>
   async (request: Request): Promise<Response | undefined> => {
     const url = new URL(request.url)
     if (url.pathname !== TLS_ASK) return undefined
     const slug = hosts.slugOf(url.searchParams.get('domain') ?? '', publicHost ?? '')
     const [row] = slug ? await db.select().from(sharedPorts).where(eq(sharedPorts.slug, slug)) : []
-    return new Response(null, { status: row ? 200 : 404 })
+    const served = Boolean(row) || Boolean(slug && (await alsoServed?.(slug)))
+    return new Response(null, { status: served ? 200 : 404 })
   }
 
 /**
@@ -292,6 +357,11 @@ export const sharedPortServer =
     }
     const headers = new Headers(request.headers)
     for (const name of HOP) headers.delete(name)
+    // The password is between the visitor and Loaner
+    headers.delete(PASSWORD_HEADER)
+    const cookies = withoutPass(headers.get('cookie') ?? '')
+    if (cookies) headers.set('cookie', cookies)
+    else headers.delete('cookie')
     // What the visitor asked for: a proxy in front (Coolify's) has said its scheme already
     headers.set('x-forwarded-host', host)
     if (!headers.has('x-forwarded-proto')) headers.set('x-forwarded-proto', url.protocol.replace(':', ''))

@@ -28,6 +28,7 @@ const TEMPLATE = 'node'
 const APP = '~/app'
 const SERVE = '/home/user/.loaner/serve.mjs'
 const PID = '/home/user/.loaner/app.pid'
+const TEMPLATE_WAIT_MS = 10 * 60_000
 const STEP_SECONDS = 900
 const START_SECONDS = 90
 
@@ -106,6 +107,12 @@ const tailOf = async (commands: Runner, id: string) => {
 }
 
 /** The environment an app's build and start get: its own, then PORT and HOST, with npm's notices off. */
+/** Where its data calls go, as a network rule: `host:port`. */
+const dataHost = (row: Pick<DeploymentRow, 'env'>) => {
+  const url = new URL(row.env.LOANER_DATA_URL!)
+  return `${url.hostname}:${url.port || (url.protocol === 'https:' ? 443 : 80)}`
+}
+
 export const appEnv = (row: Pick<DeploymentRow, 'env'>, port: number) => ({
   // npm's update and funding notices would fill the build log
   NPM_CONFIG_UPDATE_NOTIFIER: 'false',
@@ -177,7 +184,12 @@ export const runPipeline = async (context: PipelineContext, input: PipelineInput
 
   try {
     await at('machine')
-    const template = await templates.get(TEMPLATE)
+    let template = await templates.get(TEMPLATE)
+    // On a server's first minutes it is still being built: a deploy waits for it instead of failing
+    for (const until = Date.now() + TEMPLATE_WAIT_MS; template?.status === 'building' && Date.now() < until;) {
+      await new Promise((resolve) => setTimeout(resolve, 1_000))
+      template = await templates.get(TEMPLATE)
+    }
     if (template?.status !== 'ready')
       throw new StepFailed(
         `The "${TEMPLATE}" template isn't built on this server${template ? ` (${template.status})` : ''}: set TEMPLATES_BUILTIN=node.`,
@@ -197,6 +209,8 @@ export const runPipeline = async (context: PipelineContext, input: PipelineInput
       owner: row.owner,
       memoryMiB,
       ...(row.ttlMinutes ? { ttlMinutes: row.ttlMinutes } : {}),
+      // Its database is on this server, whose name may lead to a private address: named, so its server reaches it
+      ...(row.dataToken ? { network: { mode: 'open' as const, allow: [dataHost(row)], deny: [] } } : {}),
     })
     machineId = machine.id
     // The record keeps the machine it serves from until this one is ready, so a failed redeploy leaves it serving

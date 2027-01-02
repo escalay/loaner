@@ -114,6 +114,12 @@ export const deploy = defineJob({
       description:
         'An upload link from a deploy made elsewhere (deploy_app with upload, an agent): sends the folder there, with no sign-in.',
     },
+    password: { type: 'string', description: 'Ask whoever opens its URL for this first (4 characters or more).' },
+    data: {
+      type: 'boolean',
+      description: 'A database for its server that outlives every deploy (dataClient() from loaner-sdk/data).',
+      default: false,
+    },
     memory: {
       type: 'number',
       description: 'Its machine’s memory in MiB, when a build ran out (the failure says how much to ask for).',
@@ -123,6 +129,7 @@ export const deploy = defineJob({
     { run: 'deploy', about: 'This folder, named after its package.json' },
     { run: 'deploy ./site --name docs-site --env-file .env.production', about: 'A folder, a name, its secrets' },
     { run: 'deploy --preview', about: 'A preview that stops when idle' },
+    { run: "deploy --password 'green kettle'", about: 'Only for people who know the password' },
     { run: "deploy ./site --upload 'https://loaner.example.com/api/v1/uploads/…'", about: 'To a link, signed out' },
   ],
   run: async (ctx, args) => {
@@ -143,6 +150,8 @@ export const deploy = defineJob({
         env,
         upload: true,
         ...(args.memory ? { memoryMiB: args.memory } : {}),
+        ...(args.password ? { password: args.password } : {}),
+        ...(args.data ? { data: true } : {}),
       }),
     )
     ctx.progress(`Uploading ${Math.ceil(archive.length / 1024)} KB as ${name}`)

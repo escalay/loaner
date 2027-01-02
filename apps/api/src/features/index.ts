@@ -28,6 +28,9 @@ import { feature as network } from './network/index.js'
 import { feature as templates } from './templates/index.js'
 import { feature as updates } from './updates/index.js'
 import { feature as deployments } from './deployments/index.js'
+import { feature as artifacts } from './artifacts/index.js'
+import { feature as data } from './data/index.js'
+import { feature as urls } from './urls/index.js'
 // kit:imports
 
 export type Feature = {
@@ -66,5 +69,8 @@ export const FEATURES: Feature[] = [
   network,
   updates,
   deployments,
+  artifacts,
+  data,
+  urls,
   // kit:features
 ]

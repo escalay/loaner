@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Where we eat on Friday</title>
+    <link rel="stylesheet" href="/_loaner/theme-1.css" />
+    <style>
+      #options {
+        display: grid;
+        gap: 1px;
+        max-width: 760px;
+      }
+      #options button {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 6px 16px;
+        width: 100%;
+        padding: 16px 20px;
+        border-radius: 0;
+        background: var(--tile);
+        color: var(--ink);
+        text-align: left;
+        font-weight: 500;
+      }
+      #options button[aria-pressed='true'] {
+        background: light-dark(#1c4630, #24563b);
+        color: #ffffff;
+      }
+      #options button:disabled {
+        opacity: 1;
+        cursor: default;
+      }
+      #options i {
+        grid-column: 1 / -1;
+        height: 8px;
+        width: calc(var(--share) * 1%);
+        min-width: 2px;
+        background: var(--chart-1);
+        transition: width 250ms ease-out;
+      }
+      #options [aria-pressed='true'] i {
+        background: #9fd8b6;
+      }
+      #options small {
+        grid-column: 1 / -1;
+        color: inherit;
+        opacity: 0.85;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Where do we eat on Friday?</h1>
+      <p id="summary">Loading the votes…</p>
+      <div class="stamp"><small>Closes</small>Thu noon</div>
+    </header>
+    <main>
+      <p class="note" id="note" hidden></p>
+      <div id="options"></div>
+    </main>
+    <footer>One vote each. Pick another place to change yours, or the same one to take it back.</footer>
+    <script src="/_loaner/loaner-1.js"></script>
+    <script>
+      {
+        // Each vote is votes/<the person's id>, which the rules let only them write
+        const PLACES = [
+          ['soup', 'The soup place'],
+          ['pizza', 'Pizza on the corner'],
+          ['market', 'Street food at the market'],
+        ]
+        const $ = (id) => document.getElementById(id)
+        let votes = [],
+          names = {},
+          me = null,
+          db,
+          user
+
+        const say = (text) => {
+          $('note').textContent = text
+          $('note').hidden = !text
+        }
+
+        const vote = async (place, mine) => {
+          try {
+            await (mine ? db.doc(`votes/${me}`).delete() : db.doc(`votes/${me}`).set({ place }))
+            say('')
+          } catch (error) {
+            say(`Your vote wasn’t saved: ${error.message}`)
+          }
+        }
+
+        const draw = () => {
+          const most = Math.max(1, ...PLACES.map(([key]) => votes.filter((v) => v.data().place === key).length))
+          $('summary').textContent = `${votes.length} ${votes.length === 1 ? 'vote' : 'votes'} so far`
+          PLACES.forEach(([key, title]) => {
+            const here = votes.filter((v) => v.data().place === key)
+            const mine = here.some((v) => v.id === me)
+            let button = $(`place-${key}`)
+            if (!button) {
+              button = document.createElement('button')
+              button.id = `place-${key}`
+              button.append(...['span', 'strong', 'i', 'small'].map((tag) => document.createElement(tag)))
+              $('options').append(button)
+            }
+            const [label, count, bar, who] = button.children
+            label.textContent = title
+            count.textContent = here.length
+            bar.style.setProperty('--share', (here.length / most) * 100)
+            who.textContent = here
+              .map((v) => names[v.id])
+              .filter(Boolean)
+              .join(', ')
+            button.setAttribute('aria-pressed', mine)
+            button.disabled = !me
+            button.onclick = () => vote(key, mine)
+          })
+        }
+
+        const start = async () => {
+          db = await loaner.use('db')
+          user = await loaner.use('user')
+          me = (await user.can('data.write')) ? await user.id() : null
+          if (!me) say('You can see the votes. To vote, open this page with your personal link.')
+          const slow = setTimeout(() => say('The votes can’t be reached yet. Still trying.'), 10000)
+          db.collection('votes').onSnapshot(
+            async (snapshot) => {
+              clearTimeout(slow)
+              votes = snapshot.docs
+              names = Object.fromEntries(
+                Object.values(await user.profiles(votes.map((v) => v.id))).map((p) => [p.id, p.name]),
+              )
+              draw()
+            },
+            (error) => say(error.message),
+          )
+        }
+        start()
+      }
+    </script>
+  </body>
+</html>

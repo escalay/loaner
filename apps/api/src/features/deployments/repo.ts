@@ -8,6 +8,7 @@ export const deploymentsRepo = (db: Db) => ({
   /** The deployment an upload link's token (its sha256) belongs to. */
   byUploadToken: async (hash: string) =>
     (await db.select().from(deployments).where(eq(deployments.uploadToken, hash)))[0],
+  byDataToken: async (hash: string) => (await db.select().from(deployments).where(eq(deployments.dataToken, hash)))[0],
   list: (owner?: string) =>
     db
       .select()

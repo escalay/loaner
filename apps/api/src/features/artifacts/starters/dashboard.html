@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Bike library, October</title>
+    <link rel="stylesheet" href="/_loaner/theme-1.css" />
+  </head>
+  <body>
+    <header>
+      <h1>Cargo bikes are out more than they are in</h1>
+      <p>Bike library loans, October. Sample data.</p>
+      <div class="stamp"><small>Counted</small>31 Oct</div>
+    </header>
+    <main>
+      <section class="tiles" id="figures"></section>
+      <section class="split">
+        <figure>
+          <h2>Loans rose every week but one</h2>
+          <svg id="weeks" height="260" role="img" aria-label="Loans per week, August to October"></svg>
+          <figcaption>Loans started each week. Point at the line for a week’s count.</figcaption>
+        </figure>
+        <div>
+          <h2>Share of days on loan</h2>
+          <ul class="bars" id="types"></ul>
+        </div>
+      </section>
+      <section>
+        <h2>Late returns</h2>
+        <div class="scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Bike</th>
+                <th>Due</th>
+                <th class="number">Days late</th>
+                <th>State</th>
+              </tr>
+            </thead>
+            <tbody id="late"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+    <footer>Replace the four lists at the end of this page’s source with your own numbers.</footer>
+    <script>
+      {
+        const figures = [
+          { value: '412', label: 'loans', change: '38 more than September', strong: true },
+          { value: '71%', label: 'of bikes out on a usual day', change: 'up from 64%' },
+          { value: '3.2', label: 'days per loan', change: 'unchanged' },
+          { value: '9', label: 'late returns', change: '5 fewer than September' },
+        ]
+        const weeks = [58, 61, 66, 64, 70, 75, 79, 82, 88, 93, 101, 108]
+        const types = [
+          ['Cargo', 88],
+          ['Electric', 74],
+          ['City', 61],
+          ['Children’s', 33],
+        ]
+        const late = [
+          { bike: 'Cargo 04', due: '24 Oct', days: 7, state: 'bad', says: 'No answer' },
+          { bike: 'Electric 11', due: '28 Oct', days: 3, state: 'warn', says: 'Back tomorrow' },
+          { bike: 'City 02', due: '30 Oct', days: 1, state: 'good', says: 'Extended' },
+        ]
+
+        /** Text from data, safe to put in markup. */
+        const safe = (text) => String(text).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
+        const $ = (id) => document.getElementById(id)
+
+        $('figures').innerHTML = figures
+          .map(
+            (f) =>
+              `<div class="${f.strong ? 'strong' : ''}"><span class="figure">${safe(f.value)}</span><span>${safe(f.label)}</span><small>${safe(f.change)}</small></div>`,
+          )
+          .join('')
+        $('types').innerHTML = types
+          .map(
+            ([name, share]) =>
+              `<li style="--value:${Number(share)}"><span>${safe(name)}</span><strong>${Number(share)}%</strong></li>`,
+          )
+          .join('')
+        $('late').innerHTML = late
+          .map(
+            (l) =>
+              `<tr><th scope="row">${safe(l.bike)}</th><td>${safe(l.due)}</td><td class="number">${Number(l.days)}</td><td><span class="status ${safe(l.state)}">${safe(l.says)}</span></td></tr>`,
+          )
+          .join('')
+
+        const chart = $('weeks')
+        const draw = (at = weeks.length - 1) => {
+          const width = chart.clientWidth,
+            height = 260,
+            top = 28,
+            bottom = 26,
+            right = 34
+          const most = Math.max(...weeks) * 1.1
+          const x = (i) => (i * (width - right)) / (weeks.length - 1)
+          const y = (v) => height - bottom - (v / most) * (height - top - bottom)
+          chart.setAttribute('viewBox', `0 0 ${width} ${height}`)
+          const label = Math.min(Math.max(x(at), 14), width - 20)
+          chart.innerHTML = `
+      <line class="axis" x1="0" x2="${width}" y1="${y(0)}" y2="${y(0)}"></line>
+      <line class="axis" x1="0" x2="${width - right}" y1="${y(50)}" y2="${y(50)}"></line><text x="0" y="${y(50) + 16}">50</text>
+      <polyline class="line" points="${weeks.map((v, i) => `${x(i)},${y(v)}`).join(' ')}"></polyline>
+      <line class="axis" x1="${x(at)}" x2="${x(at)}" y1="${y(weeks[at])}" y2="${y(0)}"></line>
+      <circle cx="${x(at)}" cy="${y(weeks[at])}" r="5" fill="var(--chart-1)" stroke="var(--ground)" stroke-width="2"></circle>
+      <text x="${label}" y="${y(weeks[at]) - 12}" text-anchor="middle" style="fill:var(--ink);font-weight:600">${weeks[at]}</text>
+      <text x="0" y="${height - 6}">Week 1</text><text x="${width - right}" y="${height - 6}" text-anchor="middle">Week ${weeks.length}</text>`
+        }
+        chart.style.width = '100%'
+        chart.addEventListener('pointermove', (event) => {
+          const box = chart.getBoundingClientRect()
+          draw(
+            Math.min(
+              weeks.length - 1,
+              Math.max(0, Math.round(((event.clientX - box.left) / (box.width - 34)) * (weeks.length - 1))),
+            ),
+          )
+        })
+        chart.addEventListener('pointerleave', () => draw())
+        new ResizeObserver(() => draw()).observe(chart)
+      }
+    </script>
+  </body>
+</html>
