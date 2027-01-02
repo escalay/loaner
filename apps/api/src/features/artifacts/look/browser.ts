@@ -72,7 +72,7 @@ export const machineBrowser = ({
       })
     const failed = before?.status === 'failed' ? ` The last build failed: ${before.error?.slice(-300)}` : ''
     throw new ProblemError('conflict', {
-      detail: `The browser it looks with is being built, once for this server: try again in about two minutes.${failed}`,
+      detail: `The browser it looks with is being built, once for this server: try again in a few minutes.${failed}`,
     })
   }
 

@@ -65,7 +65,7 @@ An artifact is a page, or a small site of files, served by Loaner itself. Anyone
    answers its `name`, `url`, `version` and `warnings`. Each warning is something a browser would block without a word.
 3. `POST /api/v1/artifacts/{name}/look` (look_at_artifact) opens it in a real browser and answers its `problems`, with a
    picture of a desktop and of a phone. Fix what it found before you hand the URL over. The first look on a server answers
-   `409` while its browser is built (two minutes, once).
+   `409` while its browser is built (a few minutes, once).
 4. To change it: `POST /api/v1/artifacts/{name}/edits` (edit_artifact) with `{"baseVersion": 1, "edits": [{"oldText": "…",
    "newText": "…"}]}`, or `POST /api/v1/artifacts/{name}/versions` (publish_artifact with `name` and `baseVersion`) with
    whole files. The URL stays. A `409` says which version is live now: read it again

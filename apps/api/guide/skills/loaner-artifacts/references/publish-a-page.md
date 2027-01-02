@@ -17,7 +17,7 @@
 4. **Look at it** with look_at_artifact. It opens the page in a real browser, on a desktop and on a phone in dark, shows you
    both, and names script errors, blocked or missing files, and a page too wide for a phone. `as: "me"` looks as the
    owner, for what only invited people see. A page taller than 2,000 px: look again with `from`. The first look on a
-   server answers 409 while its browser is built: try again in two minutes.
+   server answers 409 while its browser is built: try again in a few minutes.
 5. **Give the user the URL** with one sentence on what the page is. An address with `localhost` opens only on the computer
    Loaner runs on: say so, before they send it to anyone.
 

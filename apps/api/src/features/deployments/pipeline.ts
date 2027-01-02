@@ -28,6 +28,7 @@ const TEMPLATE = 'node'
 const APP = '~/app'
 const SERVE = '/home/user/.loaner/serve.mjs'
 const PID = '/home/user/.loaner/app.pid'
+const TEMPLATE_WAIT_MS = 10 * 60_000
 const STEP_SECONDS = 900
 const START_SECONDS = 90
 
@@ -183,7 +184,12 @@ export const runPipeline = async (context: PipelineContext, input: PipelineInput
 
   try {
     await at('machine')
-    const template = await templates.get(TEMPLATE)
+    let template = await templates.get(TEMPLATE)
+    // On a server's first minutes it is still being built: a deploy waits for it instead of failing
+    for (const until = Date.now() + TEMPLATE_WAIT_MS; template?.status === 'building' && Date.now() < until;) {
+      await new Promise((resolve) => setTimeout(resolve, 1_000))
+      template = await templates.get(TEMPLATE)
+    }
     if (template?.status !== 'ready')
       throw new StepFailed(
         `The "${TEMPLATE}" template isn't built on this server${template ? ` (${template.status})` : ''}: set TEMPLATES_BUILTIN=node.`,
