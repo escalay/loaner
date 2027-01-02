@@ -63,6 +63,6 @@
     "prepack": "pnpm build && cp ../../LICENSE ."
   },
   "devDependencies": {
-    "@types/node": "^26.6.11"
+    "@types/node": "^26.6.12"
   }
 }
