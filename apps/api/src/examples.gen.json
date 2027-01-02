@@ -1846,38 +1846,38 @@
   },
   "POST /api/v1/machines/{id}/ports/{port}/share": {
     "200": {
-      "url": "https://jmv7dzu7mdspzx47m8gqtqye.machines.example.com",
+      "url": "https://55yt696v5nycjwnr9u5js8nx.machines.example.com",
       "lasts": "until DELETE on _links.unshare (unshare_port) or the machine ending; it never expires on its own",
       "port": 8000,
-      "machineId": "mch_0myejvx1uk4yuksz79v",
-      "createdAt": "2027-01-02T15:02:45.716Z",
+      "machineId": "mch_0myekngk05rzu48urzc",
+      "createdAt": "2027-01-02T15:24:10.621Z",
       "_links": {
         "self": {
-          "href": "https://machines.example.com/api/v1/machines/mch_0myejvx1uk4yuksz79v/ports/8000/share"
+          "href": "https://machines.example.com/api/v1/machines/mch_0myekngk05rzu48urzc/ports/8000/share"
         },
         "unshare": {
-          "href": "https://machines.example.com/api/v1/machines/mch_0myejvx1uk4yuksz79v/ports/8000/share"
+          "href": "https://machines.example.com/api/v1/machines/mch_0myekngk05rzu48urzc/ports/8000/share"
         },
         "machine": {
-          "href": "https://machines.example.com/api/v1/machines/mch_0myejvx1uk4yuksz79v"
+          "href": "https://machines.example.com/api/v1/machines/mch_0myekngk05rzu48urzc"
         }
       }
     },
     "201": {
-      "url": "https://etbvg4fbr4ngefk5hdk9scx5.machines.example.com",
+      "url": "https://t5mkhgs85kvdek7j2tfmrz6j.machines.example.com",
       "lasts": "until DELETE on _links.unshare (unshare_port) or the machine ending; it never expires on its own",
       "port": 8000,
-      "machineId": "mch_0myejvx1uk4yuksz79v",
-      "createdAt": "2027-01-02T15:02:19.066Z",
+      "machineId": "mch_0myekngk05rzu48urzc",
+      "createdAt": "2027-01-02T15:23:44.026Z",
       "_links": {
         "self": {
-          "href": "https://machines.example.com/api/v1/machines/mch_0myejvx1uk4yuksz79v/ports/8000/share"
+          "href": "https://machines.example.com/api/v1/machines/mch_0myekngk05rzu48urzc/ports/8000/share"
         },
         "unshare": {
-          "href": "https://machines.example.com/api/v1/machines/mch_0myejvx1uk4yuksz79v/ports/8000/share"
+          "href": "https://machines.example.com/api/v1/machines/mch_0myekngk05rzu48urzc/ports/8000/share"
         },
         "machine": {
-          "href": "https://machines.example.com/api/v1/machines/mch_0myejvx1uk4yuksz79v"
+          "href": "https://machines.example.com/api/v1/machines/mch_0myekngk05rzu48urzc"
         }
       }
     }
@@ -4337,17 +4337,21 @@
   },
   "POST /api/v1/artifacts/{name}/look": {
     "200": {
-      "name": "ntxwgbkude22cspffufgsn54",
+      "name": "enhpgj2mfekarvccewn3wup3",
       "version": 1,
       "title": "Team lunch",
       "problems": [],
+      "pageHeights": {
+        "desktop": 900,
+        "phone": 1400
+      },
       "pictures": {
         "desktop": "https://machines.example.com/api/v1/artifact-looks/example0000000000000000000000000/desktop.png",
         "phone": "https://machines.example.com/api/v1/artifact-looks/example0000000000000000000000000/phone.png"
       },
       "_links": {
         "artifact": {
-          "href": "https://machines.example.com/api/v1/artifacts/ntxwgbkude22cspffufgsn54"
+          "href": "https://machines.example.com/api/v1/artifacts/enhpgj2mfekarvccewn3wup3"
         }
       }
     }
@@ -4355,49 +4359,8 @@
   "GET /api/v1/artifact-guide": {
     "200": {
       "topic": "design",
-      "text": "# Design a page\n\nDecide what the reader should know or do in the first five seconds, and give that most of the first screen. A page is\ndone when removing anything would lose something.\n\n## Start from what it is\n\n| Page | First screen |\n|---|---|\n| report or dashboard | the finding as the title, its key figures with their change, the chart that shows it |\n| proposal or document | the conclusion and what the reader must decide, then why |\n| tool, calculator, board, game | the thing itself, ready to use, with sensible values in it |\n| explainer | the mechanism working, its parts labelled in place |\n| invitation, landing page, personal page | one strong picture or object from the subject's own world |\n\n## The theme: a loan slip\n\n`/_loaner/theme-1.css` styles plain HTML, in light and dark and down to a phone. (You can read it, and\n`/_loaner/loaner-1.js`, at Loaner's own address too.) Use it for work pages: reports,\ndashboards, documents, tools. Write elements, not styles:\n\n| Want | Write |\n|---|---|\n| the green head with a torn edge | `<header>` straight in `<body>`: `h1`, a `p`, and a `.stamp` or `.actions` on the right |\n| a date or word that settles something | `<div class=\"stamp\"><small>Due</small>14 Nov</div>`, once on a page |\n| key figures | `.tiles` of `<div><span class=\"figure\">71%</span><span>label</span><small>change</small></div>`; one may be `.strong` |\n| facts on ruled lines | `<dl><div><dt>Owner</dt><dd>Tool desk</dd></div></dl>` |\n| a wide column beside a narrow one | `.split` (one column on a phone); `.columns` for equal ones |\n| a table | `<table>` inside `.scroll`; numbers in `.number` cells |\n| bars | `<ul class=\"bars\"><li style=\"--value:71\"><span>Cargo</span><strong>71%</strong></li></ul>` |\n| a state | `<span class=\"status good\">Returned</span>` (`good`, `warn`, `bad`), always with its word |\n| a board | `.board` of sections, each holding `<article>` cards |\n| section links on a long page | `<nav>` between the header and `<main>` |\n| buttons | `<button>`; `.plain` for every one but the main one; links as buttons take `.button` |\n\nPut the content in `<main>` as `<section>`s with an `h2`. Your own CSS goes in a `<style>` after the link and uses the\ntheme's colours: `--ground`, `--tile`, `--ink`, `--quiet`, `--line`, `--accent`, `--stamp`, `--chart-1` to `--chart-5`.\n\n**When not to use it:** a brand, a named mood or a subject with its own world (a wedding, a game, a café) gets its\nown colours, type and layout. Take them from the subject: its materials, its signs, its print. Pick one idea and\ncarry it through.\n\n## Holds for every page\n\n- Headings say the point (\"Loans rose every week but one\"), not the topic (\"Loans\"). Sentence case.\n- Body text 16 px or more, lines under 70 characters, contrast 4.5:1 or better in light and in dark.\n- Nothing wider than a 360 px screen: wrap rows, put wide tables in `.scroll`, never fix a width in pixels.\n- Controls at least 44 px tall, labelled, with visible focus. Motion short, and off under `prefers-reduced-motion`.\n- Build dialogs with `<dialog>`. Bring back what someone typed after a reload if losing it would hurt.\n- Text from data, files or people goes in with `textContent`, or escaped: never straight into `innerHTML`.\n- Leave out: filler sections, numbers said twice, icons beside every heading, gradients and shadows that carry nothing.\n- Look at it before you call it done, at phone width and in dark, if you have a browser.\n",
-      "topics": [
-        {
-          "topic": "publish",
-          "about": "publish a page, change it, go back; what a page can load"
-        },
-        {
-          "topic": "design",
-          "about": "the first screen, the theme and its classes, rules for every page"
-        },
-        {
-          "topic": "charts",
-          "about": "which chart, its colours, how to draw it"
-        },
-        {
-          "topic": "diagrams",
-          "about": "when to draw one and how, as inline SVG"
-        },
-        {
-          "topic": "data",
-          "about": "a database for what people do on the page; its calls and rules"
-        },
-        {
-          "topic": "people",
-          "about": "inviting someone to write, personal links"
-        },
-        {
-          "topic": "starter-dashboard",
-          "about": "a whole page: figures, a line, bars, a table"
-        },
-        {
-          "topic": "starter-document",
-          "about": "a whole page: a decision, facts, a diagram, questions"
-        },
-        {
-          "topic": "starter-tracker",
-          "about": "a whole page: a board people change together"
-        },
-        {
-          "topic": "starter-poll",
-          "about": "a whole page: one vote each, counted live"
-        }
-      ],
+      "text": "# Design a page\n\nDecide what the reader should know or do in the first five seconds, and give that most of the first screen. A page is\ndone when removing anything would lose something.\n\n## Start from what it is\n\n| Page | First screen |\n|---|---|\n| report or dashboard | the finding as the title, its key figures with their change, the chart that shows it |\n| proposal or document | the conclusion and what the reader must decide, then why |\n| tool, calculator, board, game | the thing itself, ready to use, with sensible values in it |\n| explainer | the mechanism working, its parts labelled in place |\n| invitation, landing page, personal page | one strong picture or object from the subject's own world |\n\n## The theme: a loan slip\n\n`/_loaner/theme-1.css` styles plain HTML, in light and dark and down to a phone. (You can read it, and\n`/_loaner/loaner-1.js`, at Loaner's own address too.) Use it for work pages: reports,\ndashboards, documents, tools. Write elements, not styles:\n\n| Want | Write |\n|---|---|\n| the green head with a torn edge | `<header>` straight in `<body>`: `h1`, a `p`, and a `.stamp` or `.actions` on the right |\n| a date or word that settles something | `<div class=\"stamp\"><small>Due</small>14 Nov</div>`, once on a page |\n| key figures | `.tiles` of `<div><span class=\"figure\">71%</span><span>label</span><small>change</small></div>`; one may be `.strong` |\n| facts on ruled lines | `<dl><div><dt>Owner</dt><dd>Tool desk</dd></div></dl>` |\n| a wide column beside a narrow one | `.split` (one column on a phone); `.columns` for equal ones |\n| a table | `<table>` inside `.scroll`; numbers in `.number` cells |\n| bars | `<ul class=\"bars\"><li style=\"--value:71\"><span>Cargo</span><strong>71%</strong></li></ul>` |\n| a state | `<span class=\"status good\">Returned</span>` (`good`, `warn`, `bad`), always with its word |\n| a board | `.board` of sections, each holding `<article>` cards |\n| section links on a long page | `<nav>` between the header and `<main>` |\n| buttons | `<button>`; `.plain` for every one but the main one; links as buttons take `.button` |\n\nPut the content in `<main>` as `<section>`s with an `h2`. Your own CSS goes in a `<style>` after the link and uses the\ntheme's colours: `--ground`, `--tile`, `--ink`, `--quiet`, `--line`, `--accent`, `--stamp`, `--chart-1` to `--chart-5`.\n\n**When not to use it:** a brand, a named mood or a subject with its own world (a wedding, a game, a café) gets its\nown colours, type and layout. Take them from the subject: its materials, its signs, its print. Pick one idea and\ncarry it through.\n\n## Fonts\n\nThe theme brings its own (Archivo). A page with a look of its own picks one or two that fit the subject. Every Google font is\nthere under the same name, from a service that keeps no record of visitors. `fonts.googleapis.com` is blocked.\n\n```html\n<link rel=\"preconnect\" href=\"https://cdn.fonts.coollabs.io\" crossorigin>\n<link rel=\"stylesheet\" href=\"https://api.fonts.coollabs.io/css2?family=Fraunces:wght@400;600&family=Work+Sans:wght@400;600&display=swap\">\n<style>\n  body { font-family: 'Work Sans', system-ui, sans-serif }\n  h1, h2 { font-family: Fraunces, Georgia, serif }\n</style>\n```\n\n- The address is Google's with another host: keep everything after `/css2?`.\n- Name each weight you use, and italics as `ital,wght@0,400;1,400`. A width axis isn't served: take the font's narrow family\n  (`Archivo Narrow`) instead.\n- Spell the name exactly. A wrong one still answers, and then its files are missing: look_at_artifact shows it.\n- Arabic, Greek or Cyrillic text needs a font that has those letters (`Noto Naskh Arabic`).\n- End every `font-family` with a font the reader has, so the page reads well before the other arrives.\n\n## Holds for every page\n\n- Headings say the point (\"Loans rose every week but one\"), not the topic (\"Loans\"). Sentence case.\n- Body text 16 px or more, lines under 70 characters, contrast 4.5:1 or better in light and in dark.\n- Nothing wider than a 360 px screen: wrap rows, put wide tables in `.scroll`, never fix a width in pixels.\n- Controls at least 44 px tall, labelled, with visible focus. Motion short, and off under `prefers-reduced-motion`.\n- Build dialogs with `<dialog>`. Bring back what someone typed after a reload if losing it would hurt.\n- Text from data, files or people goes in with `textContent`, or escaped: never straight into `innerHTML`.\n- Leave out: filler sections, numbers said twice, icons beside every heading, gradients and shadows that carry nothing.\n- Look at it before you call it done: look_at_artifact shows a desktop in light and a phone in dark.\n",
+      "topics": [],
       "_links": {
         "self": {
           "href": "https://machines.example.com/api/v1/artifact-guide"
@@ -4413,7 +4376,7 @@
       "count": 2,
       "people": [
         {
-          "id": "prs_0myejvxionckptdbs38",
+          "id": "prs_0myeknh00bh9r2kkyxv",
           "name": "Owner",
           "level": "admin",
           "owner": true,
@@ -4421,73 +4384,73 @@
           "seenAt": null
         },
         {
-          "id": "prs_0myejvxinx9scds2utb",
+          "id": "prs_0myekngzzcc3jeqk9tq",
           "name": "Ben",
           "level": "write",
           "owner": false,
-          "createdAt": "2027-01-02T15:02:18.479Z",
+          "createdAt": "2027-01-02T15:23:43.439Z",
           "seenAt": null
         }
       ],
       "_links": {
         "self": {
-          "href": "https://machines.example.com/api/v1/artifacts/ntxwgbkude22cspffufgsn54/people"
+          "href": "https://machines.example.com/api/v1/artifacts/enhpgj2mfekarvccewn3wup3/people"
         },
         "artifact": {
-          "href": "https://machines.example.com/api/v1/artifacts/ntxwgbkude22cspffufgsn54"
+          "href": "https://machines.example.com/api/v1/artifacts/enhpgj2mfekarvccewn3wup3"
         }
       }
     }
   },
   "POST /api/v1/artifacts/{name}/people": {
     "201": {
-      "id": "prs_0myejwia39pgmshbn36",
+      "id": "prs_0myeko1qvawdaehueay",
       "name": "Ana",
       "level": "write",
       "owner": false,
-      "createdAt": "2027-01-02T15:02:45.387Z",
+      "createdAt": "2027-01-02T15:24:10.327Z",
       "seenAt": null,
-      "link": "https://ntxwgbkude22cspffufgsn54.machines.example.com/_loaner/join/example000000000000000000000000000000000",
+      "link": "https://enhpgj2mfekarvccewn3wup3.machines.example.com/_loaner/join/example000000000000000000000000000000000",
       "_links": {
         "artifact": {
-          "href": "https://machines.example.com/api/v1/artifacts/ntxwgbkude22cspffufgsn54"
+          "href": "https://machines.example.com/api/v1/artifacts/enhpgj2mfekarvccewn3wup3"
         },
         "people": {
-          "href": "https://machines.example.com/api/v1/artifacts/ntxwgbkude22cspffufgsn54/people"
+          "href": "https://machines.example.com/api/v1/artifacts/enhpgj2mfekarvccewn3wup3/people"
         }
       }
     }
   },
   "POST /api/v1/artifacts/{name}/people/{person}/links": {
     "201": {
-      "id": "prs_0myejvxionckptdbs38",
+      "id": "prs_0myeknh00bh9r2kkyxv",
       "name": "Owner",
       "level": "admin",
       "owner": true,
       "createdAt": "2027-01-02T12:00:00.000Z",
       "seenAt": null,
-      "link": "https://ntxwgbkude22cspffufgsn54.machines.example.com/_loaner/join/example000000000000000000000000000000000",
+      "link": "https://enhpgj2mfekarvccewn3wup3.machines.example.com/_loaner/join/example000000000000000000000000000000000",
       "_links": {
         "artifact": {
-          "href": "https://machines.example.com/api/v1/artifacts/ntxwgbkude22cspffufgsn54"
+          "href": "https://machines.example.com/api/v1/artifacts/enhpgj2mfekarvccewn3wup3"
         },
         "people": {
-          "href": "https://machines.example.com/api/v1/artifacts/ntxwgbkude22cspffufgsn54/people"
+          "href": "https://machines.example.com/api/v1/artifacts/enhpgj2mfekarvccewn3wup3/people"
         }
       }
     }
   },
   "PATCH /api/v1/artifacts/{name}/people/{person}": {
     "200": {
-      "id": "prs_0myejvxinx9scds2utb",
+      "id": "prs_0myekngzzcc3jeqk9tq",
       "name": "Nour",
       "level": "write",
       "owner": false,
-      "createdAt": "2027-01-02T15:02:18.479Z",
+      "createdAt": "2027-01-02T15:23:43.439Z",
       "seenAt": null,
       "_links": {
         "people": {
-          "href": "https://machines.example.com/api/v1/artifacts/ntxwgbkude22cspffufgsn54/people"
+          "href": "https://machines.example.com/api/v1/artifacts/enhpgj2mfekarvccewn3wup3/people"
         }
       }
     }
@@ -4495,7 +4458,7 @@
   "POST /api/v1/artifact-uploads": {
     "201": {
       "url": "https://machines.example.com/api/v1/artifact-uploads/example000000000000000000000000000000000",
-      "expiresAt": "2027-01-02T16:02:45.388Z",
+      "expiresAt": "2027-01-02T16:24:10.328Z",
       "send": "npx -y loaner-sdk publish <folder> --upload 'https://machines.example.com/api/v1/artifact-uploads/example000000000000000000000000000000000'   (or: tar -czf - -C <folder> . | curl -fsS -T - -H 'content-type: application/gzip' 'https://machines.example.com/api/v1/artifact-uploads/example000000000000000000000000000000000')",
       "_links": {
         "artifacts": {
@@ -4506,22 +4469,22 @@
   },
   "PUT /api/v1/artifact-uploads/{token}": {
     "201": {
-      "name": "kuqxkavzgcr8ych7kre7ryuk",
+      "name": "petqc6dhaptw7nwxfgb2wbx4",
       "title": "Team lunch",
-      "url": "https://kuqxkavzgcr8ych7kre7ryuk.machines.example.com",
+      "url": "https://petqc6dhaptw7nwxfgb2wbx4.machines.example.com",
       "version": 1,
       "locked": false,
-      "createdAt": "2027-01-02T15:02:45.390Z",
-      "updatedAt": "2027-01-02T15:02:45.390Z",
+      "createdAt": "2027-01-02T15:24:10.330Z",
+      "updatedAt": "2027-01-02T15:24:10.330Z",
       "_links": {
         "self": {
-          "href": "https://machines.example.com/api/v1/artifacts/kuqxkavzgcr8ych7kre7ryuk"
+          "href": "https://machines.example.com/api/v1/artifacts/petqc6dhaptw7nwxfgb2wbx4"
         },
         "file": {
-          "href": "https://machines.example.com/api/v1/artifacts/kuqxkavzgcr8ych7kre7ryuk/file"
+          "href": "https://machines.example.com/api/v1/artifacts/petqc6dhaptw7nwxfgb2wbx4/file"
         },
         "versions": {
-          "href": "https://machines.example.com/api/v1/artifacts/kuqxkavzgcr8ych7kre7ryuk/versions"
+          "href": "https://machines.example.com/api/v1/artifacts/petqc6dhaptw7nwxfgb2wbx4/versions"
         },
         "list": {
           "href": "https://machines.example.com/api/v1/artifacts"
@@ -4551,22 +4514,22 @@
       "_embedded": {
         "artifacts": [
           {
-            "name": "kuqxkavzgcr8ych7kre7ryuk",
+            "name": "petqc6dhaptw7nwxfgb2wbx4",
             "title": "Team lunch",
-            "url": "https://kuqxkavzgcr8ych7kre7ryuk.machines.example.com",
+            "url": "https://petqc6dhaptw7nwxfgb2wbx4.machines.example.com",
             "version": 1,
             "locked": false,
-            "createdAt": "2027-01-02T15:02:45.390Z",
-            "updatedAt": "2027-01-02T15:02:45.390Z",
+            "createdAt": "2027-01-02T15:24:10.330Z",
+            "updatedAt": "2027-01-02T15:24:10.330Z",
             "_links": {
               "self": {
-                "href": "https://machines.example.com/api/v1/artifacts/kuqxkavzgcr8ych7kre7ryuk"
+                "href": "https://machines.example.com/api/v1/artifacts/petqc6dhaptw7nwxfgb2wbx4"
               },
               "file": {
-                "href": "https://machines.example.com/api/v1/artifacts/kuqxkavzgcr8ych7kre7ryuk/file"
+                "href": "https://machines.example.com/api/v1/artifacts/petqc6dhaptw7nwxfgb2wbx4/file"
               },
               "versions": {
-                "href": "https://machines.example.com/api/v1/artifacts/kuqxkavzgcr8ych7kre7ryuk/versions"
+                "href": "https://machines.example.com/api/v1/artifacts/petqc6dhaptw7nwxfgb2wbx4/versions"
               },
               "list": {
                 "href": "https://machines.example.com/api/v1/artifacts"
@@ -4574,22 +4537,22 @@
             }
           },
           {
-            "name": "fbg7fv5stk9hccth86g5d5nx",
+            "name": "bw3x3f7sw3bx6th63wrfuvsz",
             "title": "Doomed",
-            "url": "https://fbg7fv5stk9hccth86g5d5nx.machines.example.com",
+            "url": "https://bw3x3f7sw3bx6th63wrfuvsz.machines.example.com",
             "version": 1,
             "locked": false,
-            "createdAt": "2027-01-02T15:02:18.478Z",
-            "updatedAt": "2027-01-02T15:02:18.478Z",
+            "createdAt": "2027-01-02T15:23:43.439Z",
+            "updatedAt": "2027-01-02T15:23:43.439Z",
             "_links": {
               "self": {
-                "href": "https://machines.example.com/api/v1/artifacts/fbg7fv5stk9hccth86g5d5nx"
+                "href": "https://machines.example.com/api/v1/artifacts/bw3x3f7sw3bx6th63wrfuvsz"
               },
               "file": {
-                "href": "https://machines.example.com/api/v1/artifacts/fbg7fv5stk9hccth86g5d5nx/file"
+                "href": "https://machines.example.com/api/v1/artifacts/bw3x3f7sw3bx6th63wrfuvsz/file"
               },
               "versions": {
-                "href": "https://machines.example.com/api/v1/artifacts/fbg7fv5stk9hccth86g5d5nx/versions"
+                "href": "https://machines.example.com/api/v1/artifacts/bw3x3f7sw3bx6th63wrfuvsz/versions"
               },
               "list": {
                 "href": "https://machines.example.com/api/v1/artifacts"
@@ -4597,22 +4560,22 @@
             }
           },
           {
-            "name": "xqdtzfjqbmrwbqrjptpaq9bk",
+            "name": "yy3m6rh6yw3g32xmjfqvya53",
             "title": "Restored",
-            "url": "https://xqdtzfjqbmrwbqrjptpaq9bk.machines.example.com",
+            "url": "https://yy3m6rh6yw3g32xmjfqvya53.machines.example.com",
             "version": 1,
             "locked": false,
-            "createdAt": "2027-01-02T15:02:18.477Z",
-            "updatedAt": "2027-01-02T15:02:18.477Z",
+            "createdAt": "2027-01-02T15:23:43.438Z",
+            "updatedAt": "2027-01-02T15:23:43.438Z",
             "_links": {
               "self": {
-                "href": "https://machines.example.com/api/v1/artifacts/xqdtzfjqbmrwbqrjptpaq9bk"
+                "href": "https://machines.example.com/api/v1/artifacts/yy3m6rh6yw3g32xmjfqvya53"
               },
               "file": {
-                "href": "https://machines.example.com/api/v1/artifacts/xqdtzfjqbmrwbqrjptpaq9bk/file"
+                "href": "https://machines.example.com/api/v1/artifacts/yy3m6rh6yw3g32xmjfqvya53/file"
               },
               "versions": {
-                "href": "https://machines.example.com/api/v1/artifacts/xqdtzfjqbmrwbqrjptpaq9bk/versions"
+                "href": "https://machines.example.com/api/v1/artifacts/yy3m6rh6yw3g32xmjfqvya53/versions"
               },
               "list": {
                 "href": "https://machines.example.com/api/v1/artifacts"
@@ -4620,22 +4583,22 @@
             }
           },
           {
-            "name": "b587n7x3k7zhf732t3x7d2ue",
+            "name": "t3qvmjxawdgujjveg3yet59p",
             "title": "Republished",
-            "url": "https://b587n7x3k7zhf732t3x7d2ue.machines.example.com",
+            "url": "https://t3qvmjxawdgujjveg3yet59p.machines.example.com",
             "version": 1,
             "locked": false,
-            "createdAt": "2027-01-02T15:02:18.476Z",
-            "updatedAt": "2027-01-02T15:02:18.476Z",
+            "createdAt": "2027-01-02T15:23:43.437Z",
+            "updatedAt": "2027-01-02T15:23:43.437Z",
             "_links": {
               "self": {
-                "href": "https://machines.example.com/api/v1/artifacts/b587n7x3k7zhf732t3x7d2ue"
+                "href": "https://machines.example.com/api/v1/artifacts/t3qvmjxawdgujjveg3yet59p"
               },
               "file": {
-                "href": "https://machines.example.com/api/v1/artifacts/b587n7x3k7zhf732t3x7d2ue/file"
+                "href": "https://machines.example.com/api/v1/artifacts/t3qvmjxawdgujjveg3yet59p/file"
               },
               "versions": {
-                "href": "https://machines.example.com/api/v1/artifacts/b587n7x3k7zhf732t3x7d2ue/versions"
+                "href": "https://machines.example.com/api/v1/artifacts/t3qvmjxawdgujjveg3yet59p/versions"
               },
               "list": {
                 "href": "https://machines.example.com/api/v1/artifacts"
@@ -4643,22 +4606,22 @@
             }
           },
           {
-            "name": "payjsjr95xncfex7sdpsdaam",
+            "name": "xgbay6pwsxbgwsstj3br5dh3",
             "title": "Edited",
-            "url": "https://payjsjr95xncfex7sdpsdaam.machines.example.com",
+            "url": "https://xgbay6pwsxbgwsstj3br5dh3.machines.example.com",
             "version": 1,
             "locked": false,
-            "createdAt": "2027-01-02T15:02:18.475Z",
-            "updatedAt": "2027-01-02T15:02:18.475Z",
+            "createdAt": "2027-01-02T15:23:43.436Z",
+            "updatedAt": "2027-01-02T15:23:43.436Z",
             "_links": {
               "self": {
-                "href": "https://machines.example.com/api/v1/artifacts/payjsjr95xncfex7sdpsdaam"
+                "href": "https://machines.example.com/api/v1/artifacts/xgbay6pwsxbgwsstj3br5dh3"
               },
               "file": {
-                "href": "https://machines.example.com/api/v1/artifacts/payjsjr95xncfex7sdpsdaam/file"
+                "href": "https://machines.example.com/api/v1/artifacts/xgbay6pwsxbgwsstj3br5dh3/file"
               },
               "versions": {
-                "href": "https://machines.example.com/api/v1/artifacts/payjsjr95xncfex7sdpsdaam/versions"
+                "href": "https://machines.example.com/api/v1/artifacts/xgbay6pwsxbgwsstj3br5dh3/versions"
               },
               "list": {
                 "href": "https://machines.example.com/api/v1/artifacts"
@@ -4666,22 +4629,22 @@
             }
           },
           {
-            "name": "ntxwgbkude22cspffufgsn54",
+            "name": "enhpgj2mfekarvccewn3wup3",
             "title": "Team lunch",
-            "url": "https://ntxwgbkude22cspffufgsn54.machines.example.com",
+            "url": "https://enhpgj2mfekarvccewn3wup3.machines.example.com",
             "version": 1,
             "locked": false,
-            "createdAt": "2027-01-02T15:02:18.473Z",
-            "updatedAt": "2027-01-02T15:02:18.473Z",
+            "createdAt": "2027-01-02T15:23:43.435Z",
+            "updatedAt": "2027-01-02T15:23:43.435Z",
             "_links": {
               "self": {
-                "href": "https://machines.example.com/api/v1/artifacts/ntxwgbkude22cspffufgsn54"
+                "href": "https://machines.example.com/api/v1/artifacts/enhpgj2mfekarvccewn3wup3"
               },
               "file": {
-                "href": "https://machines.example.com/api/v1/artifacts/ntxwgbkude22cspffufgsn54/file"
+                "href": "https://machines.example.com/api/v1/artifacts/enhpgj2mfekarvccewn3wup3/file"
               },
               "versions": {
-                "href": "https://machines.example.com/api/v1/artifacts/ntxwgbkude22cspffufgsn54/versions"
+                "href": "https://machines.example.com/api/v1/artifacts/enhpgj2mfekarvccewn3wup3/versions"
               },
               "list": {
                 "href": "https://machines.example.com/api/v1/artifacts"
@@ -4694,22 +4657,22 @@
   },
   "POST /api/v1/artifacts": {
     "201": {
-      "name": "3xybc764zeuh6u23cfks8cyh",
+      "name": "xas4t9f4tvpuf3r56vugpn8c",
       "title": "Team lunch",
-      "url": "https://3xybc764zeuh6u23cfks8cyh.machines.example.com",
+      "url": "https://xas4t9f4tvpuf3r56vugpn8c.machines.example.com",
       "version": 1,
       "locked": false,
-      "createdAt": "2027-01-02T15:02:45.392Z",
-      "updatedAt": "2027-01-02T15:02:45.392Z",
+      "createdAt": "2027-01-02T15:24:10.333Z",
+      "updatedAt": "2027-01-02T15:24:10.333Z",
       "_links": {
         "self": {
-          "href": "https://machines.example.com/api/v1/artifacts/3xybc764zeuh6u23cfks8cyh"
+          "href": "https://machines.example.com/api/v1/artifacts/xas4t9f4tvpuf3r56vugpn8c"
         },
         "file": {
-          "href": "https://machines.example.com/api/v1/artifacts/3xybc764zeuh6u23cfks8cyh/file"
+          "href": "https://machines.example.com/api/v1/artifacts/xas4t9f4tvpuf3r56vugpn8c/file"
         },
         "versions": {
-          "href": "https://machines.example.com/api/v1/artifacts/3xybc764zeuh6u23cfks8cyh/versions"
+          "href": "https://machines.example.com/api/v1/artifacts/xas4t9f4tvpuf3r56vugpn8c/versions"
         },
         "list": {
           "href": "https://machines.example.com/api/v1/artifacts"
@@ -4734,22 +4697,22 @@
   },
   "GET /api/v1/artifacts/{name}": {
     "200": {
-      "name": "fbg7fv5stk9hccth86g5d5nx",
+      "name": "bw3x3f7sw3bx6th63wrfuvsz",
       "title": "Doomed",
-      "url": "https://fbg7fv5stk9hccth86g5d5nx.machines.example.com",
+      "url": "https://bw3x3f7sw3bx6th63wrfuvsz.machines.example.com",
       "version": 1,
       "locked": false,
-      "createdAt": "2027-01-02T15:02:18.478Z",
-      "updatedAt": "2027-01-02T15:02:18.478Z",
+      "createdAt": "2027-01-02T15:23:43.439Z",
+      "updatedAt": "2027-01-02T15:23:43.439Z",
       "_links": {
         "self": {
-          "href": "https://machines.example.com/api/v1/artifacts/fbg7fv5stk9hccth86g5d5nx"
+          "href": "https://machines.example.com/api/v1/artifacts/bw3x3f7sw3bx6th63wrfuvsz"
         },
         "file": {
-          "href": "https://machines.example.com/api/v1/artifacts/fbg7fv5stk9hccth86g5d5nx/file"
+          "href": "https://machines.example.com/api/v1/artifacts/bw3x3f7sw3bx6th63wrfuvsz/file"
         },
         "versions": {
-          "href": "https://machines.example.com/api/v1/artifacts/fbg7fv5stk9hccth86g5d5nx/versions"
+          "href": "https://machines.example.com/api/v1/artifacts/bw3x3f7sw3bx6th63wrfuvsz/versions"
         },
         "list": {
           "href": "https://machines.example.com/api/v1/artifacts"
@@ -4779,37 +4742,37 @@
           "publishedBy": "tester",
           "files": 1,
           "bytes": 45,
-          "createdAt": "2027-01-02T15:02:18.476Z"
+          "createdAt": "2027-01-02T15:23:43.437Z"
         }
       ],
       "_links": {
         "self": {
-          "href": "https://machines.example.com/api/v1/artifacts/b587n7x3k7zhf732t3x7d2ue/versions"
+          "href": "https://machines.example.com/api/v1/artifacts/t3qvmjxawdgujjveg3yet59p/versions"
         },
         "artifact": {
-          "href": "https://machines.example.com/api/v1/artifacts/b587n7x3k7zhf732t3x7d2ue"
+          "href": "https://machines.example.com/api/v1/artifacts/t3qvmjxawdgujjveg3yet59p"
         }
       }
     }
   },
   "POST /api/v1/artifacts/{name}/versions": {
     "201": {
-      "name": "b587n7x3k7zhf732t3x7d2ue",
+      "name": "t3qvmjxawdgujjveg3yet59p",
       "title": "Republished",
-      "url": "https://b587n7x3k7zhf732t3x7d2ue.machines.example.com",
+      "url": "https://t3qvmjxawdgujjveg3yet59p.machines.example.com",
       "version": 2,
       "locked": false,
-      "createdAt": "2027-01-02T15:02:18.476Z",
-      "updatedAt": "2027-01-02T15:02:45.395Z",
+      "createdAt": "2027-01-02T15:23:43.437Z",
+      "updatedAt": "2027-01-02T15:24:10.335Z",
       "_links": {
         "self": {
-          "href": "https://machines.example.com/api/v1/artifacts/b587n7x3k7zhf732t3x7d2ue"
+          "href": "https://machines.example.com/api/v1/artifacts/t3qvmjxawdgujjveg3yet59p"
         },
         "file": {
-          "href": "https://machines.example.com/api/v1/artifacts/b587n7x3k7zhf732t3x7d2ue/file"
+          "href": "https://machines.example.com/api/v1/artifacts/t3qvmjxawdgujjveg3yet59p/file"
         },
         "versions": {
-          "href": "https://machines.example.com/api/v1/artifacts/b587n7x3k7zhf732t3x7d2ue/versions"
+          "href": "https://machines.example.com/api/v1/artifacts/t3qvmjxawdgujjveg3yet59p/versions"
         },
         "list": {
           "href": "https://machines.example.com/api/v1/artifacts"
@@ -4836,22 +4799,22 @@
   },
   "POST /api/v1/artifacts/{name}/edits": {
     "201": {
-      "name": "payjsjr95xncfex7sdpsdaam",
+      "name": "xgbay6pwsxbgwsstj3br5dh3",
       "title": "Edited",
-      "url": "https://payjsjr95xncfex7sdpsdaam.machines.example.com",
+      "url": "https://xgbay6pwsxbgwsstj3br5dh3.machines.example.com",
       "version": 2,
       "locked": false,
-      "createdAt": "2027-01-02T15:02:18.475Z",
-      "updatedAt": "2027-01-02T15:02:45.397Z",
+      "createdAt": "2027-01-02T15:23:43.436Z",
+      "updatedAt": "2027-01-02T15:24:10.336Z",
       "_links": {
         "self": {
-          "href": "https://machines.example.com/api/v1/artifacts/payjsjr95xncfex7sdpsdaam"
+          "href": "https://machines.example.com/api/v1/artifacts/xgbay6pwsxbgwsstj3br5dh3"
         },
         "file": {
-          "href": "https://machines.example.com/api/v1/artifacts/payjsjr95xncfex7sdpsdaam/file"
+          "href": "https://machines.example.com/api/v1/artifacts/xgbay6pwsxbgwsstj3br5dh3/file"
         },
         "versions": {
-          "href": "https://machines.example.com/api/v1/artifacts/payjsjr95xncfex7sdpsdaam/versions"
+          "href": "https://machines.example.com/api/v1/artifacts/xgbay6pwsxbgwsstj3br5dh3/versions"
         },
         "list": {
           "href": "https://machines.example.com/api/v1/artifacts"
@@ -4878,7 +4841,7 @@
   },
   "GET /api/v1/artifacts/{name}/file": {
     "200": {
-      "name": "ntxwgbkude22cspffufgsn54",
+      "name": "enhpgj2mfekarvccewn3wup3",
       "version": 1,
       "liveVersion": 1,
       "path": "index.html",
@@ -4890,32 +4853,32 @@
       "nextOffset": null,
       "_links": {
         "self": {
-          "href": "https://machines.example.com/api/v1/artifacts/ntxwgbkude22cspffufgsn54/file"
+          "href": "https://machines.example.com/api/v1/artifacts/enhpgj2mfekarvccewn3wup3/file"
         },
         "artifact": {
-          "href": "https://machines.example.com/api/v1/artifacts/ntxwgbkude22cspffufgsn54"
+          "href": "https://machines.example.com/api/v1/artifacts/enhpgj2mfekarvccewn3wup3"
         }
       }
     }
   },
   "POST /api/v1/artifacts/{name}/restore": {
     "201": {
-      "name": "xqdtzfjqbmrwbqrjptpaq9bk",
+      "name": "yy3m6rh6yw3g32xmjfqvya53",
       "title": "Restored",
-      "url": "https://xqdtzfjqbmrwbqrjptpaq9bk.machines.example.com",
+      "url": "https://yy3m6rh6yw3g32xmjfqvya53.machines.example.com",
       "version": 2,
       "locked": false,
-      "createdAt": "2027-01-02T15:02:18.477Z",
-      "updatedAt": "2027-01-02T15:02:45.399Z",
+      "createdAt": "2027-01-02T15:23:43.438Z",
+      "updatedAt": "2027-01-02T15:24:10.337Z",
       "_links": {
         "self": {
-          "href": "https://machines.example.com/api/v1/artifacts/xqdtzfjqbmrwbqrjptpaq9bk"
+          "href": "https://machines.example.com/api/v1/artifacts/yy3m6rh6yw3g32xmjfqvya53"
         },
         "file": {
-          "href": "https://machines.example.com/api/v1/artifacts/xqdtzfjqbmrwbqrjptpaq9bk/file"
+          "href": "https://machines.example.com/api/v1/artifacts/yy3m6rh6yw3g32xmjfqvya53/file"
         },
         "versions": {
-          "href": "https://machines.example.com/api/v1/artifacts/xqdtzfjqbmrwbqrjptpaq9bk/versions"
+          "href": "https://machines.example.com/api/v1/artifacts/yy3m6rh6yw3g32xmjfqvya53/versions"
         },
         "list": {
           "href": "https://machines.example.com/api/v1/artifacts"
@@ -4936,8 +4899,8 @@
   },
   "GET /api/v1/data/{name}": {
     "200": {
-      "name": "ntxwgbkude22cspffufgsn54",
-      "you": "prs_0myejvxionckptdbs38",
+      "name": "enhpgj2mfekarvccewn3wup3",
+      "you": "prs_0myeknh00bh9r2kkyxv",
       "documents": 2,
       "bytes": 54,
       "maxDocuments": 25000,
@@ -4958,10 +4921,10 @@
       "rules": [],
       "_links": {
         "self": {
-          "href": "https://machines.example.com/api/v1/data/ntxwgbkude22cspffufgsn54"
+          "href": "https://machines.example.com/api/v1/data/enhpgj2mfekarvccewn3wup3"
         },
         "rules": {
-          "href": "https://machines.example.com/api/v1/data/ntxwgbkude22cspffufgsn54/rules"
+          "href": "https://machines.example.com/api/v1/data/enhpgj2mfekarvccewn3wup3/rules"
         }
       }
     }
@@ -4977,14 +4940,14 @@
         },
         "version": 1,
         "updatedAt": "2027-01-02T12:00:00.000Z",
-        "by": "prs_0myejvxionckptdbs38"
+        "by": "prs_0myeknh00bh9r2kkyxv"
       },
       "_links": {
         "self": {
-          "href": "https://machines.example.com/api/v1/data/ntxwgbkude22cspffufgsn54"
+          "href": "https://machines.example.com/api/v1/data/enhpgj2mfekarvccewn3wup3"
         },
         "rules": {
-          "href": "https://machines.example.com/api/v1/data/ntxwgbkude22cspffufgsn54/rules"
+          "href": "https://machines.example.com/api/v1/data/enhpgj2mfekarvccewn3wup3/rules"
         }
       }
     }
@@ -5000,16 +4963,16 @@
           },
           "version": 2,
           "updatedAt": "2027-01-02T12:00:00.000Z",
-          "by": "prs_0myejvxionckptdbs38"
+          "by": "prs_0myeknh00bh9r2kkyxv"
         }
       ],
       "next": null,
       "_links": {
         "self": {
-          "href": "https://machines.example.com/api/v1/data/ntxwgbkude22cspffufgsn54"
+          "href": "https://machines.example.com/api/v1/data/enhpgj2mfekarvccewn3wup3"
         },
         "rules": {
-          "href": "https://machines.example.com/api/v1/data/ntxwgbkude22cspffufgsn54/rules"
+          "href": "https://machines.example.com/api/v1/data/enhpgj2mfekarvccewn3wup3/rules"
         }
       }
     }
@@ -5024,18 +4987,18 @@
       ],
       "_links": {
         "self": {
-          "href": "https://machines.example.com/api/v1/data/ntxwgbkude22cspffufgsn54"
+          "href": "https://machines.example.com/api/v1/data/enhpgj2mfekarvccewn3wup3"
         },
         "rules": {
-          "href": "https://machines.example.com/api/v1/data/ntxwgbkude22cspffufgsn54/rules"
+          "href": "https://machines.example.com/api/v1/data/enhpgj2mfekarvccewn3wup3/rules"
         }
       }
     }
   },
   "PUT /api/v1/data/{name}/rules": {
     "200": {
-      "name": "ntxwgbkude22cspffufgsn54",
-      "you": "prs_0myejvxionckptdbs38",
+      "name": "enhpgj2mfekarvccewn3wup3",
+      "you": "prs_0myeknh00bh9r2kkyxv",
       "documents": 3,
       "bytes": 80,
       "maxDocuments": 25000,
@@ -5070,18 +5033,18 @@
       ],
       "_links": {
         "self": {
-          "href": "https://machines.example.com/api/v1/data/ntxwgbkude22cspffufgsn54"
+          "href": "https://machines.example.com/api/v1/data/enhpgj2mfekarvccewn3wup3"
         },
         "rules": {
-          "href": "https://machines.example.com/api/v1/data/ntxwgbkude22cspffufgsn54/rules"
+          "href": "https://machines.example.com/api/v1/data/enhpgj2mfekarvccewn3wup3/rules"
         }
       }
     }
   },
   "POST /api/v1/data/{name}/restore": {
     "200": {
-      "name": "ntxwgbkude22cspffufgsn54",
-      "you": "prs_0myejvxionckptdbs38",
+      "name": "enhpgj2mfekarvccewn3wup3",
+      "you": "prs_0myeknh00bh9r2kkyxv",
       "documents": 0,
       "bytes": 0,
       "maxDocuments": 25000,
@@ -5103,10 +5066,10 @@
       ],
       "_links": {
         "self": {
-          "href": "https://machines.example.com/api/v1/data/ntxwgbkude22cspffufgsn54"
+          "href": "https://machines.example.com/api/v1/data/enhpgj2mfekarvccewn3wup3"
         },
         "rules": {
-          "href": "https://machines.example.com/api/v1/data/ntxwgbkude22cspffufgsn54/rules"
+          "href": "https://machines.example.com/api/v1/data/enhpgj2mfekarvccewn3wup3/rules"
         }
       }
     }
@@ -5116,59 +5079,59 @@
       "count": 8,
       "urls": [
         {
-          "name": "3xybc764zeuh6u23cfks8cyh",
+          "name": "xas4t9f4tvpuf3r56vugpn8c",
           "kind": "artifact",
           "title": "Team lunch",
-          "url": "https://3xybc764zeuh6u23cfks8cyh.machines.example.com",
+          "url": "https://xas4t9f4tvpuf3r56vugpn8c.machines.example.com",
           "locked": false
         },
         {
-          "name": "kuqxkavzgcr8ych7kre7ryuk",
+          "name": "petqc6dhaptw7nwxfgb2wbx4",
           "kind": "artifact",
           "title": "Team lunch",
-          "url": "https://kuqxkavzgcr8ych7kre7ryuk.machines.example.com",
+          "url": "https://petqc6dhaptw7nwxfgb2wbx4.machines.example.com",
           "locked": false
         },
         {
-          "name": "fbg7fv5stk9hccth86g5d5nx",
+          "name": "bw3x3f7sw3bx6th63wrfuvsz",
           "kind": "artifact",
           "title": "Doomed",
-          "url": "https://fbg7fv5stk9hccth86g5d5nx.machines.example.com",
+          "url": "https://bw3x3f7sw3bx6th63wrfuvsz.machines.example.com",
           "locked": false
         },
         {
-          "name": "xqdtzfjqbmrwbqrjptpaq9bk",
+          "name": "yy3m6rh6yw3g32xmjfqvya53",
           "kind": "artifact",
           "title": "Restored",
-          "url": "https://xqdtzfjqbmrwbqrjptpaq9bk.machines.example.com",
+          "url": "https://yy3m6rh6yw3g32xmjfqvya53.machines.example.com",
           "locked": false
         },
         {
-          "name": "b587n7x3k7zhf732t3x7d2ue",
+          "name": "t3qvmjxawdgujjveg3yet59p",
           "kind": "artifact",
           "title": "Republished",
-          "url": "https://b587n7x3k7zhf732t3x7d2ue.machines.example.com",
+          "url": "https://t3qvmjxawdgujjveg3yet59p.machines.example.com",
           "locked": false
         },
         {
-          "name": "payjsjr95xncfex7sdpsdaam",
+          "name": "xgbay6pwsxbgwsstj3br5dh3",
           "kind": "artifact",
           "title": "Edited",
-          "url": "https://payjsjr95xncfex7sdpsdaam.machines.example.com",
+          "url": "https://xgbay6pwsxbgwsstj3br5dh3.machines.example.com",
           "locked": false
         },
         {
-          "name": "ntxwgbkude22cspffufgsn54",
+          "name": "enhpgj2mfekarvccewn3wup3",
           "kind": "artifact",
           "title": "Team lunch",
-          "url": "https://ntxwgbkude22cspffufgsn54.machines.example.com",
+          "url": "https://enhpgj2mfekarvccewn3wup3.machines.example.com",
           "locked": false
         },
         {
-          "name": "etbvg4fbr4ngefk5hdk9scx5",
+          "name": "t5mkhgs85kvdek7j2tfmrz6j",
           "kind": "port",
           "title": "port 8000 of examples",
-          "url": "https://etbvg4fbr4ngefk5hdk9scx5.machines.example.com",
+          "url": "https://t5mkhgs85kvdek7j2tfmrz6j.machines.example.com",
           "locked": true
         }
       ],
@@ -5181,14 +5144,14 @@
   },
   "PUT /api/v1/urls/{name}/password": {
     "200": {
-      "name": "ntxwgbkude22cspffufgsn54",
+      "name": "enhpgj2mfekarvccewn3wup3",
       "kind": "artifact",
       "title": "Team lunch",
-      "url": "https://ntxwgbkude22cspffufgsn54.machines.example.com",
+      "url": "https://enhpgj2mfekarvccewn3wup3.machines.example.com",
       "locked": true,
       "_links": {
         "self": {
-          "href": "https://machines.example.com/api/v1/urls/ntxwgbkude22cspffufgsn54/password"
+          "href": "https://machines.example.com/api/v1/urls/enhpgj2mfekarvccewn3wup3/password"
         },
         "urls": {
           "href": "https://machines.example.com/api/v1/urls"

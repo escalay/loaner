@@ -407,6 +407,8 @@ export interface ArtifactLook {
   problems: { kind: string; text: string }[]
   /** PNG addresses, open for an hour: a desktop in light, a phone in dark. */
   pictures: { desktop: string; phone: string }
+  /** A picture shows 2,000 px of it: look again with `from` for the rest. */
+  pageHeights: { desktop: number; phone: number }
 }
 export interface ArtifactPerson {
   id: string
@@ -566,9 +568,9 @@ const artifactsOf = (http: Http) => {
       ),
     versions: async (name: string) =>
       (await http<{ versions: ArtifactVersion[] }>('GET', at(name, '/versions'))).versions,
-    /** Opens it in a real browser, on a desktop and a phone, and says what went wrong. */
-    look: (name: string, { path }: { path?: string } = {}) =>
-      http<ArtifactLook>('POST', at(name, '/look'), { query: { path } }),
+    /** Opens it in a real browser, on a desktop and a phone, and says what went wrong; `as` `me` or someone invited. */
+    look: (name: string, options: { path?: string; as?: string; from?: number } = {}) =>
+      http<ArtifactLook>('POST', at(name, '/look'), { query: options }),
     /** Publishes an earlier version's files again, as a new version. */
     restore: (name: string, versions: { baseVersion: number; version: number }) =>
       http<PublishedArtifact>('POST', at(name, '/restore'), { body: versions }),

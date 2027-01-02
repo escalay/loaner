@@ -13,6 +13,7 @@ import type { TemplatesRepo } from '../../templates/repo.js'
 const BROWSER_TEMPLATE = 'browser'
 const SCRIPT = readFileSync(new URL('./open-page.mjs', import.meta.url))
 const LIMIT_MS = 45_000
+const ANSWER_MS = 50_000
 const BUILD_MS = 15 * 60_000
 export const PICTURES = ['desktop', 'phone'] as const
 export type Picture = (typeof PICTURES)[number]
@@ -23,11 +24,15 @@ export interface PageToOpen {
   origin?: string
   /** A path that lets the browser in first, where the page is locked. */
   enter?: string
+  /** How far down the pictures start, in pixels. */
+  from?: number
 }
 export interface Seen {
   title: string
   problems: { kind: string; text: string }[]
   pictures: Record<Picture, Uint8Array>
+  /** How tall the page is on each screen, in pixels; a picture shows 2,000 of them. */
+  tall: Record<Picture, number>
 }
 export type Browse = (page: PageToOpen) => Promise<Seen>
 
@@ -71,7 +76,7 @@ export const machineBrowser = ({
     })
   }
 
-  return async ({ url, origin, enter }) => {
+  const look: Browse = async ({ url, origin, enter, from = 0 }) => {
     const template = await browser()
     const reach = new URL(origin ?? url)
     const machine = await pool.create({
@@ -96,7 +101,7 @@ export const machineBrowser = ({
       const guest = await pool.guestOf(machine.id)
       await writeBytes(guest, '/tmp/open-page.mjs', SCRIPT)
       const { stdout, stderr } = await run(guest, `timeout ${LIMIT_MS / 1000} node "$p"`, '/tmp/open-page.mjs', {
-        input: JSON.stringify({ url, origin, enter }),
+        input: JSON.stringify({ url, origin, enter, from }),
       })
       const last = text(stdout).trim().split('\n').at(-1) ?? ''
       const found = last.startsWith('{') ? (JSON.parse(last) as Partial<Seen> & { failed?: string }) : {}
@@ -108,10 +113,30 @@ export const machineBrowser = ({
       return {
         title: found.title ?? '',
         problems: found.problems,
+        tall: found.tall ?? { desktop: 0, phone: 0 },
         pictures: { desktop: await pictureOf('desktop'), phone: await pictureOf('phone') },
       }
     } finally {
       await pool.stop(machine.id, 'requested', 'it looked at an artifact').catch(() => undefined)
     }
+  }
+  // Agents' clients give up after about a minute: a busy server says so before they do, and tidies up behind it
+  return async (page) => {
+    let timer: NodeJS.Timeout | undefined
+    const late = new Promise<never>((_, reject) => {
+      timer = setTimeout(
+        () =>
+          reject(
+            new ProblemError('unavailable', {
+              detail: 'The server is too busy to open a browser right now: try again in a minute.',
+              headers: { 'retry-after': '60' },
+            }),
+          ),
+        ANSWER_MS,
+      )
+    })
+    const looking = look(page)
+    looking.catch(() => undefined)
+    return Promise.race([looking, late]).finally(() => clearTimeout(timer))
   }
 }

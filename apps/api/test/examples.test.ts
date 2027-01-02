@@ -55,6 +55,7 @@ const app = await createApp({
   browse: async () => ({
     title: 'Team lunch',
     problems: [],
+    tall: { desktop: 900, phone: 1400 },
     pictures: { desktop: new Uint8Array([137, 80, 78, 71]), phone: new Uint8Array([137, 80, 78, 71]) },
   }),
   drivers: [unkernelDriver(), templatesOnly],

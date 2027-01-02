@@ -1,7 +1,7 @@
 // Runs inside a machine of the `browser` template: opens a page in headless Chromium at two widths, and prints what went
 // wrong as JSON. Speaks the DevTools protocol over Node's own WebSocket, so it needs nothing installed.
-// Input on stdin: { url, origin?, enter? } (origin: where the page's host is reached when its name leads nowhere from
-// here; enter: a path that lets the browser into a locked page first).
+// Input on stdin: { url, origin?, enter?, from? } (origin: where the page's host is reached when its name leads nowhere from
+// here; enter: a path that lets the browser in first, past a lock or as someone; from: how far down the pictures start).
 import { spawn } from 'node:child_process'
 import { writeFileSync } from 'node:fs'
 import http from 'node:http'
@@ -152,7 +152,14 @@ if (input.enter) {
   const open = new Promise((resolve) => (loaded = resolve))
   await send('Page.navigate', { url: `${base}${input.enter}?next=/_loaner/theme-1.css` })
   await Promise.race([open, sleep(5_000)])
+  // A personal link opens the page on its way in: only the visits below count
+  problems.length = 0
 }
+
+/** As tall as one picture gets: models that read images shrink a taller one until its text is gone. */
+const PICTURE = 2000
+const { from = 0 } = input
+const tall = {}
 
 /** Loads the page at a width and waits until it has gone quiet. */
 const visit = async ({ name, width, height, mobile, dark }) => {
@@ -193,20 +200,31 @@ const visit = async ({ name, width, height, mobile, dark }) => {
       `At ${width} px wide the page scrolls sideways by ${seen.wide} px${seen.widest.length ? ` (${seen.widest.join(', ')})` : ''}.`,
     )
   if (!seen.words) note('empty', `At ${width} px wide the page shows no text.`)
-  await send('Emulation.setDeviceMetricsOverride', {
-    width,
-    height: Math.max(height, seen.tall),
-    deviceScaleFactor: 1,
-    mobile,
+  // Scrolled through once, for what only appears when it comes into view
+  await send('Runtime.evaluate', {
+    awaitPromise: true,
+    expression: `(async () => {
+      for (let y = 0; y < Math.min(document.documentElement.scrollHeight, 20000); y += innerHeight) {
+        scrollTo(0, y)
+        await new Promise((done) => setTimeout(done, 60))
+      }
+      scrollTo(0, 0)
+      await new Promise((done) => setTimeout(done, 200))
+    })()`,
   })
-  await sleep(200)
-  const shot = await send('Page.captureScreenshot', { format: 'png' })
+  const y = Math.min(from, Math.max(0, seen.tall - 200))
+  const shot = await send('Page.captureScreenshot', {
+    format: 'png',
+    captureBeyondViewport: true,
+    clip: { x: 0, y, width, height: Math.min(PICTURE, Math.max(height, seen.tall) - y), scale: 1 },
+  })
   if (shot.data) writeFileSync(`/tmp/${name}.png`, Buffer.from(shot.data, 'base64'))
+  tall[name] = seen.tall
   return seen.title
 }
 
 const title = await visit({ name: 'desktop', width: 1280, height: 800, mobile: false, dark: false })
 await visit({ name: 'phone', width: 375, height: 760, mobile: true, dark: true })
-console.log(JSON.stringify({ title, problems }))
+console.log(JSON.stringify({ title, problems, tall }))
 browser.kill()
 process.exit(0)

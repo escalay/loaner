@@ -97,6 +97,7 @@ export const busySave = (error: Error) =>
   })
 
 const POWEROFF_GRACE_MS = 5_000
+const BOOT_LIMIT_MS = 90_000
 const MIB = 1024 * 1024
 /** How often disk use is checked, and the share of its limit at which a machine is warned. */
 const DISK_EVERY_MS = 60_000
@@ -503,15 +504,17 @@ export const createPool = ({
     try {
       guest =
         warmGuest ||
-        (await driver.boot({
-          distro,
-          memoryMiB,
-          cpus: row.cpus,
-          snapshot: spec.snapshot?.bytes,
-          network: policy,
-          onDenied: network.attach(row.id, policy, row.owner),
-          ...(spec.template ? { template: spec.template.source } : {}),
-        }))
+        (await inTime(
+          driver.boot({
+            distro,
+            memoryMiB,
+            cpus: row.cpus,
+            snapshot: spec.snapshot?.bytes,
+            network: policy,
+            onDenied: network.attach(row.id, policy, row.owner),
+            ...(spec.template ? { template: spec.template.source } : {}),
+          }),
+        ))
       // The guest answers exec only once its user space runs: wait for that before calling it running
       if (!warmGuest) await ready(guest)
     } catch (error) {
@@ -915,6 +918,23 @@ export const createPool = ({
 }
 
 export type MachinePool = ReturnType<typeof createPool>
+
+/** A boot that hangs (a Docker engine that stopped answering) gives its slot back; a guest that comes late is stopped. */
+const inTime = async (booting: Promise<Guest>) => {
+  let timer: NodeJS.Timeout | undefined
+  let late = false
+  const limit = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      late = true
+      reject(new Error(`it took more than ${BOOT_LIMIT_MS / 1000} s`))
+    }, BOOT_LIMIT_MS)
+  })
+  booting.then(
+    (guest) => late && guest.stop(),
+    () => undefined,
+  )
+  return Promise.race([booting, limit]).finally(() => clearTimeout(timer))
+}
 
 /** Waits for the guest to answer an exec: its user space is up and its command channel listens. */
 const ready = async (guest: Guest) => {

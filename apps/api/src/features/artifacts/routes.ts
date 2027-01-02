@@ -349,7 +349,7 @@ export const routes = {
     tags: [TAG],
     summary: 'Open it in a browser and see',
     description:
-      'Opens the artifact in a real browser, as a visitor with only the URL sees it: on a desktop, and on a phone in dark. Answers what went wrong (script errors, what was blocked or missing, a page too wide for a phone) and a picture of each, kept for an hour. Takes about ten seconds, on a machine that is gone afterwards.',
+      'Opens the artifact in a real browser, as a visitor with only the URL sees it, or `as` someone invited: on a desktop, and on a phone in dark. Answers what went wrong (script errors, what was blocked or missing, a page too wide for a phone) and a picture of each, kept for an hour. Takes about ten seconds, on a machine that is gone afterwards.',
     request: {
       params,
       query: z.object({
@@ -359,6 +359,13 @@ export const routes = {
           .regex(/^\/(?!\/)/)
           .optional()
           .openapi({ description: 'Another page of it, e.g. /about.' }),
+        as: z.string().max(80).optional().openapi({
+          description:
+            'Look as someone invited: their id, or `me` for the owner. Without it, as a visitor with only the URL.',
+        }),
+        from: z.coerce.number().int().min(0).max(100_000).optional().openapi({
+          description: 'Start the pictures this many pixels down, for the rest of a long page.',
+        }),
       }),
     },
     responses: {
@@ -370,6 +377,10 @@ export const routes = {
             version: z.number().int(),
             title: z.string(),
             problems: z.array(z.object({ kind: z.string(), text: z.string() })),
+            pageHeights: z.object({ desktop: z.number().int(), phone: z.number().int() }).openapi({
+              description:
+                'How tall the page is on each screen, in pixels. A picture shows 2,000 of them, starting at `from`.',
+            }),
             pictures: z
               .object({ desktop: z.string(), phone: z.string() })
               .openapi({ description: 'PNGs that open with no key for an hour. Look at both.' }),

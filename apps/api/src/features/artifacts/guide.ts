@@ -25,6 +25,7 @@ export const GUIDE_TOPICS = {
   data: { about: 'a database for what people do on the page; its calls and rules', file: 'references/save-data.md' },
   people: { about: 'inviting someone to write, personal links', file: 'references/invite-people.md' },
   privacy: { about: 'a password on this or any other URL', file: 'references/keep-it-private.md' },
+  http: { about: 'each tool as an HTTP call, a command and an SDK method', file: 'references/without-mcp.md' },
   'starter-dashboard': { about: 'a whole page: figures, a line, bars, a table', starter: 'dashboard' },
   'starter-document': { about: 'a whole page: a decision, facts, a diagram, questions', starter: 'document' },
   'starter-tracker': { about: 'a whole page: a board people change together', starter: 'tracker' },
@@ -39,9 +40,28 @@ const fileText = (path: string) => {
   return text
 }
 
+/** The playbooks link each other by file; here each is a topic. */
+const asTopics = (text: string) =>
+  Object.entries(GUIDE_TOPICS).reduce(
+    (said, [topic, found]) =>
+      'file' in found
+        ? said.replace(
+            new RegExp(
+              `\\[([^\\]]+)\\]\\((?:references/)?${found.file.replace('references/', '').replace('.md', '\\.md')}(?:#[a-z-]+)?\\)`,
+              'g',
+            ),
+            (_, words: string) =>
+              found.file.includes(`/${words}.`)
+                ? `artifact_guide \`${topic}\``
+                : `${words} (artifact_guide \`${topic}\`)`,
+          )
+        : said,
+    text,
+  )
+
 /** One topic's text, or the start page when none is named. */
 export const guideText = (topic?: GuideTopic) => {
-  if (!topic) return fileText('SKILL.md').replace(/^---[\s\S]*?\n---\n+/, '')
+  if (!topic) return asTopics(fileText('SKILL.md').replace(/^---[\s\S]*?\n---\n+/, ''))
   const found = GUIDE_TOPICS[topic]
-  return 'starter' in found ? starter(found.starter) : fileText(found.file)
+  return 'starter' in found ? starter(found.starter) : asTopics(fileText(found.file))
 }

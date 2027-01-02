@@ -32,6 +32,7 @@ const hashOf = (token: string) => createHash('sha256').update(token).digest('hex
 const TOKEN = /^[a-z0-9]{40}$/
 const MAX_PEOPLE = 500
 const SEEN_EVERY_MS = 60_000
+const PASS_MS = 3 * 60_000
 
 export const createPeople = (db: Db) => {
   const list = (artifact: string) =>
@@ -52,8 +53,18 @@ export const createPeople = (db: Db) => {
     return person
   }
 
+  /** Short-lived stand-ins for a link, for Loaner's own browser: they leave no trace on the person. */
+  const passes = new Map<string, { person: string; until: number }>()
+
   return {
     list,
+    /** Opens the artifact as this person for a few minutes, like a link of theirs. */
+    pass: (person: string) => {
+      for (const [token, { until }] of passes) if (until < Date.now()) passes.delete(token)
+      const token = randomLetters(40).toLowerCase()
+      passes.set(token, { person, until: Date.now() + PASS_MS })
+      return token
+    },
     /** The owner as a person, made the first time something needs them. */
     owner: async (artifact: string) => {
       const find = async () =>
@@ -100,6 +111,9 @@ export const createPeople = (db: Db) => {
     /** Whose link this is, on this artifact; undefined once they are taken off. */
     byToken: async (artifact: string, token: string) => {
       if (!TOKEN.test(token)) return undefined
+      const pass = passes.get(token)
+      if (pass)
+        return pass.until < Date.now() ? undefined : (await list(artifact)).find((one) => one.id === pass.person)
       const [found] = await db
         .select({ person: people })
         .from(links)

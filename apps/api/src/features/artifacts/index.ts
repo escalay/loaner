@@ -211,7 +211,7 @@ export const feature: Feature = {
         {
           topic: topic ?? null,
           text: guideText(topic),
-          topics: TOPICS.map((one) => ({ topic: one, about: GUIDE_TOPICS[one].about })),
+          topics: topic ? [] : TOPICS.map((one) => ({ topic: one, about: GUIDE_TOPICS[one].about })),
           _links: linksOf(originOf(c), { self: GUIDE_PATH, artifacts: PATH }),
         },
         200,
@@ -371,11 +371,17 @@ export const feature: Feature = {
           detail:
             'A machine can’t reach this server at localhost: set DATA_ORIGIN (http://host.docker.internal:4400 on your own computer).',
         })
-      const wanted = c.req.valid('query').path ?? '/'
-      const pass = (await locks.get(row.name)) ? await locks.pass(row.name) : undefined
+      const { path: wanted = '/', as: who, from } = c.req.valid('query')
+      const person = who === undefined ? undefined : await personOf(row.name, who)
+      const enter = person
+        ? `${JOIN}${people.pass(person.id)}`
+        : (await locks.get(row.name))
+          ? `${PASS}${await locks.pass(row.name)}`
+          : undefined
       const seen = await look.open({
         url: `${shareUrl(origin, row.name, hosts, env.PUBLIC_HOST)}${wanted}`,
-        ...(pass ? { enter: `${PASS}${pass}` } : {}),
+        ...(enter ? { enter } : {}),
+        ...(from ? { from } : {}),
         ...(publicOrigin ? {} : { origin: env.DATA_ORIGIN! }),
       })
       const pictureOf = (picture: string) => `${publicOrigin ?? origin}${LOOKS_PATH}/${seen.id}/${picture}.png`
@@ -385,6 +391,7 @@ export const feature: Feature = {
           version: row.version,
           title: seen.title,
           problems: seen.problems,
+          pageHeights: seen.tall,
           pictures: { desktop: pictureOf('desktop'), phone: pictureOf('phone') },
           _links: linksOf(origin, { artifact: `${PATH}/${row.name}` }),
         },

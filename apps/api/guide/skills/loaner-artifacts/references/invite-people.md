@@ -7,6 +7,8 @@ personal link.
    or `admin` for a co-owner who may change what the rules keep for owners.
 2. **Give the user the link the answer holds,** and say whose it is. It is shown once. It works on all of that person's
    devices, so one link each, never one link for a group: whoever opens it writes under that name.
+Opened, it goes straight in, even where the URL asks for a [password](keep-it-private.md). So on a locked page too,
+   the link alone is enough: it must reach only them.
 3. **Give the user a link of their own** if the page needs them to write: artifact_link with only `artifact`. The plain
    URL shows them the page as any visitor sees it. The page calls them "Owner" until change_artifact_person gives them a
    name.

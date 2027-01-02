@@ -37,16 +37,19 @@ it('answers what went wrong, with a picture of each screen that opens with no ke
         title: 'Lunch',
         problems: [{ kind: 'script error', text: 'x is not defined' }],
         pictures: { desktop: PNG, phone: PNG },
+        tall: { desktop: 900, phone: 2600 },
       }
     },
   })
   const name = await publish()
-  const { status, body } = await post(`/api/v1/artifacts/${name}/look?path=/about`)
+  const { status, body } = await post(`/api/v1/artifacts/${name}/look?path=/about&from=600`)
   expect([status, body.problems]).toEqual([200, [{ kind: 'script error', text: 'x is not defined' }]])
   expect(opened[0]).toMatchObject({
     url: `http://${name}.localhost/about`,
     origin: 'http://host.docker.internal:4400',
+    from: 600,
   })
+  expect(body.pageHeights).toEqual({ desktop: 900, phone: 2600 })
   expect(opened[0]).not.toHaveProperty('enter')
   for (const picture of [body.pictures.desktop, body.pictures.phone]) {
     const shown = await app.request(new URL(picture).pathname)
@@ -55,6 +58,17 @@ it('answers what went wrong, with a picture of each screen that opens with no ke
   // A locked page lets this browser in, and only it
   await post(`/api/v1/artifacts/${await publish('green kettle')}/look`)
   expect(opened[1]!.enter).toMatch(/^\/_loaner\/pass\/\w+$/)
+  // As someone invited, it comes in by a link of its own, and doesn't count as their visit
+  const invited = (await post(`/api/v1/artifacts/${name}/people`, { name: 'Ana' })).body as { id: string }
+  await post(`/api/v1/artifacts/${name}/look?as=${invited.id}`)
+  const host = `${name}.localhost`
+  const joined = await app.request(`http://${host}${opened[2]!.enter}`, { headers: { host } })
+  expect([joined.status, joined.headers.get('set-cookie')]).toEqual([303, expect.stringContaining('loaner')])
+  const { people } = (await (await app.request(`/api/v1/artifacts/${name}/people`)).json()) as {
+    people: { name: string; seenAt: string | null }[]
+  }
+  expect(people.find((one) => one.name === 'Ana')!.seenAt).toBeNull()
+  expect((await post(`/api/v1/artifacts/${name}/look?as=prs_nobody`)).status).toBe(404)
 })
 
 it('builds its browser at the first look, once, and says to come back', async () => {

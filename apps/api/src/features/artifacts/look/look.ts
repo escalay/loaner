@@ -29,12 +29,12 @@ export const createLook = ({ browse, dir }: { browse: Browse; dir: string }) => 
     open: async (page: PageToOpen): Promise<Looked> => {
       await emptied
       await sweep()
-      const { title, problems, pictures } = await browse(page)
+      const { title, problems, pictures, tall } = await browse(page)
       const id = randomLetters(32).toLowerCase()
       await mkdir(join(dir, id), { recursive: true })
       for (const picture of PICTURES) await writeFile(join(dir, id, `${picture}.png`), pictures[picture])
       kept.set(id, Date.now() + KEPT_MS)
-      return { id, title, problems }
+      return { id, title, problems, tall }
     },
     picture: async (id: string, picture: Picture) =>
       (kept.get(id) ?? 0) > Date.now() ? readFile(join(dir, id, `${picture}.png`)).catch(() => undefined) : undefined,

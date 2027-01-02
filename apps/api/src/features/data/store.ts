@@ -218,7 +218,10 @@ export const createDataStore = ({ dir, maxBytes = DEFAULT_MAX_BYTES }: { dir: st
       })
     if (!accessTo(rules, viewer, path, row?.by).write)
       throw new ProblemError('forbidden', {
-        detail: `${path} can't be written here: its rules ask for more than ${viewer.level === 'view' ? 'the link alone, which only reads' : `"${viewer.level}"`}.`,
+        detail:
+          viewer.level === 'admin'
+            ? `${path} belongs to one person, and its rules let nobody else write it, owners included.`
+            : `${path} can't be written here: its rules ask for more than ${viewer.level === 'view' ? 'the link alone, which only reads' : 'being invited: an owner, or the person it belongs to'}.`,
       })
     if (op.ifVersion !== undefined ? op.ifVersion !== (row?.version ?? 0) : strict && row && op.op !== 'create')
       throw new ProblemError('conflict', {

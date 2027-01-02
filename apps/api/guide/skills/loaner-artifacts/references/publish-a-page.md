@@ -12,12 +12,14 @@
    100 KB in a file of its own and `fetch('data/sales.csv')` it.
    - Leave `name` out: the URL is then random, and only people you give it to can find it. A name you choose can be
      guessed, so treat that page as public.
-- Private? Send `password` with it ([keep-it-private](keep-it-private.md)).
+   - Private? Send `password` with it ([keep-it-private](keep-it-private.md)).
 3. **Read the answer.** It has the `url`, the `version` and `warnings`. Fix each warning.
-4. **Look at it** with look_at_artifact. It opens the page in a real browser, on a desktop and on a phone in dark, and
-   names script errors, blocked or missing files, and a page too wide for a phone. Open both pictures if you can see
-   images. The first look on a server answers 409 while its browser is built: try again in two minutes.
-5. **Give the user the URL** with one sentence on what the page is.
+4. **Look at it** with look_at_artifact. It opens the page in a real browser, on a desktop and on a phone in dark, shows you
+   both, and names script errors, blocked or missing files, and a page too wide for a phone. `as: "me"` looks as the
+   owner, for what only invited people see. A page taller than 2,000 px: look again with `from`. The first look on a
+   server answers 409 while its browser is built: try again in two minutes.
+5. **Give the user the URL** with one sentence on what the page is. An address with `localhost` opens only on the computer
+   Loaner runs on: say so, before they send it to anyone.
 
 **A folder on a computer** (a built site, pictures, a big dataset): upload_artifact answers one command that publishes it,
 with no key. Run it where the folder is, and again after each change. For a site with a build step, build it first and send

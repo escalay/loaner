@@ -64,7 +64,8 @@ An artifact is a page, or a small site of files, served by Loaner itself. Anyone
 2. `POST /api/v1/artifacts` (publish_artifact) with `{"files": [{"path": "index.html", "content": "<!doctype html>…"}]}`
    answers its `name`, `url`, `version` and `warnings`. Each warning is something a browser would block without a word.
 3. `POST /api/v1/artifacts/{name}/look` (look_at_artifact) opens it in a real browser and answers its `problems`, with a
-   picture of a desktop and of a phone. Fix what it found before you hand the URL over.
+   picture of a desktop and of a phone. Fix what it found before you hand the URL over. The first look on a server answers
+   `409` while its browser is built (two minutes, once).
 4. To change it: `POST /api/v1/artifacts/{name}/edits` (edit_artifact) with `{"baseVersion": 1, "edits": [{"oldText": "…",
    "newText": "…"}]}`, or `POST /api/v1/artifacts/{name}/versions` (publish_artifact with `name` and `baseVersion`) with
    whole files. The URL stays. A `409` says which version is live now: read it again
@@ -81,8 +82,8 @@ change at once. You read and write it with `POST /api/v1/data/{name}/query` (db_
 `PUT /api/v1/data/{name}/rules` (db_set_rules) changes who may do what. An app deployed with `data: true` has the same
 database for its server, and it outlives every deploy.
 
-The whole of it, with a table of every call over HTTP and from the command line:
-[the loaner-artifacts skill]({{origin}}/skills/loaner-artifacts/SKILL.md).
+Every call, over HTTP and from the command line: [without-mcp]({{origin}}/skills/loaner-artifacts/references/without-mcp.md).
+What makes a page good: [the loaner-artifacts skill]({{origin}}/skills/loaner-artifacts/SKILL.md).
 
 ## A password on any URL
 

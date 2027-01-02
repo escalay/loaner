@@ -4,9 +4,9 @@ Anyone with an artifact's URL can read it. When only some people should, ask for
 deployed app and on a shared port, and the app behind it needs no change.
 
 1. **Lock it from the start:** publish_artifact with `password` (deploy_app and share_port take one too). It is then never
-   open, not even for a moment. For something already online, lock_url with its `name`.
-2. **Let Loaner make one up** unless the user gave you one: lock_url without `password` answers one that is easy to read
-   out. It is shown once.
+   open, not even for a moment. If the user gave you none, make up four unrelated words.
+2. **Already online?** lock_url with its `name`. Without `password`, Loaner makes one up that is easy to read out, and
+   shows it once.
 3. **Give the user the URL and the password,** and say people should get them apart: the link in a message, the password
    some other way.
 
@@ -17,7 +17,8 @@ deployed app and on a shared port, and the app behind it needs no change.
 | anyone may see it now | unlock_url, when the user asks for it |
 
 - A browser that gave it stays in for 30 days. After ten wrong tries in ten minutes it has to wait.
-- People [invited](invite-people.md) to an artifact come in with their own links, and are never asked.
+- People [invited](invite-people.md) to an artifact come in with their own links, and are never asked. Where people should
+  write, their link is all they need; the password is for those who only look.
 - A program sends it as a header: `curl -H 'x-loaner-password: …' <url>`. A webhook sender that can't set headers can't
   get in, so leave what it calls unlocked.
 - One password for everyone says nothing about who someone is. If you need to know who wrote what, invite them by name.

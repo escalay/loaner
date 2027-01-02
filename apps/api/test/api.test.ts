@@ -59,6 +59,7 @@ const app = await createApp({
   browse: async () => ({
     title: 'Team lunch',
     problems: [],
+    tall: { desktop: 900, phone: 1400 },
     pictures: { desktop: new Uint8Array([137, 80, 78, 71]), phone: new Uint8Array([137, 80, 78, 71]) },
   }),
   drivers: [unkernelDriver(), templatesOnly],
@@ -120,7 +121,7 @@ describe('the API', () => {
 
   it('tells an agent without MCP how to call each artifact, data and URL tool, over HTTP and as a command', async () => {
     const rows = guideFiles(GUIDE_DIR)
-      .get('skills/loaner-artifacts/SKILL.md')!
+      .get('skills/loaner-artifacts/references/without-mcp.md')!
       .split('\n')
       .filter((line) => line.startsWith('| '))
     const { paths } = (await doc()) as { paths: Record<string, Record<string, { tags?: string[] }>> }

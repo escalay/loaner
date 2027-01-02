@@ -107,30 +107,39 @@ export const tools: McpTool[] = [
     name: 'look_at_artifact',
     title: 'See an artifact in a browser',
     description:
-      'Opens an artifact in a real browser as a visitor sees it, on a desktop and on a phone in dark, and answers what went wrong (script errors, blocked or missing files, a page too wide for a phone) with a picture of each. Use it after publishing and before you give the user the URL; open both pictures if you can see images.',
-    input: z.object({ name, path: z.string().optional().describe('Another page of it, e.g. /about.') }),
+      'Opens an artifact in a real browser, on a desktop and on a phone in dark, and answers what went wrong (script errors, blocked or missing files, a page too wide for a phone) with a picture of each. Use it after publishing and before you give the user the URL. It sees what a visitor with only the URL sees; pass `as` to see what someone invited does, buttons to write included.',
+    input: z.object({
+      name,
+      path: z.string().optional().describe('Another page of it, e.g. /about.'),
+      as: z.string().optional().describe('"me" for the owner, or an id from list_artifact_people.'),
+      from: z
+        .number()
+        .int()
+        .optional()
+        .describe('Start the pictures this many pixels down: for the rest of a long page.'),
+    }),
     annotations: { readOnlyHint: true, openWorldHint: false },
     cli: {
       name: 'artifact look',
       examples: [{ run: 'artifact look <name>', about: 'What a visitor sees, and what broke' }],
     },
-    call: ({ name: artifact, path }) => ({ method: 'POST', path: at(artifact, '/look'), query: path ? { path } : {} }),
+    call: ({ name: artifact, ...query }) => ({ method: 'POST', path: at(artifact, '/look'), query }),
     summarize: (l: {
       title: string
       version: number
       problems: { kind: string; text: string }[]
       pictures: Record<string, string>
+      pageHeights: Record<string, number>
     }) =>
       [
         l.problems.length
           ? `"${l.title}" (version ${l.version}) opened with ${l.problems.length} ${l.problems.length === 1 ? 'problem' : 'problems'}:`
           : `"${l.title}" (version ${l.version}) opened with no errors. Look at the pictures before you call it done:`,
         ...l.problems.map((one) => `- ${one.kind}: ${one.text}`),
-        `Desktop: ${l.pictures.desktop}`,
-        `Phone, dark: ${l.pictures.phone}`,
+        `Desktop (the page is ${l.pageHeights.desktop} px tall, a picture shows 2000): ${l.pictures.desktop}`,
+        `Phone, dark (${l.pageHeights.phone} px tall): ${l.pictures.phone}`,
       ].join('\n'),
-    links: (l: { pictures: Record<string, string> }) =>
-      Object.entries(l.pictures).map(([picture, uri]) => ({ uri, name: `${picture}.png`, mimeType: 'image/png' })),
+    images: (l: { pictures: Record<string, string> }) => Object.values(l.pictures).map((url) => new URL(url).pathname),
   }),
   mcpTool({
     name: 'edit_artifact',
