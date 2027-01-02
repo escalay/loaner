@@ -109,6 +109,20 @@ await Promise.all([machine, ...copies.map((copy) => copy.machine)].map((one) => 
 [SDK's README](packages/sdk/README.md) covers the rest, and [examples/](examples/) has whole programs to copy: sharing
 a server, a machine held to one host, and the fixes above.
 
+## Put a page online
+
+Not everything needs a machine. Ask your agent for a report, a dashboard, a tracker or a poll, and it publishes an
+**artifact**: a page at a URL of its own, online at once, with every version kept.
+
+```sh
+npx loaner-sdk publish ./site                    # prints its URL
+npx loaner-sdk publish ./site --name team-lunch  # the next version, at the same URL
+```
+
+Anyone with the URL can look. People you invite by name can write to the page's small live database, and every open page
+shows the change at once. There is a theme, a guide for agents and four pages to start from:
+[how artifacts work](docs/artifacts.md).
+
 ## What a machine can do
 
 - Run commands and scripts, short or long (a 202 and a `Location` to follow past 25 seconds), with stdin, signals

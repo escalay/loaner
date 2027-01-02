@@ -175,7 +175,16 @@ Both point at ordinary commands, so `read_output` and `GET /api/v1/commands/{id}
 - **Dot files** (`.env`, `.git`) are never served by the static server. An app with its own server decides for
   itself what it serves.
 
+## Data
+
+A deploy with `data: true` gives the app's server a document database kept apart from its machine, so it is still there
+after the next deploy. It is the one artifacts have ([artifacts.md](artifacts.md)), with the app's server as its only
+user. `LOANER_DATA_URL` and `LOANER_DATA_TOKEN` are set for its build and start; `dataClient()` from `loaner-sdk/data`
+reads them. The token opens that database and nothing else, stays the same across deploys, and ends with `data: false`
+or the deployment. Its machine's network rules name Loaner's own address, which may be a private one.
+
 ## Supervision
+
 
 `superviseDeployments` (`supervisor.ts`) looks at every deployment each 5 s:
 

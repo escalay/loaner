@@ -32,10 +32,11 @@ What comes next, in order. Each item becomes issues and pull requests when it st
   CLI, the SDK or an MCP tool. Previews with a time limit beside long-lived apps. The plan:
   [deployments.md](deployments.md).
 
-## Next: artifacts
+## 0.10.0: artifacts
 
-- **Pages online at once**, with no machine and no build: versions, a built-in theme, a guide for agents, and next a small
-  live database, invited people and data that outlives a deployment's machine. The plan: [artifacts.md](artifacts.md).
+- **Pages online at once**, with no machine and no build: versions, a theme, a guide for agents, a small live database,
+  invited people, and the same database for deployed apps, where it outlives their machine ([artifacts.md](artifacts.md)).
+- **Next for them:** uploads by visitors, who is looking right now, comments, and a page that runs code on a machine.
 
 ## Later
 

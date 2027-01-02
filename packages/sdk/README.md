@@ -38,6 +38,29 @@ with a `start` script need nothing else. `deployments.logs(name, { of: 'app' })`
 `kind: 'app'` keeps it running until `deployments.delete(name)`. `deployments.create` deploys a git repository or a
 folder on a machine instead.
 
+## Pages and their data
+
+```ts
+const { artifacts } = loanerClient({ url, key })
+const page = await artifacts.publish({ 'index.html': '<title>Lunch</title><h1>Team lunch</h1>' })
+console.log(page.url, page.warnings) // online already
+await artifacts.update(page.name, { 'index.html': '…' }, { baseVersion: page.version })
+const { link } = await artifacts.invite(page.name, 'Ana') // her own link: she can write
+const { documents } = await artifacts.data(page.name).query({ collection: 'votes' })
+```
+
+A folder: `npx loaner-sdk publish ./site`, and again with `--name` for its next version.
+
+In an app deployed with `data: true`, its server keeps documents that outlive every deploy:
+
+```ts
+import { dataClient } from 'loaner-sdk/data'
+
+const db = dataClient()
+await db.collection('notes').add({ text: 'hello', at: Date.now() })
+db.collection('notes').orderBy('at').onSnapshot(({ docs }) => console.log(docs.map((doc) => doc.data())))
+```
+
 ## The `loaner` command
 
 The package's bin: every MCP tool as `loaner <noun> <verb>`, and three jobs for what tools can't carry.
