@@ -15,13 +15,15 @@ import type { People, Person } from './people.js'
 import type { ArtifactFile } from './schema.js'
 import type { Artifacts } from './store.js'
 
-const LIBRARIES = ['https://cdn.jsdelivr.net', 'https://cdnjs.cloudflare.com', 'https://unpkg.com']
+/** Google's fonts by the same names, from a service that keeps no record of who loads them. */
+export const FONTS = { styles: 'https://api.fonts.coollabs.io', files: 'https://cdn.fonts.coollabs.io' }
+export const LIBRARIES = ['https://cdn.jsdelivr.net', 'https://cdnjs.cloudflare.com', 'https://unpkg.com']
 
 export const CONTENT_POLICY = [
   "default-src 'self' data: blob:",
   `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob: ${LIBRARIES.join(' ')}`,
-  `style-src 'self' 'unsafe-inline' https://fonts.googleapis.com ${LIBRARIES.join(' ')}`,
-  `font-src 'self' data: https://fonts.gstatic.com ${LIBRARIES.join(' ')}`,
+  `style-src 'self' 'unsafe-inline' ${FONTS.styles} ${LIBRARIES.join(' ')}`,
+  `font-src 'self' data: ${FONTS.files} ${LIBRARIES.join(' ')}`,
   "connect-src 'self' data: blob:",
   "object-src 'none'",
   "base-uri 'self'",
@@ -105,6 +107,7 @@ export const artifactServer = ({
   rules,
   hosts,
   publicHost,
+  addressHeader,
   isOn,
 }: {
   artifacts: Artifacts
@@ -113,6 +116,7 @@ export const artifactServer = ({
   rules: RulesRepo
   hosts: PortHosts
   publicHost?: string
+  addressHeader?: string
   isOn: () => Promise<boolean>
 }) => {
   // Sent over https only, and for this host alone, wherever the server has a public one
@@ -169,8 +173,10 @@ export const artifactServer = ({
         })
       }
     }
+    const from = addressHeader ? request.headers.get(addressHeader) : null
     return data(request, name, {
       name: artifact,
+      ...(from ? { from } : {}),
       // Asked each time: someone taken off, or a rule changed, counts from the next call or event on
       readerOf: async (): Promise<{ viewer: Viewer; rules: Rule[] }> => ({
         viewer: viewerOf(await personIn(artifact, request)),
@@ -180,7 +186,14 @@ export const artifactServer = ({
     })
   }
 
-  return async (request: Request): Promise<Response | undefined> => {
+  /** Whether this is someone of the artifact, or someone opening a link that makes them one. */
+  const isKnown = async (artifact: string, request: Request) => {
+    const { pathname } = new URL(request.url)
+    const token = pathname.startsWith(JOIN) ? pathname.slice(JOIN.length) : tokenIn(request)
+    return token !== undefined && (await people.byToken(artifact, token)) !== undefined
+  }
+
+  const serve = async (request: Request): Promise<Response | undefined> => {
     const url = new URL(request.url)
     const host = (request.headers.get('host') ?? url.host).toLowerCase()
     const name = hosts.slugOf(host) ?? (publicHost ? hosts.slugOf(host, publicHost) : undefined)
@@ -208,4 +221,6 @@ export const artifactServer = ({
     if (request.method === 'HEAD') return new Response(null, { headers: sized })
     return new Response(new Uint8Array(await artifacts.read(file)), { headers: sized })
   }
+
+  return { serve, isKnown }
 }

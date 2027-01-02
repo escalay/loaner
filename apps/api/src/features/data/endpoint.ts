@@ -13,8 +13,10 @@ import type { DataStore, Op, Reader } from './store.js'
 const MAX_BODY_BYTES = 4 * 1024 * 1024
 const HEARTBEAT_MS = 20_000
 const MAX_LIVE = 500
-const BURST = 200
-const PER_SECOND = 20
+/** What one caller may write, and read, in a burst and then each second; visitors who can't be told apart share more. */
+const WRITES = { burst: 200, perSecond: 20 }
+const READS = { burst: 400, perSecond: 40 }
+const SHARED = 10
 
 const json = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
   new Response(JSON.stringify(body), {
@@ -60,15 +62,16 @@ export const bodyOf = async <Schema extends z.ZodTypeAny>(
 }
 
 /** Lets a caller write in bursts, then at a steady pace. */
-const pace = () => {
+const pace = ({ burst, perSecond }: { burst: number; perSecond: number }, says: string) => {
   const left = new Map<string, { tokens: number; at: number }>()
-  return (who: string, cost: number) => {
+  return (who: string, cost: number, share = 1) => {
+    const [BURST, PER_SECOND] = [burst * share, perSecond * share]
     const now = Date.now()
     const last = left.get(who) ?? { tokens: BURST, at: now }
     const tokens = Math.min(BURST, last.tokens + ((now - last.at) / 1000) * PER_SECOND)
     if (tokens < cost)
       throw new ProblemError('too_many_requests', {
-        detail: 'Too many writes: save when something really changed, and join quick changes into one.',
+        detail: says,
         headers: { 'retry-after': String(Math.ceil((cost - tokens) / PER_SECOND)) },
       })
     left.delete(who)
@@ -78,7 +81,8 @@ const pace = () => {
 }
 
 export const createDataEndpoint = (store: DataStore) => {
-  const spend = pace()
+  const spend = pace(WRITES, 'Too many writes: save when something really changed, and join quick changes into one.')
+  const spendRead = pace(READS, 'Too many reads: follow with onSnapshot instead of asking again and again.')
   const streams = new Map<string, number>()
 
   /** Names each change this caller may see; `also` adds the mounter's own events. */
@@ -144,8 +148,11 @@ export const createDataEndpoint = (store: DataStore) => {
       name,
       readerOf,
       also,
+      from,
     }: {
       name: string
+      /** The visitor's address, where a proxy in front says it. */
+      from?: string
       readerOf: () => Promise<Reader>
       also?: (send: (event: string, data: unknown) => void) => () => void
     },
@@ -156,6 +163,7 @@ export const createDataEndpoint = (store: DataStore) => {
     const who = `${name}/${reader.viewer.id ?? ''}`
     if (call === 'read') {
       const { reads } = await bodyOf(request, ReadSchema)
+      spendRead(reader.viewer.id ? who : `${who}${from ?? ''}`, reads.length, reader.viewer.id || from ? 1 : SHARED)
       return json({
         results: reads.map((read) =>
           'doc' in read ? { doc: store.get(name, read.doc, reader) ?? null } : store.query(name, read, reader),

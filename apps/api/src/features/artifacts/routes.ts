@@ -9,6 +9,7 @@ export const PATH = '/api/v1/artifacts'
 /** Beside the artifacts, not under them, where it would take a name. */
 export const GUIDE_PATH = '/api/v1/artifact-guide'
 export const UPLOADS_PATH = '/api/v1/artifact-uploads'
+export const LOOKS_PATH = '/api/v1/artifact-looks'
 export const TAG = 'Artifacts'
 const MIB = 1024 * 1024
 
@@ -28,6 +29,7 @@ export const ArtifactSchema = z
       .number()
       .int()
       .openapi({ description: 'The version its URL serves: send it as baseVersion to change it.' }),
+    locked: z.boolean().openapi({ description: 'Whether its URL asks for a password.' }),
     createdAt: z.string(),
     updatedAt: z.string(),
     _links: LinksSchema,
@@ -148,7 +150,18 @@ export const routes = {
     request: {
       body: body(
         z
-          .object({ name: name.optional(), title: title.optional(), label: label.optional(), files: files.min(1) })
+          .object({
+            name: name.optional(),
+            title: title.optional(),
+            label: label.optional(),
+            files: files.min(1),
+            password: z
+              .string()
+              .min(4)
+              .max(200)
+              .optional()
+              .openapi({ description: 'Ask whoever opens it for this password, from the first moment.' }),
+          })
           .openapi('ArtifactInput', { description: 'A new artifact.' }),
       ),
     },
@@ -328,6 +341,69 @@ export const routes = {
     description: 'Deletes it with every version, for good. Its URL answers 404 at once.',
     request: { params },
     responses: { 204: { description: 'Deleted.' }, ...problemResponses(401, 404) },
+  }),
+  look: createRoute({
+    method: 'post',
+    path: `${PATH}/{name}/look`,
+    operationId: 'lookAtArtifact',
+    tags: [TAG],
+    summary: 'Open it in a browser and see',
+    description:
+      'Opens the artifact in a real browser, as a visitor with only the URL sees it: on a desktop, and on a phone in dark. Answers what went wrong (script errors, what was blocked or missing, a page too wide for a phone) and a picture of each, kept for an hour. Takes about ten seconds, on a machine that is gone afterwards.',
+    request: {
+      params,
+      query: z.object({
+        path: z
+          .string()
+          .max(300)
+          .regex(/^\/(?!\/)/)
+          .optional()
+          .openapi({ description: 'Another page of it, e.g. /about.' }),
+      }),
+    },
+    responses: {
+      200: ok(
+        'What a visitor sees.',
+        z
+          .object({
+            name: z.string(),
+            version: z.number().int(),
+            title: z.string(),
+            problems: z.array(z.object({ kind: z.string(), text: z.string() })),
+            pictures: z
+              .object({ desktop: z.string(), phone: z.string() })
+              .openapi({ description: 'PNGs that open with no key for an hour. Look at both.' }),
+            _links: LinksSchema,
+          })
+          .openapi('ArtifactLook', { description: 'How an artifact looks, and what went wrong as it opened.' }),
+      ),
+      ...problemResponses(400, 401, 404, 409, 503),
+    },
+  }),
+  picture: createRoute({
+    method: 'get',
+    path: `${LOOKS_PATH}/{id}/{picture}`,
+    operationId: 'getArtifactPicture',
+    tags: [TAG],
+    summary: 'A picture of an artifact',
+    description: 'From `pictures` of a look. No key: its address is the secret.',
+    security: [],
+    request: {
+      params: z.object({
+        id: z
+          .string()
+          .regex(/^[a-z0-9]{32}$/)
+          .openapi({ description: 'From the address.' }),
+        picture: z.enum(['desktop.png', 'phone.png']).openapi({ description: 'Which one.' }),
+      }),
+    },
+    responses: {
+      200: {
+        content: { 'image/png': { schema: z.string().openapi({ format: 'binary', description: 'A PNG.' }) } },
+        description: 'The picture.',
+      },
+      ...problemResponses(404),
+    },
   }),
   people: createRoute({
     method: 'get',

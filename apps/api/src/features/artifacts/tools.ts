@@ -32,7 +32,8 @@ const published = (a: Published) =>
   [
     `"${a.title}" is online at ${a.url} (name ${a.name}, version ${a.version}, ${a.files.length} ${a.files.length === 1 ? 'file' : 'files'}).`,
     ...(a.warnings.length ? ['Fix before you share it:', ...a.warnings.map((warning) => `- ${warning}`)] : []),
-    `To change it: edit_artifact or publish_artifact with name "${a.name}" and baseVersion ${a.version}.`,
+    ...(a.locked ? ['It asks for its password.'] : []),
+    `See it as a visitor does: look_at_artifact "${a.name}". To change it: edit_artifact or publish_artifact with name "${a.name}" and baseVersion ${a.version}.`,
   ].join('\n')
 
 export const tools: McpTool[] = [
@@ -77,6 +78,12 @@ export const tools: McpTool[] = [
       baseVersion: baseVersion.optional().describe('Only for a new version of an artifact: the version you changed.'),
       title: z.string().optional().describe('Default: the page’s <title>.'),
       label,
+      password: z
+        .string()
+        .optional()
+        .describe(
+          'New artifact only: ask whoever opens it for this password (4 characters or more). lock_url does it later.',
+        ),
       remove: z.array(z.string()).optional().describe('New version only: paths to drop.'),
       replace: z.boolean().optional().describe('New version only: keep nothing but the files sent here.'),
     }),
@@ -90,11 +97,40 @@ export const tools: McpTool[] = [
         },
       ],
     },
-    call: ({ name: artifact, baseVersion: base, remove, replace, ...rest }) =>
+    call: ({ name: artifact, baseVersion: base, remove, replace, password, ...rest }) =>
       artifact !== undefined && base !== undefined
         ? { method: 'POST', path: at(artifact, '/versions'), body: { ...rest, baseVersion: base, remove, replace } }
-        : { method: 'POST', path: PATH, body: { ...rest, name: artifact } },
+        : { method: 'POST', path: PATH, body: { ...rest, name: artifact, password } },
     summarize: published,
+  }),
+  mcpTool({
+    name: 'look_at_artifact',
+    title: 'See an artifact in a browser',
+    description:
+      'Opens an artifact in a real browser as a visitor sees it, on a desktop and on a phone in dark, and answers what went wrong (script errors, blocked or missing files, a page too wide for a phone) with a picture of each. Use it after publishing and before you give the user the URL; open both pictures if you can see images.',
+    input: z.object({ name, path: z.string().optional().describe('Another page of it, e.g. /about.') }),
+    annotations: { readOnlyHint: true, openWorldHint: false },
+    cli: {
+      name: 'artifact look',
+      examples: [{ run: 'artifact look <name>', about: 'What a visitor sees, and what broke' }],
+    },
+    call: ({ name: artifact, path }) => ({ method: 'POST', path: at(artifact, '/look'), query: path ? { path } : {} }),
+    summarize: (l: {
+      title: string
+      version: number
+      problems: { kind: string; text: string }[]
+      pictures: Record<string, string>
+    }) =>
+      [
+        l.problems.length
+          ? `"${l.title}" (version ${l.version}) opened with ${l.problems.length} ${l.problems.length === 1 ? 'problem' : 'problems'}:`
+          : `"${l.title}" (version ${l.version}) opened with no errors. Look at the pictures before you call it done:`,
+        ...l.problems.map((one) => `- ${one.kind}: ${one.text}`),
+        `Desktop: ${l.pictures.desktop}`,
+        `Phone, dark: ${l.pictures.phone}`,
+      ].join('\n'),
+    links: (l: { pictures: Record<string, string> }) =>
+      Object.entries(l.pictures).map(([picture, uri]) => ({ uri, name: `${picture}.png`, mimeType: 'image/png' })),
   }),
   mcpTool({
     name: 'edit_artifact',

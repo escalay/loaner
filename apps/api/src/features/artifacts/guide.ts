@@ -24,6 +24,7 @@ export const GUIDE_TOPICS = {
   diagrams: { about: 'when to draw one and how, as inline SVG', file: 'references/draw-a-diagram.md' },
   data: { about: 'a database for what people do on the page; its calls and rules', file: 'references/save-data.md' },
   people: { about: 'inviting someone to write, personal links', file: 'references/invite-people.md' },
+  privacy: { about: 'a password on this or any other URL', file: 'references/keep-it-private.md' },
   'starter-dashboard': { about: 'a whole page: figures, a line, bars, a table', starter: 'dashboard' },
   'starter-document': { about: 'a whole page: a decision, facts, a diagram, questions', starter: 'document' },
   'starter-tracker': { about: 'a whole page: a board people change together', starter: 'tracker' },

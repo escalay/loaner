@@ -5,7 +5,7 @@
  */
 import { RUNTIME } from './guide.js'
 import type { ArtifactFile } from './schema.js'
-import { CONTENT_POLICY, opens } from './serve.js'
+import { CONTENT_POLICY, FONTS, opens } from './serve.js'
 
 const DIRECTIVES = Object.fromEntries(
   CONTENT_POLICY.split('; ').map((line) => {
@@ -50,6 +50,10 @@ const usesOf = (html: string): Use[] =>
 
 const SILENT: [RegExp, string][] = [
   [
+    /@import\s+(?:url\()?['"]?https:\/\/fonts\.googleapis\.com/,
+    `imports fonts.googleapis.com, which is blocked: change it to ${new URL(FONTS.styles).host}, which serves the same fonts at the same paths without tracking visitors.`,
+  ],
+  [
     /\bclaude\s*\.\s*use\b/,
     `calls claude.use, which isn't here: load ${RUNTIME} and call loaner.use, with the same db and user calls.`,
   ],
@@ -74,11 +78,13 @@ export const warningsFor = (path: string, source: string, files: ArtifactFile[])
       return allows(directive, url)
         ? []
         : [
-            `The ${what} ${target} is blocked: ${
-              directive === 'script-src' || directive === 'style-src'
-                ? 'load it from cdn.jsdelivr.net, cdnjs.cloudflare.com or unpkg.com, or publish it as a file of the artifact.'
-                : 'publish it as a file of the artifact and use its relative path.'
-            }`,
+            /(^|\.)(googleapis|gstatic)\.com$/.test(url.hostname) && url.hostname.startsWith('fonts.')
+              ? `The ${what} ${target} is blocked: change fonts.googleapis.com to ${new URL(FONTS.styles).host}, which serves the same fonts at the same paths without tracking visitors.`
+              : `The ${what} ${target} is blocked: ${
+                  directive === 'script-src' || directive === 'style-src'
+                    ? 'load it from cdn.jsdelivr.net, cdnjs.cloudflare.com or unpkg.com, or publish it as a file of the artifact.'
+                    : 'publish it as a file of the artifact and use its relative path.'
+                }`,
           ]
     return opens(files, decodeURIComponent(url.pathname))
       ? []

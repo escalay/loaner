@@ -58,9 +58,13 @@ import { createNetwork } from './features/network/network.js'
 import { machineByName as byName } from './features/machines/named.js'
 import { createWebhooks, timerJobs, type DeliveryJob, type Webhooks } from './kit/webhooks/index.js'
 import { createArtifacts, type Artifacts } from './features/artifacts/store.js'
-import { artifactServer, ownFile } from './features/artifacts/serve.js'
+import { artifactServer, FONTS, LIBRARIES, ownFile } from './features/artifacts/serve.js'
 import { createPeople, type People } from './features/artifacts/people.js'
 import { UPLOADS_PATH as ARTIFACT_UPLOADS } from './features/artifacts/routes.js'
+import { machineBrowser, type Browse } from './features/artifacts/look/browser.js'
+import { createLook, type Look } from './features/artifacts/look/look.js'
+import { LOOKS_PATH } from './features/artifacts/routes.js'
+import { createLocks, lockGate, type Locks } from './features/urls/locks.js'
 import { createDataEndpoint } from './features/data/endpoint.js'
 import { rulesRepo, type RulesRepo } from './features/data/schema.js'
 import { createDataStore, type DataStore } from './features/data/store.js'
@@ -191,6 +195,8 @@ export type Parts = {
   people: People
   data: DataStore
   dataRules: RulesRepo
+  locks: Locks
+  look: Look
 }
 
 // kit:module
@@ -224,12 +230,15 @@ export const createApp = async ({
   env,
   address,
   drivers,
+  browse,
 }: {
   db: Db
   env: Env
   address?: AddressTrust
   /** What runs machines, one per runtime; the first takes new machines (default: unkernel, wasm). */
   drivers?: readonly Driver[]
+  /** What opens an artifact to look at it (default: a browser on a machine); tests bring one of their own. */
+  browse?: Browse
 }) => {
   const open = env.AUTH !== 'keys'
   const adminHash = env.ADMIN_KEY ? hashApiKey(env.ADMIN_KEY) : undefined
@@ -284,7 +293,13 @@ export const createApp = async ({
       storedKeys: storedKeysOf(db),
       access,
       // An upload link is its own key (features/deployments)
-      open: [APPROVE_PATH, `${UPLOADS}/*`, `${ARTIFACT_UPLOADS}/*`, ...(open ? ['/api/*', '/mcp'] : [])],
+      open: [
+        APPROVE_PATH,
+        `${UPLOADS}/*`,
+        `${ARTIFACT_UPLOADS}/*`,
+        `${LOOKS_PATH}/*`,
+        ...(open ? ['/api/*', '/mcp'] : []),
+      ],
     },
     oauth,
     // brand/ (`npx @escalay/kit brand` renders it): the favicon and icons, and the name MCP, the docs and the guide show
@@ -359,6 +374,17 @@ export const createApp = async ({
       ...(env.DATA_MAX_MIB ? { maxBytes: Number(env.DATA_MAX_MIB) * 1024 * 1024 } : {}),
     }),
     dataRules: rulesRepo(db),
+    locks: createLocks(db),
+    look: createLook({
+      dir: join(stateDir, 'looks'),
+      browse:
+        browse ??
+        machineBrowser({
+          pool: machines,
+          templates: templatesRepo(db),
+          hosts: [...LIBRARIES, FONTS.styles, FONTS.files].map((one) => `${new URL(one).host}:443`),
+        }),
+    }),
     artifacts: createArtifacts({
       db,
       dir: join(stateDir, 'artifacts'),
@@ -400,7 +426,7 @@ export const createApp = async ({
   const factory = mcpServerFactory({
     info: { name: 'loaner', version: VERSION },
     instructions:
-      'Linux machines for you to use. create_machine (name or labels it), then run_command, or run_script for many steps. A long command keeps running: follow it with get_command (wait 25) and read_output from the offset you have. Change files with edit_file, find code with search_files, try several fixes at once with fork_machine. To put a repository or web app online at a URL that stays, deploy_app (the deploy-an-app prompt walks through it; a folder on the user’s computer goes up with upload: true and the command it answers, no token needed). A "connection reset" may be the network rules: get_network says. The guide: /llms.txt.',
+      'Loaner puts things online and lends you Linux machines. A page to look at or fill in together (a report, dashboard, document, tracker, poll, small tool): publish_artifact, online at once with no machine and no build; read artifact_guide first, and look_at_artifact before you hand it over. It has a live database (db_query, db_write) and people you invite by name (invite_to_artifact). An app with a server or a build step, or a repository: deploy_app, which gives it a URL that stays (a folder on the user’s computer goes up with upload: true and the command it answers). lock_url puts a password on any of these. To run anything else: create_machine (name or labels it), then run_command, or run_script for many steps. A long command keeps running: follow it with get_command (wait 25) and read_output from the offset you have. Change files with edit_file, find code with search_files, try several fixes at once with fork_machine.  A "connection reset" may be the network rules: get_network says. The guide: /llms.txt.',
     tools: TOOLS,
     prompts,
     skills,
@@ -430,14 +456,25 @@ export const createApp = async ({
     rules: parts.dataRules,
     hosts,
     publicHost: env.PUBLIC_HOST,
+    addressHeader: env.ADDRESS_HEADER,
     isOn: artifactsOn,
+  })
+  // Before whatever serves the host: a locked URL asks for its password first
+  const askPassword = lockGate({
+    locks: parts.locks,
+    hosts,
+    publicHost: env.PUBLIC_HOST,
+    addressHeader: env.ADDRESS_HEADER,
+    titleOf: async (name) => (await parts.artifacts.get(name))?.title,
+    isKnown: serveArtifact.isKnown,
   })
   const servePort = sharedPortServer({ db, pool: machines, hosts, publicHost: env.PUBLIC_HOST })
   const machineByName = byName(machines.named)
   const api = app.fetch.bind(app)
   app.fetch = async (request, ...rest) =>
     (await askTls(request)) ??
-    (await serveArtifact(request)) ??
+    (await askPassword(request)) ??
+    (await serveArtifact.serve(request)) ??
     (await servePort(request)) ??
     (await serveAppData(request)) ??
     ownFile(request) ??

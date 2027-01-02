@@ -35,9 +35,22 @@ export const artifactVersions = sqliteTable(
   (table) => [primaryKey({ columns: [table.artifact, table.version] })],
 )
 
+/** Links that publish a folder, by the hash of their token. */
+export const artifactUploads = sqliteTable('artifact_uploads', {
+  hash: text('hash').primaryKey(),
+  /** The artifact it publishes to; one is made, and named here, when the first folder arrives. */
+  name: text('name'),
+  title: text('title'),
+  owner: text('owner'),
+  by: text('made_by'),
+  until: integer('until').notNull(),
+})
+export type ArtifactUpload = typeof artifactUploads.$inferSelect
+
 export const ARTIFACTS_MIGRATIONS = [
   'create table if not exists artifacts (name text primary key, title text not null, owner text, version integer not null, created_at text not null, updated_at text not null); create index if not exists artifacts_by_owner on artifacts (owner, created_at); create table if not exists artifact_versions (artifact text not null, version integer not null, label text, published_by text, files text not null, created_at text not null, primary key (artifact, version))',
   PEOPLE_MIGRATION,
+  'create table if not exists artifact_uploads (hash text primary key, name text, title text, owner text, made_by text, until integer not null)',
 ] as const
 
 export type ArtifactRow = typeof artifacts.$inferSelect

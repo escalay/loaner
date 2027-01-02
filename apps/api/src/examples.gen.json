@@ -1846,38 +1846,38 @@
   },
   "POST /api/v1/machines/{id}/ports/{port}/share": {
     "200": {
-      "url": "https://p4y3xsgspxgzg4kazc89fbws.machines.example.com",
+      "url": "https://jmv7dzu7mdspzx47m8gqtqye.machines.example.com",
       "lasts": "until DELETE on _links.unshare (unshare_port) or the machine ending; it never expires on its own",
       "port": 8000,
-      "machineId": "mch_0myehjv2wfbx2wnufbp",
-      "createdAt": "2027-01-02T13:57:23.845Z",
+      "machineId": "mch_0myejvx1uk4yuksz79v",
+      "createdAt": "2027-01-02T15:02:45.716Z",
       "_links": {
         "self": {
-          "href": "https://machines.example.com/api/v1/machines/mch_0myehjv2wfbx2wnufbp/ports/8000/share"
+          "href": "https://machines.example.com/api/v1/machines/mch_0myejvx1uk4yuksz79v/ports/8000/share"
         },
         "unshare": {
-          "href": "https://machines.example.com/api/v1/machines/mch_0myehjv2wfbx2wnufbp/ports/8000/share"
+          "href": "https://machines.example.com/api/v1/machines/mch_0myejvx1uk4yuksz79v/ports/8000/share"
         },
         "machine": {
-          "href": "https://machines.example.com/api/v1/machines/mch_0myehjv2wfbx2wnufbp"
+          "href": "https://machines.example.com/api/v1/machines/mch_0myejvx1uk4yuksz79v"
         }
       }
     },
     "201": {
-      "url": "https://666pu7fwqwtukgvjw53shrs3.machines.example.com",
+      "url": "https://etbvg4fbr4ngefk5hdk9scx5.machines.example.com",
       "lasts": "until DELETE on _links.unshare (unshare_port) or the machine ending; it never expires on its own",
       "port": 8000,
-      "machineId": "mch_0myehjv2wfbx2wnufbp",
-      "createdAt": "2027-01-02T13:56:57.336Z",
+      "machineId": "mch_0myejvx1uk4yuksz79v",
+      "createdAt": "2027-01-02T15:02:19.066Z",
       "_links": {
         "self": {
-          "href": "https://machines.example.com/api/v1/machines/mch_0myehjv2wfbx2wnufbp/ports/8000/share"
+          "href": "https://machines.example.com/api/v1/machines/mch_0myejvx1uk4yuksz79v/ports/8000/share"
         },
         "unshare": {
-          "href": "https://machines.example.com/api/v1/machines/mch_0myehjv2wfbx2wnufbp/ports/8000/share"
+          "href": "https://machines.example.com/api/v1/machines/mch_0myejvx1uk4yuksz79v/ports/8000/share"
         },
         "machine": {
-          "href": "https://machines.example.com/api/v1/machines/mch_0myehjv2wfbx2wnufbp"
+          "href": "https://machines.example.com/api/v1/machines/mch_0myejvx1uk4yuksz79v"
         }
       }
     }
@@ -4335,6 +4335,23 @@
       }
     }
   },
+  "POST /api/v1/artifacts/{name}/look": {
+    "200": {
+      "name": "ntxwgbkude22cspffufgsn54",
+      "version": 1,
+      "title": "Team lunch",
+      "problems": [],
+      "pictures": {
+        "desktop": "https://machines.example.com/api/v1/artifact-looks/example0000000000000000000000000/desktop.png",
+        "phone": "https://machines.example.com/api/v1/artifact-looks/example0000000000000000000000000/phone.png"
+      },
+      "_links": {
+        "artifact": {
+          "href": "https://machines.example.com/api/v1/artifacts/ntxwgbkude22cspffufgsn54"
+        }
+      }
+    }
+  },
   "GET /api/v1/artifact-guide": {
     "200": {
       "topic": "design",
@@ -4391,6 +4408,138 @@
       }
     }
   },
+  "GET /api/v1/artifacts/{name}/people": {
+    "200": {
+      "count": 2,
+      "people": [
+        {
+          "id": "prs_0myejvxionckptdbs38",
+          "name": "Owner",
+          "level": "admin",
+          "owner": true,
+          "createdAt": "2027-01-02T12:00:00.000Z",
+          "seenAt": null
+        },
+        {
+          "id": "prs_0myejvxinx9scds2utb",
+          "name": "Ben",
+          "level": "write",
+          "owner": false,
+          "createdAt": "2027-01-02T15:02:18.479Z",
+          "seenAt": null
+        }
+      ],
+      "_links": {
+        "self": {
+          "href": "https://machines.example.com/api/v1/artifacts/ntxwgbkude22cspffufgsn54/people"
+        },
+        "artifact": {
+          "href": "https://machines.example.com/api/v1/artifacts/ntxwgbkude22cspffufgsn54"
+        }
+      }
+    }
+  },
+  "POST /api/v1/artifacts/{name}/people": {
+    "201": {
+      "id": "prs_0myejwia39pgmshbn36",
+      "name": "Ana",
+      "level": "write",
+      "owner": false,
+      "createdAt": "2027-01-02T15:02:45.387Z",
+      "seenAt": null,
+      "link": "https://ntxwgbkude22cspffufgsn54.machines.example.com/_loaner/join/example000000000000000000000000000000000",
+      "_links": {
+        "artifact": {
+          "href": "https://machines.example.com/api/v1/artifacts/ntxwgbkude22cspffufgsn54"
+        },
+        "people": {
+          "href": "https://machines.example.com/api/v1/artifacts/ntxwgbkude22cspffufgsn54/people"
+        }
+      }
+    }
+  },
+  "POST /api/v1/artifacts/{name}/people/{person}/links": {
+    "201": {
+      "id": "prs_0myejvxionckptdbs38",
+      "name": "Owner",
+      "level": "admin",
+      "owner": true,
+      "createdAt": "2027-01-02T12:00:00.000Z",
+      "seenAt": null,
+      "link": "https://ntxwgbkude22cspffufgsn54.machines.example.com/_loaner/join/example000000000000000000000000000000000",
+      "_links": {
+        "artifact": {
+          "href": "https://machines.example.com/api/v1/artifacts/ntxwgbkude22cspffufgsn54"
+        },
+        "people": {
+          "href": "https://machines.example.com/api/v1/artifacts/ntxwgbkude22cspffufgsn54/people"
+        }
+      }
+    }
+  },
+  "PATCH /api/v1/artifacts/{name}/people/{person}": {
+    "200": {
+      "id": "prs_0myejvxinx9scds2utb",
+      "name": "Nour",
+      "level": "write",
+      "owner": false,
+      "createdAt": "2027-01-02T15:02:18.479Z",
+      "seenAt": null,
+      "_links": {
+        "people": {
+          "href": "https://machines.example.com/api/v1/artifacts/ntxwgbkude22cspffufgsn54/people"
+        }
+      }
+    }
+  },
+  "POST /api/v1/artifact-uploads": {
+    "201": {
+      "url": "https://machines.example.com/api/v1/artifact-uploads/example000000000000000000000000000000000",
+      "expiresAt": "2027-01-02T16:02:45.388Z",
+      "send": "npx -y loaner-sdk publish <folder> --upload 'https://machines.example.com/api/v1/artifact-uploads/example000000000000000000000000000000000'   (or: tar -czf - -C <folder> . | curl -fsS -T - -H 'content-type: application/gzip' 'https://machines.example.com/api/v1/artifact-uploads/example000000000000000000000000000000000')",
+      "_links": {
+        "artifacts": {
+          "href": "https://machines.example.com/api/v1/artifacts"
+        }
+      }
+    }
+  },
+  "PUT /api/v1/artifact-uploads/{token}": {
+    "201": {
+      "name": "kuqxkavzgcr8ych7kre7ryuk",
+      "title": "Team lunch",
+      "url": "https://kuqxkavzgcr8ych7kre7ryuk.machines.example.com",
+      "version": 1,
+      "locked": false,
+      "createdAt": "2027-01-02T15:02:45.390Z",
+      "updatedAt": "2027-01-02T15:02:45.390Z",
+      "_links": {
+        "self": {
+          "href": "https://machines.example.com/api/v1/artifacts/kuqxkavzgcr8ych7kre7ryuk"
+        },
+        "file": {
+          "href": "https://machines.example.com/api/v1/artifacts/kuqxkavzgcr8ych7kre7ryuk/file"
+        },
+        "versions": {
+          "href": "https://machines.example.com/api/v1/artifacts/kuqxkavzgcr8ych7kre7ryuk/versions"
+        },
+        "list": {
+          "href": "https://machines.example.com/api/v1/artifacts"
+        }
+      },
+      "files": [
+        {
+          "path": "index.html",
+          "sha256": "5f1bf2d1dbbde75b331063d5f2a4313e3714f997fa4c6f36fb5f6283ee58eafd",
+          "bytes": 25,
+          "type": "text/html; charset=utf-8"
+        }
+      ],
+      "warnings": [
+        "index.html: It has no viewport meta, so phones show it zoomed out: add <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">."
+      ]
+    }
+  },
   "GET /api/v1/artifacts": {
     "200": {
       "count": 6,
@@ -4402,21 +4551,22 @@
       "_embedded": {
         "artifacts": [
           {
-            "name": "f285pjn5sj777e5khw796eme",
+            "name": "kuqxkavzgcr8ych7kre7ryuk",
             "title": "Team lunch",
-            "url": "https://f285pjn5sj777e5khw796eme.machines.example.com",
+            "url": "https://kuqxkavzgcr8ych7kre7ryuk.machines.example.com",
             "version": 1,
-            "createdAt": "2027-01-02T14:31:42.264Z",
-            "updatedAt": "2027-01-02T14:31:42.264Z",
+            "locked": false,
+            "createdAt": "2027-01-02T15:02:45.390Z",
+            "updatedAt": "2027-01-02T15:02:45.390Z",
             "_links": {
               "self": {
-                "href": "https://machines.example.com/api/v1/artifacts/f285pjn5sj777e5khw796eme"
+                "href": "https://machines.example.com/api/v1/artifacts/kuqxkavzgcr8ych7kre7ryuk"
               },
               "file": {
-                "href": "https://machines.example.com/api/v1/artifacts/f285pjn5sj777e5khw796eme/file"
+                "href": "https://machines.example.com/api/v1/artifacts/kuqxkavzgcr8ych7kre7ryuk/file"
               },
               "versions": {
-                "href": "https://machines.example.com/api/v1/artifacts/f285pjn5sj777e5khw796eme/versions"
+                "href": "https://machines.example.com/api/v1/artifacts/kuqxkavzgcr8ych7kre7ryuk/versions"
               },
               "list": {
                 "href": "https://machines.example.com/api/v1/artifacts"
@@ -4424,21 +4574,22 @@
             }
           },
           {
-            "name": "begsud95q7yxq64aw2jgk4v3",
+            "name": "fbg7fv5stk9hccth86g5d5nx",
             "title": "Doomed",
-            "url": "https://begsud95q7yxq64aw2jgk4v3.machines.example.com",
+            "url": "https://fbg7fv5stk9hccth86g5d5nx.machines.example.com",
             "version": 1,
-            "createdAt": "2027-01-02T14:31:15.418Z",
-            "updatedAt": "2027-01-02T14:31:15.418Z",
+            "locked": false,
+            "createdAt": "2027-01-02T15:02:18.478Z",
+            "updatedAt": "2027-01-02T15:02:18.478Z",
             "_links": {
               "self": {
-                "href": "https://machines.example.com/api/v1/artifacts/begsud95q7yxq64aw2jgk4v3"
+                "href": "https://machines.example.com/api/v1/artifacts/fbg7fv5stk9hccth86g5d5nx"
               },
               "file": {
-                "href": "https://machines.example.com/api/v1/artifacts/begsud95q7yxq64aw2jgk4v3/file"
+                "href": "https://machines.example.com/api/v1/artifacts/fbg7fv5stk9hccth86g5d5nx/file"
               },
               "versions": {
-                "href": "https://machines.example.com/api/v1/artifacts/begsud95q7yxq64aw2jgk4v3/versions"
+                "href": "https://machines.example.com/api/v1/artifacts/fbg7fv5stk9hccth86g5d5nx/versions"
               },
               "list": {
                 "href": "https://machines.example.com/api/v1/artifacts"
@@ -4446,21 +4597,22 @@
             }
           },
           {
-            "name": "v7junzbu44p6qwcuumxk4qp9",
+            "name": "xqdtzfjqbmrwbqrjptpaq9bk",
             "title": "Restored",
-            "url": "https://v7junzbu44p6qwcuumxk4qp9.machines.example.com",
+            "url": "https://xqdtzfjqbmrwbqrjptpaq9bk.machines.example.com",
             "version": 1,
-            "createdAt": "2027-01-02T14:31:15.417Z",
-            "updatedAt": "2027-01-02T14:31:15.417Z",
+            "locked": false,
+            "createdAt": "2027-01-02T15:02:18.477Z",
+            "updatedAt": "2027-01-02T15:02:18.477Z",
             "_links": {
               "self": {
-                "href": "https://machines.example.com/api/v1/artifacts/v7junzbu44p6qwcuumxk4qp9"
+                "href": "https://machines.example.com/api/v1/artifacts/xqdtzfjqbmrwbqrjptpaq9bk"
               },
               "file": {
-                "href": "https://machines.example.com/api/v1/artifacts/v7junzbu44p6qwcuumxk4qp9/file"
+                "href": "https://machines.example.com/api/v1/artifacts/xqdtzfjqbmrwbqrjptpaq9bk/file"
               },
               "versions": {
-                "href": "https://machines.example.com/api/v1/artifacts/v7junzbu44p6qwcuumxk4qp9/versions"
+                "href": "https://machines.example.com/api/v1/artifacts/xqdtzfjqbmrwbqrjptpaq9bk/versions"
               },
               "list": {
                 "href": "https://machines.example.com/api/v1/artifacts"
@@ -4468,21 +4620,22 @@
             }
           },
           {
-            "name": "hw2jscu3xgbqe488bf5fhbw7",
+            "name": "b587n7x3k7zhf732t3x7d2ue",
             "title": "Republished",
-            "url": "https://hw2jscu3xgbqe488bf5fhbw7.machines.example.com",
+            "url": "https://b587n7x3k7zhf732t3x7d2ue.machines.example.com",
             "version": 1,
-            "createdAt": "2027-01-02T14:31:15.416Z",
-            "updatedAt": "2027-01-02T14:31:15.416Z",
+            "locked": false,
+            "createdAt": "2027-01-02T15:02:18.476Z",
+            "updatedAt": "2027-01-02T15:02:18.476Z",
             "_links": {
               "self": {
-                "href": "https://machines.example.com/api/v1/artifacts/hw2jscu3xgbqe488bf5fhbw7"
+                "href": "https://machines.example.com/api/v1/artifacts/b587n7x3k7zhf732t3x7d2ue"
               },
               "file": {
-                "href": "https://machines.example.com/api/v1/artifacts/hw2jscu3xgbqe488bf5fhbw7/file"
+                "href": "https://machines.example.com/api/v1/artifacts/b587n7x3k7zhf732t3x7d2ue/file"
               },
               "versions": {
-                "href": "https://machines.example.com/api/v1/artifacts/hw2jscu3xgbqe488bf5fhbw7/versions"
+                "href": "https://machines.example.com/api/v1/artifacts/b587n7x3k7zhf732t3x7d2ue/versions"
               },
               "list": {
                 "href": "https://machines.example.com/api/v1/artifacts"
@@ -4490,21 +4643,22 @@
             }
           },
           {
-            "name": "np2vutp8vmh23mmdnj7tv3jj",
+            "name": "payjsjr95xncfex7sdpsdaam",
             "title": "Edited",
-            "url": "https://np2vutp8vmh23mmdnj7tv3jj.machines.example.com",
+            "url": "https://payjsjr95xncfex7sdpsdaam.machines.example.com",
             "version": 1,
-            "createdAt": "2027-01-02T14:31:15.415Z",
-            "updatedAt": "2027-01-02T14:31:15.415Z",
+            "locked": false,
+            "createdAt": "2027-01-02T15:02:18.475Z",
+            "updatedAt": "2027-01-02T15:02:18.475Z",
             "_links": {
               "self": {
-                "href": "https://machines.example.com/api/v1/artifacts/np2vutp8vmh23mmdnj7tv3jj"
+                "href": "https://machines.example.com/api/v1/artifacts/payjsjr95xncfex7sdpsdaam"
               },
               "file": {
-                "href": "https://machines.example.com/api/v1/artifacts/np2vutp8vmh23mmdnj7tv3jj/file"
+                "href": "https://machines.example.com/api/v1/artifacts/payjsjr95xncfex7sdpsdaam/file"
               },
               "versions": {
-                "href": "https://machines.example.com/api/v1/artifacts/np2vutp8vmh23mmdnj7tv3jj/versions"
+                "href": "https://machines.example.com/api/v1/artifacts/payjsjr95xncfex7sdpsdaam/versions"
               },
               "list": {
                 "href": "https://machines.example.com/api/v1/artifacts"
@@ -4512,21 +4666,22 @@
             }
           },
           {
-            "name": "nuc9gb6sgnrkd5j2q5atzzrk",
+            "name": "ntxwgbkude22cspffufgsn54",
             "title": "Team lunch",
-            "url": "https://nuc9gb6sgnrkd5j2q5atzzrk.machines.example.com",
+            "url": "https://ntxwgbkude22cspffufgsn54.machines.example.com",
             "version": 1,
-            "createdAt": "2027-01-02T14:31:15.414Z",
-            "updatedAt": "2027-01-02T14:31:15.414Z",
+            "locked": false,
+            "createdAt": "2027-01-02T15:02:18.473Z",
+            "updatedAt": "2027-01-02T15:02:18.473Z",
             "_links": {
               "self": {
-                "href": "https://machines.example.com/api/v1/artifacts/nuc9gb6sgnrkd5j2q5atzzrk"
+                "href": "https://machines.example.com/api/v1/artifacts/ntxwgbkude22cspffufgsn54"
               },
               "file": {
-                "href": "https://machines.example.com/api/v1/artifacts/nuc9gb6sgnrkd5j2q5atzzrk/file"
+                "href": "https://machines.example.com/api/v1/artifacts/ntxwgbkude22cspffufgsn54/file"
               },
               "versions": {
-                "href": "https://machines.example.com/api/v1/artifacts/nuc9gb6sgnrkd5j2q5atzzrk/versions"
+                "href": "https://machines.example.com/api/v1/artifacts/ntxwgbkude22cspffufgsn54/versions"
               },
               "list": {
                 "href": "https://machines.example.com/api/v1/artifacts"
@@ -4539,21 +4694,22 @@
   },
   "POST /api/v1/artifacts": {
     "201": {
-      "name": "pzv6atm6a3javdtgemxedx3e",
+      "name": "3xybc764zeuh6u23cfks8cyh",
       "title": "Team lunch",
-      "url": "https://pzv6atm6a3javdtgemxedx3e.machines.example.com",
+      "url": "https://3xybc764zeuh6u23cfks8cyh.machines.example.com",
       "version": 1,
-      "createdAt": "2027-01-02T14:31:42.267Z",
-      "updatedAt": "2027-01-02T14:31:42.267Z",
+      "locked": false,
+      "createdAt": "2027-01-02T15:02:45.392Z",
+      "updatedAt": "2027-01-02T15:02:45.392Z",
       "_links": {
         "self": {
-          "href": "https://machines.example.com/api/v1/artifacts/pzv6atm6a3javdtgemxedx3e"
+          "href": "https://machines.example.com/api/v1/artifacts/3xybc764zeuh6u23cfks8cyh"
         },
         "file": {
-          "href": "https://machines.example.com/api/v1/artifacts/pzv6atm6a3javdtgemxedx3e/file"
+          "href": "https://machines.example.com/api/v1/artifacts/3xybc764zeuh6u23cfks8cyh/file"
         },
         "versions": {
-          "href": "https://machines.example.com/api/v1/artifacts/pzv6atm6a3javdtgemxedx3e/versions"
+          "href": "https://machines.example.com/api/v1/artifacts/3xybc764zeuh6u23cfks8cyh/versions"
         },
         "list": {
           "href": "https://machines.example.com/api/v1/artifacts"
@@ -4578,21 +4734,22 @@
   },
   "GET /api/v1/artifacts/{name}": {
     "200": {
-      "name": "begsud95q7yxq64aw2jgk4v3",
+      "name": "fbg7fv5stk9hccth86g5d5nx",
       "title": "Doomed",
-      "url": "https://begsud95q7yxq64aw2jgk4v3.machines.example.com",
+      "url": "https://fbg7fv5stk9hccth86g5d5nx.machines.example.com",
       "version": 1,
-      "createdAt": "2027-01-02T14:31:15.418Z",
-      "updatedAt": "2027-01-02T14:31:15.418Z",
+      "locked": false,
+      "createdAt": "2027-01-02T15:02:18.478Z",
+      "updatedAt": "2027-01-02T15:02:18.478Z",
       "_links": {
         "self": {
-          "href": "https://machines.example.com/api/v1/artifacts/begsud95q7yxq64aw2jgk4v3"
+          "href": "https://machines.example.com/api/v1/artifacts/fbg7fv5stk9hccth86g5d5nx"
         },
         "file": {
-          "href": "https://machines.example.com/api/v1/artifacts/begsud95q7yxq64aw2jgk4v3/file"
+          "href": "https://machines.example.com/api/v1/artifacts/fbg7fv5stk9hccth86g5d5nx/file"
         },
         "versions": {
-          "href": "https://machines.example.com/api/v1/artifacts/begsud95q7yxq64aw2jgk4v3/versions"
+          "href": "https://machines.example.com/api/v1/artifacts/fbg7fv5stk9hccth86g5d5nx/versions"
         },
         "list": {
           "href": "https://machines.example.com/api/v1/artifacts"
@@ -4622,36 +4779,37 @@
           "publishedBy": "tester",
           "files": 1,
           "bytes": 45,
-          "createdAt": "2027-01-02T14:31:15.416Z"
+          "createdAt": "2027-01-02T15:02:18.476Z"
         }
       ],
       "_links": {
         "self": {
-          "href": "https://machines.example.com/api/v1/artifacts/hw2jscu3xgbqe488bf5fhbw7/versions"
+          "href": "https://machines.example.com/api/v1/artifacts/b587n7x3k7zhf732t3x7d2ue/versions"
         },
         "artifact": {
-          "href": "https://machines.example.com/api/v1/artifacts/hw2jscu3xgbqe488bf5fhbw7"
+          "href": "https://machines.example.com/api/v1/artifacts/b587n7x3k7zhf732t3x7d2ue"
         }
       }
     }
   },
   "POST /api/v1/artifacts/{name}/versions": {
     "201": {
-      "name": "hw2jscu3xgbqe488bf5fhbw7",
+      "name": "b587n7x3k7zhf732t3x7d2ue",
       "title": "Republished",
-      "url": "https://hw2jscu3xgbqe488bf5fhbw7.machines.example.com",
+      "url": "https://b587n7x3k7zhf732t3x7d2ue.machines.example.com",
       "version": 2,
-      "createdAt": "2027-01-02T14:31:15.416Z",
-      "updatedAt": "2027-01-02T14:31:42.269Z",
+      "locked": false,
+      "createdAt": "2027-01-02T15:02:18.476Z",
+      "updatedAt": "2027-01-02T15:02:45.395Z",
       "_links": {
         "self": {
-          "href": "https://machines.example.com/api/v1/artifacts/hw2jscu3xgbqe488bf5fhbw7"
+          "href": "https://machines.example.com/api/v1/artifacts/b587n7x3k7zhf732t3x7d2ue"
         },
         "file": {
-          "href": "https://machines.example.com/api/v1/artifacts/hw2jscu3xgbqe488bf5fhbw7/file"
+          "href": "https://machines.example.com/api/v1/artifacts/b587n7x3k7zhf732t3x7d2ue/file"
         },
         "versions": {
-          "href": "https://machines.example.com/api/v1/artifacts/hw2jscu3xgbqe488bf5fhbw7/versions"
+          "href": "https://machines.example.com/api/v1/artifacts/b587n7x3k7zhf732t3x7d2ue/versions"
         },
         "list": {
           "href": "https://machines.example.com/api/v1/artifacts"
@@ -4678,21 +4836,22 @@
   },
   "POST /api/v1/artifacts/{name}/edits": {
     "201": {
-      "name": "np2vutp8vmh23mmdnj7tv3jj",
+      "name": "payjsjr95xncfex7sdpsdaam",
       "title": "Edited",
-      "url": "https://np2vutp8vmh23mmdnj7tv3jj.machines.example.com",
+      "url": "https://payjsjr95xncfex7sdpsdaam.machines.example.com",
       "version": 2,
-      "createdAt": "2027-01-02T14:31:15.415Z",
-      "updatedAt": "2027-01-02T14:31:42.271Z",
+      "locked": false,
+      "createdAt": "2027-01-02T15:02:18.475Z",
+      "updatedAt": "2027-01-02T15:02:45.397Z",
       "_links": {
         "self": {
-          "href": "https://machines.example.com/api/v1/artifacts/np2vutp8vmh23mmdnj7tv3jj"
+          "href": "https://machines.example.com/api/v1/artifacts/payjsjr95xncfex7sdpsdaam"
         },
         "file": {
-          "href": "https://machines.example.com/api/v1/artifacts/np2vutp8vmh23mmdnj7tv3jj/file"
+          "href": "https://machines.example.com/api/v1/artifacts/payjsjr95xncfex7sdpsdaam/file"
         },
         "versions": {
-          "href": "https://machines.example.com/api/v1/artifacts/np2vutp8vmh23mmdnj7tv3jj/versions"
+          "href": "https://machines.example.com/api/v1/artifacts/payjsjr95xncfex7sdpsdaam/versions"
         },
         "list": {
           "href": "https://machines.example.com/api/v1/artifacts"
@@ -4719,7 +4878,7 @@
   },
   "GET /api/v1/artifacts/{name}/file": {
     "200": {
-      "name": "nuc9gb6sgnrkd5j2q5atzzrk",
+      "name": "ntxwgbkude22cspffufgsn54",
       "version": 1,
       "liveVersion": 1,
       "path": "index.html",
@@ -4731,31 +4890,32 @@
       "nextOffset": null,
       "_links": {
         "self": {
-          "href": "https://machines.example.com/api/v1/artifacts/nuc9gb6sgnrkd5j2q5atzzrk/file"
+          "href": "https://machines.example.com/api/v1/artifacts/ntxwgbkude22cspffufgsn54/file"
         },
         "artifact": {
-          "href": "https://machines.example.com/api/v1/artifacts/nuc9gb6sgnrkd5j2q5atzzrk"
+          "href": "https://machines.example.com/api/v1/artifacts/ntxwgbkude22cspffufgsn54"
         }
       }
     }
   },
   "POST /api/v1/artifacts/{name}/restore": {
     "201": {
-      "name": "v7junzbu44p6qwcuumxk4qp9",
+      "name": "xqdtzfjqbmrwbqrjptpaq9bk",
       "title": "Restored",
-      "url": "https://v7junzbu44p6qwcuumxk4qp9.machines.example.com",
+      "url": "https://xqdtzfjqbmrwbqrjptpaq9bk.machines.example.com",
       "version": 2,
-      "createdAt": "2027-01-02T14:31:15.417Z",
-      "updatedAt": "2027-01-02T14:31:42.272Z",
+      "locked": false,
+      "createdAt": "2027-01-02T15:02:18.477Z",
+      "updatedAt": "2027-01-02T15:02:45.399Z",
       "_links": {
         "self": {
-          "href": "https://machines.example.com/api/v1/artifacts/v7junzbu44p6qwcuumxk4qp9"
+          "href": "https://machines.example.com/api/v1/artifacts/xqdtzfjqbmrwbqrjptpaq9bk"
         },
         "file": {
-          "href": "https://machines.example.com/api/v1/artifacts/v7junzbu44p6qwcuumxk4qp9/file"
+          "href": "https://machines.example.com/api/v1/artifacts/xqdtzfjqbmrwbqrjptpaq9bk/file"
         },
         "versions": {
-          "href": "https://machines.example.com/api/v1/artifacts/v7junzbu44p6qwcuumxk4qp9/versions"
+          "href": "https://machines.example.com/api/v1/artifacts/xqdtzfjqbmrwbqrjptpaq9bk/versions"
         },
         "list": {
           "href": "https://machines.example.com/api/v1/artifacts"
@@ -4772,6 +4932,268 @@
       "warnings": [
         "index.html: It has no viewport meta, so phones show it zoomed out: add <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">."
       ]
+    }
+  },
+  "GET /api/v1/data/{name}": {
+    "200": {
+      "name": "ntxwgbkude22cspffufgsn54",
+      "you": "prs_0myejvxionckptdbs38",
+      "documents": 2,
+      "bytes": 54,
+      "maxDocuments": 25000,
+      "maxBytes": 104857600,
+      "collections": [
+        {
+          "name": "tasks",
+          "documents": 1
+        },
+        {
+          "name": "votes",
+          "documents": 1
+        }
+      ],
+      "copies": [
+        "2027-01-02"
+      ],
+      "rules": [],
+      "_links": {
+        "self": {
+          "href": "https://machines.example.com/api/v1/data/ntxwgbkude22cspffufgsn54"
+        },
+        "rules": {
+          "href": "https://machines.example.com/api/v1/data/ntxwgbkude22cspffufgsn54/rules"
+        }
+      }
+    }
+  },
+  "GET /api/v1/data/{name}/document": {
+    "200": {
+      "document": {
+        "id": "t1",
+        "path": "tasks/t1",
+        "data": {
+          "title": "Call the bank",
+          "done": false
+        },
+        "version": 1,
+        "updatedAt": "2027-01-02T12:00:00.000Z",
+        "by": "prs_0myejvxionckptdbs38"
+      },
+      "_links": {
+        "self": {
+          "href": "https://machines.example.com/api/v1/data/ntxwgbkude22cspffufgsn54"
+        },
+        "rules": {
+          "href": "https://machines.example.com/api/v1/data/ntxwgbkude22cspffufgsn54/rules"
+        }
+      }
+    }
+  },
+  "POST /api/v1/data/{name}/query": {
+    "200": {
+      "documents": [
+        {
+          "id": "v1",
+          "path": "votes/v1",
+          "data": {
+            "place": "soup"
+          },
+          "version": 2,
+          "updatedAt": "2027-01-02T12:00:00.000Z",
+          "by": "prs_0myejvxionckptdbs38"
+        }
+      ],
+      "next": null,
+      "_links": {
+        "self": {
+          "href": "https://machines.example.com/api/v1/data/ntxwgbkude22cspffufgsn54"
+        },
+        "rules": {
+          "href": "https://machines.example.com/api/v1/data/ntxwgbkude22cspffufgsn54/rules"
+        }
+      }
+    }
+  },
+  "POST /api/v1/data/{name}/write": {
+    "200": {
+      "written": [
+        {
+          "path": "options/o1",
+          "version": 3
+        }
+      ],
+      "_links": {
+        "self": {
+          "href": "https://machines.example.com/api/v1/data/ntxwgbkude22cspffufgsn54"
+        },
+        "rules": {
+          "href": "https://machines.example.com/api/v1/data/ntxwgbkude22cspffufgsn54/rules"
+        }
+      }
+    }
+  },
+  "PUT /api/v1/data/{name}/rules": {
+    "200": {
+      "name": "ntxwgbkude22cspffufgsn54",
+      "you": "prs_0myejvxionckptdbs38",
+      "documents": 3,
+      "bytes": 80,
+      "maxDocuments": 25000,
+      "maxBytes": 104857600,
+      "collections": [
+        {
+          "name": "options",
+          "documents": 1
+        },
+        {
+          "name": "tasks",
+          "documents": 1
+        },
+        {
+          "name": "votes",
+          "documents": 1
+        }
+      ],
+      "copies": [
+        "2027-01-02"
+      ],
+      "rules": [
+        {
+          "path": "votes",
+          "read": "view",
+          "write": "admin"
+        },
+        {
+          "path": "votes/{self}",
+          "write": "write"
+        }
+      ],
+      "_links": {
+        "self": {
+          "href": "https://machines.example.com/api/v1/data/ntxwgbkude22cspffufgsn54"
+        },
+        "rules": {
+          "href": "https://machines.example.com/api/v1/data/ntxwgbkude22cspffufgsn54/rules"
+        }
+      }
+    }
+  },
+  "POST /api/v1/data/{name}/restore": {
+    "200": {
+      "name": "ntxwgbkude22cspffufgsn54",
+      "you": "prs_0myejvxionckptdbs38",
+      "documents": 0,
+      "bytes": 0,
+      "maxDocuments": 25000,
+      "maxBytes": 104857600,
+      "collections": [],
+      "copies": [
+        "2027-01-02"
+      ],
+      "rules": [
+        {
+          "path": "votes",
+          "read": "view",
+          "write": "admin"
+        },
+        {
+          "path": "votes/{self}",
+          "write": "write"
+        }
+      ],
+      "_links": {
+        "self": {
+          "href": "https://machines.example.com/api/v1/data/ntxwgbkude22cspffufgsn54"
+        },
+        "rules": {
+          "href": "https://machines.example.com/api/v1/data/ntxwgbkude22cspffufgsn54/rules"
+        }
+      }
+    }
+  },
+  "GET /api/v1/urls": {
+    "200": {
+      "count": 8,
+      "urls": [
+        {
+          "name": "3xybc764zeuh6u23cfks8cyh",
+          "kind": "artifact",
+          "title": "Team lunch",
+          "url": "https://3xybc764zeuh6u23cfks8cyh.machines.example.com",
+          "locked": false
+        },
+        {
+          "name": "kuqxkavzgcr8ych7kre7ryuk",
+          "kind": "artifact",
+          "title": "Team lunch",
+          "url": "https://kuqxkavzgcr8ych7kre7ryuk.machines.example.com",
+          "locked": false
+        },
+        {
+          "name": "fbg7fv5stk9hccth86g5d5nx",
+          "kind": "artifact",
+          "title": "Doomed",
+          "url": "https://fbg7fv5stk9hccth86g5d5nx.machines.example.com",
+          "locked": false
+        },
+        {
+          "name": "xqdtzfjqbmrwbqrjptpaq9bk",
+          "kind": "artifact",
+          "title": "Restored",
+          "url": "https://xqdtzfjqbmrwbqrjptpaq9bk.machines.example.com",
+          "locked": false
+        },
+        {
+          "name": "b587n7x3k7zhf732t3x7d2ue",
+          "kind": "artifact",
+          "title": "Republished",
+          "url": "https://b587n7x3k7zhf732t3x7d2ue.machines.example.com",
+          "locked": false
+        },
+        {
+          "name": "payjsjr95xncfex7sdpsdaam",
+          "kind": "artifact",
+          "title": "Edited",
+          "url": "https://payjsjr95xncfex7sdpsdaam.machines.example.com",
+          "locked": false
+        },
+        {
+          "name": "ntxwgbkude22cspffufgsn54",
+          "kind": "artifact",
+          "title": "Team lunch",
+          "url": "https://ntxwgbkude22cspffufgsn54.machines.example.com",
+          "locked": false
+        },
+        {
+          "name": "etbvg4fbr4ngefk5hdk9scx5",
+          "kind": "port",
+          "title": "port 8000 of examples",
+          "url": "https://etbvg4fbr4ngefk5hdk9scx5.machines.example.com",
+          "locked": true
+        }
+      ],
+      "_links": {
+        "self": {
+          "href": "https://machines.example.com/api/v1/urls"
+        }
+      }
+    }
+  },
+  "PUT /api/v1/urls/{name}/password": {
+    "200": {
+      "name": "ntxwgbkude22cspffufgsn54",
+      "kind": "artifact",
+      "title": "Team lunch",
+      "url": "https://ntxwgbkude22cspffufgsn54.machines.example.com",
+      "locked": true,
+      "_links": {
+        "self": {
+          "href": "https://machines.example.com/api/v1/urls/ntxwgbkude22cspffufgsn54/password"
+        },
+        "urls": {
+          "href": "https://machines.example.com/api/v1/urls"
+        }
+      }
     }
   },
   "DELETE /api/v1/machines/{id}": {
@@ -4825,314 +5247,6 @@
         },
         "list": {
           "href": "https://machines.example.com/api/v1/machines"
-        }
-      }
-    }
-  },
-  "GET /api/v1/artifacts/{name}/people": {
-    "200": {
-      "count": 2,
-      "people": [
-        {
-          "id": "prs_0myeirzz06f6srkhxnq",
-          "name": "Owner",
-          "level": "admin",
-          "owner": true,
-          "createdAt": "2027-01-02T12:00:00.000Z",
-          "seenAt": null
-        },
-        {
-          "id": "prs_0myeirzyznmscyws9jp",
-          "name": "Ben",
-          "level": "write",
-          "owner": false,
-          "createdAt": "2027-01-02T14:31:15.419Z",
-          "seenAt": null
-        }
-      ],
-      "_links": {
-        "self": {
-          "href": "https://machines.example.com/api/v1/artifacts/nuc9gb6sgnrkd5j2q5atzzrk/people"
-        },
-        "artifact": {
-          "href": "https://machines.example.com/api/v1/artifacts/nuc9gb6sgnrkd5j2q5atzzrk"
-        }
-      }
-    }
-  },
-  "POST /api/v1/artifacts/{name}/people": {
-    "201": {
-      "id": "prs_0myeiskolr8vm8feks4",
-      "name": "Ana",
-      "level": "write",
-      "owner": false,
-      "createdAt": "2027-01-02T14:31:42.261Z",
-      "seenAt": null,
-      "link": "https://nuc9gb6sgnrkd5j2q5atzzrk.machines.example.com/_loaner/join/example000000000000000000000000000000000",
-      "_links": {
-        "artifact": {
-          "href": "https://machines.example.com/api/v1/artifacts/nuc9gb6sgnrkd5j2q5atzzrk"
-        },
-        "people": {
-          "href": "https://machines.example.com/api/v1/artifacts/nuc9gb6sgnrkd5j2q5atzzrk/people"
-        }
-      }
-    }
-  },
-  "POST /api/v1/artifacts/{name}/people/{person}/links": {
-    "201": {
-      "id": "prs_0myeirzz06f6srkhxnq",
-      "name": "Owner",
-      "level": "admin",
-      "owner": true,
-      "createdAt": "2027-01-02T12:00:00.000Z",
-      "seenAt": null,
-      "link": "https://nuc9gb6sgnrkd5j2q5atzzrk.machines.example.com/_loaner/join/example000000000000000000000000000000000",
-      "_links": {
-        "artifact": {
-          "href": "https://machines.example.com/api/v1/artifacts/nuc9gb6sgnrkd5j2q5atzzrk"
-        },
-        "people": {
-          "href": "https://machines.example.com/api/v1/artifacts/nuc9gb6sgnrkd5j2q5atzzrk/people"
-        }
-      }
-    }
-  },
-  "POST /api/v1/artifact-uploads": {
-    "201": {
-      "url": "https://machines.example.com/api/v1/artifact-uploads/example000000000000000000000000000000000",
-      "expiresAt": "2027-01-02T15:31:42.262Z",
-      "send": "npx -y loaner-sdk publish <folder> --upload 'https://machines.example.com/api/v1/artifact-uploads/example000000000000000000000000000000000'   (or: tar -czf - -C <folder> . | curl -fsS -T - -H 'content-type: application/gzip' 'https://machines.example.com/api/v1/artifact-uploads/example000000000000000000000000000000000')",
-      "_links": {
-        "artifacts": {
-          "href": "https://machines.example.com/api/v1/artifacts"
-        }
-      }
-    }
-  },
-  "PUT /api/v1/artifact-uploads/{token}": {
-    "201": {
-      "name": "f285pjn5sj777e5khw796eme",
-      "title": "Team lunch",
-      "url": "https://f285pjn5sj777e5khw796eme.machines.example.com",
-      "version": 1,
-      "createdAt": "2027-01-02T14:31:42.264Z",
-      "updatedAt": "2027-01-02T14:31:42.264Z",
-      "_links": {
-        "self": {
-          "href": "https://machines.example.com/api/v1/artifacts/f285pjn5sj777e5khw796eme"
-        },
-        "file": {
-          "href": "https://machines.example.com/api/v1/artifacts/f285pjn5sj777e5khw796eme/file"
-        },
-        "versions": {
-          "href": "https://machines.example.com/api/v1/artifacts/f285pjn5sj777e5khw796eme/versions"
-        },
-        "list": {
-          "href": "https://machines.example.com/api/v1/artifacts"
-        }
-      },
-      "files": [
-        {
-          "path": "index.html",
-          "sha256": "5f1bf2d1dbbde75b331063d5f2a4313e3714f997fa4c6f36fb5f6283ee58eafd",
-          "bytes": 25,
-          "type": "text/html; charset=utf-8"
-        }
-      ],
-      "warnings": [
-        "index.html: It has no viewport meta, so phones show it zoomed out: add <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">."
-      ]
-    }
-  },
-  "GET /api/v1/data/{name}": {
-    "200": {
-      "name": "nuc9gb6sgnrkd5j2q5atzzrk",
-      "you": "prs_0myeirzz06f6srkhxnq",
-      "documents": 2,
-      "bytes": 54,
-      "maxDocuments": 25000,
-      "maxBytes": 104857600,
-      "collections": [
-        {
-          "name": "tasks",
-          "documents": 1
-        },
-        {
-          "name": "votes",
-          "documents": 1
-        }
-      ],
-      "copies": [
-        "2027-01-02"
-      ],
-      "rules": [],
-      "_links": {
-        "self": {
-          "href": "https://machines.example.com/api/v1/data/nuc9gb6sgnrkd5j2q5atzzrk"
-        },
-        "rules": {
-          "href": "https://machines.example.com/api/v1/data/nuc9gb6sgnrkd5j2q5atzzrk/rules"
-        }
-      }
-    }
-  },
-  "GET /api/v1/data/{name}/document": {
-    "200": {
-      "document": {
-        "id": "t1",
-        "path": "tasks/t1",
-        "data": {
-          "title": "Call the bank",
-          "done": false
-        },
-        "version": 1,
-        "updatedAt": "2027-01-02T12:00:00.000Z",
-        "by": "prs_0myeirzz06f6srkhxnq"
-      },
-      "_links": {
-        "self": {
-          "href": "https://machines.example.com/api/v1/data/nuc9gb6sgnrkd5j2q5atzzrk"
-        },
-        "rules": {
-          "href": "https://machines.example.com/api/v1/data/nuc9gb6sgnrkd5j2q5atzzrk/rules"
-        }
-      }
-    }
-  },
-  "POST /api/v1/data/{name}/query": {
-    "200": {
-      "documents": [
-        {
-          "id": "v1",
-          "path": "votes/v1",
-          "data": {
-            "place": "soup"
-          },
-          "version": 2,
-          "updatedAt": "2027-01-02T12:00:00.000Z",
-          "by": "prs_0myeirzz06f6srkhxnq"
-        }
-      ],
-      "next": null,
-      "_links": {
-        "self": {
-          "href": "https://machines.example.com/api/v1/data/nuc9gb6sgnrkd5j2q5atzzrk"
-        },
-        "rules": {
-          "href": "https://machines.example.com/api/v1/data/nuc9gb6sgnrkd5j2q5atzzrk/rules"
-        }
-      }
-    }
-  },
-  "POST /api/v1/data/{name}/write": {
-    "200": {
-      "written": [
-        {
-          "path": "options/o1",
-          "version": 3
-        }
-      ],
-      "_links": {
-        "self": {
-          "href": "https://machines.example.com/api/v1/data/nuc9gb6sgnrkd5j2q5atzzrk"
-        },
-        "rules": {
-          "href": "https://machines.example.com/api/v1/data/nuc9gb6sgnrkd5j2q5atzzrk/rules"
-        }
-      }
-    }
-  },
-  "PUT /api/v1/data/{name}/rules": {
-    "200": {
-      "name": "nuc9gb6sgnrkd5j2q5atzzrk",
-      "you": "prs_0myeirzz06f6srkhxnq",
-      "documents": 3,
-      "bytes": 80,
-      "maxDocuments": 25000,
-      "maxBytes": 104857600,
-      "collections": [
-        {
-          "name": "options",
-          "documents": 1
-        },
-        {
-          "name": "tasks",
-          "documents": 1
-        },
-        {
-          "name": "votes",
-          "documents": 1
-        }
-      ],
-      "copies": [
-        "2027-01-02"
-      ],
-      "rules": [
-        {
-          "path": "votes",
-          "read": "view",
-          "write": "admin"
-        },
-        {
-          "path": "votes/{self}",
-          "write": "write"
-        }
-      ],
-      "_links": {
-        "self": {
-          "href": "https://machines.example.com/api/v1/data/nuc9gb6sgnrkd5j2q5atzzrk"
-        },
-        "rules": {
-          "href": "https://machines.example.com/api/v1/data/nuc9gb6sgnrkd5j2q5atzzrk/rules"
-        }
-      }
-    }
-  },
-  "POST /api/v1/data/{name}/restore": {
-    "200": {
-      "name": "nuc9gb6sgnrkd5j2q5atzzrk",
-      "you": "prs_0myeirzz06f6srkhxnq",
-      "documents": 0,
-      "bytes": 0,
-      "maxDocuments": 25000,
-      "maxBytes": 104857600,
-      "collections": [],
-      "copies": [
-        "2027-01-02"
-      ],
-      "rules": [
-        {
-          "path": "votes",
-          "read": "view",
-          "write": "admin"
-        },
-        {
-          "path": "votes/{self}",
-          "write": "write"
-        }
-      ],
-      "_links": {
-        "self": {
-          "href": "https://machines.example.com/api/v1/data/nuc9gb6sgnrkd5j2q5atzzrk"
-        },
-        "rules": {
-          "href": "https://machines.example.com/api/v1/data/nuc9gb6sgnrkd5j2q5atzzrk/rules"
-        }
-      }
-    }
-  },
-  "PATCH /api/v1/artifacts/{name}/people/{person}": {
-    "200": {
-      "id": "prs_0myeirzyznmscyws9jp",
-      "name": "Nour",
-      "level": "write",
-      "owner": false,
-      "createdAt": "2027-01-02T14:31:15.419Z",
-      "seenAt": null,
-      "_links": {
-        "people": {
-          "href": "https://machines.example.com/api/v1/artifacts/nuc9gb6sgnrkd5j2q5atzzrk/people"
         }
       }
     }

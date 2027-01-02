@@ -9,8 +9,8 @@ import { createRoute, z, type RouteHandler } from '@hono/zod-openapi'
 import { HAL_JSON, LinksSchema, linksOf, migrate, originOf, problemResponses, ProblemError } from '../../kit/index.js'
 import { mcpTool, type McpTool } from '../../kit/mcp/index.js'
 import { applyWait, retryAfter, waitQuery, waitSeconds } from '../../kit/streams/index.js'
-import type { Runtime } from '../../drivers/index.js'
 import type { Feature } from '../index.js'
+import { templateBuilder } from './build.js'
 import { ensureBuiltins } from './builtin.js'
 import { templatesRepo } from './repo.js'
 import { TEMPLATE_STATUSES, TEMPLATES_MIGRATIONS, type TemplateRow } from './schema.js'
@@ -248,23 +248,7 @@ export const feature: Feature = {
       return row
     }
 
-    /** Builds it in the background: ready with its distro, or failed with the build's own last lines. */
-    const build = async (row: TemplateRow) => {
-      try {
-        const { distro } = await parts.machines.buildTemplate(
-          {
-            ...(row.image ? { image: row.image } : {}),
-            ...(row.dockerfile ? { dockerfile: row.dockerfile } : {}),
-            ...(row.memoryMiB ? { memoryMiB: row.memoryMiB } : {}),
-          },
-          (row.runtime ?? 'container') as Runtime,
-        )
-        await repo.update(row.name, { status: 'ready', distro, readyAt: new Date().toISOString() })
-      } catch (error) {
-        await repo.update(row.name, { status: 'failed', error: (error as Error).message.slice(-4_000) })
-      }
-      parts.machines.templateChanged(row.name)
-    }
+    const build = templateBuilder({ repo, machines: parts.machines })
 
     const create: RouteHandler<typeof routes.create> = async (c) => {
       const input = c.req.valid('json')

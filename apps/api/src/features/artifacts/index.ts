@@ -21,8 +21,10 @@ import { isShareName, portHosts, shareUrl } from '../ports/share.js'
 import { warningsFor } from './check.js'
 import { INDEX } from './files.js'
 import { GUIDE_TOPICS, guideText, TOPICS } from './guide.js'
+import { PASS } from '../urls/locks.js'
+import type { Picture } from './look/browser.js'
 import type { Person } from './people.js'
-import { GUIDE_PATH, PATH, routes, TAG, UPLOADS_PATH } from './routes.js'
+import { GUIDE_PATH, LOOKS_PATH, PATH, routes, TAG, UPLOADS_PATH } from './routes.js'
 import { JOIN } from './serve.js'
 import { filesIn } from './upload.js'
 import { ARTIFACTS_MIGRATIONS, type ArtifactRow } from './schema.js'
@@ -51,12 +53,7 @@ export const feature: Feature = {
   migrations: ARTIFACTS_MIGRATIONS,
   register: async (app, { db, env, parts }) => {
     await migrate(db, 'artifacts', ARTIFACTS_MIGRATIONS)
-    const { artifacts, access, people, data, dataRules } = parts
-    /** Upload links still good, by the hash of their token. */
-    const uploads = new Map<
-      string,
-      { owner: string | null; by: string | null; name?: string; title?: string; until: number }
-    >()
+    const { artifacts, access, people, data, dataRules, locks, look } = parts
     const hosts = portHosts({ template: env.PORTS_HOST, domain: env.PORTS_DOMAIN })
 
     const visible = async (c: Context, name: string) => {
@@ -67,11 +64,12 @@ export const feature: Feature = {
     }
     const publisherOf = (c: Context, label?: string) => ({ by: access.ownerFor(c), ...(label ? { label } : {}) })
 
-    const cardOf = (origin: string, row: ArtifactRow) => ({
+    const cardOf = (origin: string, row: ArtifactRow, locked: boolean) => ({
       name: row.name,
       title: row.title,
       url: shareUrl(origin, row.name, hosts, env.PUBLIC_HOST),
       version: row.version,
+      locked,
       createdAt: row.createdAt,
       updatedAt: row.updatedAt,
       _links: linksOf(origin, {
@@ -87,18 +85,23 @@ export const feature: Feature = {
       const warnings = await Promise.all(
         pages.map(async (page) => warningsFor(page.path, (await artifacts.read(page)).toString('utf8'), files)),
       )
-      return { ...cardOf(originOf(c), row), files, warnings: warnings.flat() }
+      return { ...cardOf(originOf(c), row, Boolean(await locks.get(row.name))), files, warnings: warnings.flat() }
     }
 
     const create: RouteHandler<typeof routes.create> = async (c) => {
-      const { label, ...input } = c.req.valid('json')
+      const { label, password, ...input } = c.req.valid('json')
       const existing = input.name ? await artifacts.get(input.name) : undefined
       if (existing && access.canSee(c, existing.owner))
         throw new ProblemError('conflict', {
           detail: `You already have an artifact "${existing.name}", at version ${existing.version}: send baseVersion ${existing.version} to publish a new version of it.`,
           extensions: { version: existing.version },
         })
-      const row = await artifacts.create({ ...input, owner: access.ownerFor(c), ...publisherOf(c, label) })
+      const row = await artifacts.create({
+        ...input,
+        owner: access.ownerFor(c),
+        ...publisherOf(c, label),
+        ...(password ? { before: (made: string) => locks.set(made, password) } : {}),
+      })
       return c.json(await publishedOf(c, row), 201, { location: `${PATH}/${row.name}` })
     }
     const list: RouteHandler<typeof routes.list> = async (c) => {
@@ -107,13 +110,14 @@ export const feature: Feature = {
       const rows = await artifacts.list({ owner: access.scope(c), limit: query.limit, ...(after ? { after } : {}) })
       const last = rows[query.limit - 1]
       const origin = originOf(c)
+      const locked = await locks.names()
       return c.json(
         pageOf({
           origin,
           path: PATH,
           query,
           name: 'artifacts',
-          items: rows.slice(0, query.limit).map((row) => cardOf(origin, row)),
+          items: rows.slice(0, query.limit).map((row) => cardOf(origin, row, locked.has(row.name))),
           next: rows.length > query.limit && last ? { createdAt: last.createdAt, name: last.name } : null,
         }),
         200,
@@ -196,6 +200,7 @@ export const feature: Feature = {
       await artifacts.remove(name)
       await people.forget(name)
       await dataRules.remove(name)
+      await locks.remove(name)
       data.remove(name)
       return c.body(null, 204)
     }
@@ -301,11 +306,12 @@ export const feature: Feature = {
           : new ProblemError('bad_request', {
               detail: `"${input.name}" can't be a name: 3 to 40 lowercase letters, digits and dashes.`,
             })
-      for (const [hash, one] of uploads) if (one.until < Date.now()) uploads.delete(hash)
       const token = randomLetters(40)
       const until = Date.now() + UPLOAD_MINUTES * 60_000
-      uploads.set(hashOf(token), {
-        ...input, // An artifact keeps its owner, whoever asked for the link
+      await artifacts.addUpload({
+        hash: hashOf(token),
+        name: input.name ?? null,
+        title: input.title ?? null, // An artifact keeps its owner, whoever asked for the link
         owner: existing ? existing.owner : access.ownerFor(c),
         by: access.ownerFor(c),
         until,
@@ -328,7 +334,7 @@ export const feature: Feature = {
       )
     }
     const send: RouteHandler<typeof routes.send> = async (c) => {
-      const pending = uploads.get(hashOf(c.req.valid('param').token))
+      const pending = await artifacts.upload(hashOf(c.req.valid('param').token))
       if (!pending || pending.until < Date.now())
         throw new ProblemError('not_found', {
           detail: `This upload link is unknown or has expired (each works for an hour): upload_artifact makes a new one.`,
@@ -349,10 +355,55 @@ export const feature: Feature = {
           })
         : await artifacts.create({ files, owner, by, ...(name ? { name } : {}), ...(title ? { title } : {}) })
       // Sent again, the folder is the next version of the same artifact
-      pending.name = row.name
+      await artifacts.nameUpload(pending.hash, row.name)
       return c.json(await publishedOf(c, row), 201)
     }
 
+    const publicOrigin =
+      env.PUBLIC_HOST && !/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(env.PUBLIC_HOST)
+        ? `https://${env.PUBLIC_HOST}`
+        : undefined
+    const lookAt: RouteHandler<typeof routes.look> = async (c) => {
+      const row = await visible(c, c.req.valid('param').name)
+      const origin = originOf(c)
+      if (!publicOrigin && !env.DATA_ORIGIN)
+        throw new ProblemError('conflict', {
+          detail:
+            'A machine can’t reach this server at localhost: set DATA_ORIGIN (http://host.docker.internal:4400 on your own computer).',
+        })
+      const wanted = c.req.valid('query').path ?? '/'
+      const pass = (await locks.get(row.name)) ? await locks.pass(row.name) : undefined
+      const seen = await look.open({
+        url: `${shareUrl(origin, row.name, hosts, env.PUBLIC_HOST)}${wanted}`,
+        ...(pass ? { enter: `${PASS}${pass}` } : {}),
+        ...(publicOrigin ? {} : { origin: env.DATA_ORIGIN! }),
+      })
+      const pictureOf = (picture: string) => `${publicOrigin ?? origin}${LOOKS_PATH}/${seen.id}/${picture}.png`
+      return c.json(
+        {
+          name: row.name,
+          version: row.version,
+          title: seen.title,
+          problems: seen.problems,
+          pictures: { desktop: pictureOf('desktop'), phone: pictureOf('phone') },
+          _links: linksOf(origin, { artifact: `${PATH}/${row.name}` }),
+        },
+        200,
+      )
+    }
+    const picture: RouteHandler<typeof routes.picture> = async (c) => {
+      const { id, picture: file } = c.req.valid('param')
+      const png = await look.picture(id, file.replace('.png', '') as Picture)
+      if (!png)
+        throw new ProblemError('not_found', { detail: 'This picture is gone: they are kept for an hour. Look again.' })
+      return c.body(new Uint8Array(png), 200, {
+        'content-type': 'image/png',
+        'cache-control': 'private, max-age=3600',
+      }) as never
+    }
+
+    app.openapi(routes.look, lookAt)
+    app.openapi(routes.picture, picture)
     app.openapi(routes.guide, guide)
     app.openapi(routes.people, listPeople)
     app.openapi(routes.invite, invite)
@@ -386,6 +437,7 @@ export const feature: Feature = {
     return {
       artifact_guide: { topic: 'design' },
       publish_artifact: { files: SAMPLE },
+      look_at_artifact: { name: read },
       edit_artifact: { name: edited, baseVersion: 1, edits: [{ oldText: '<h1>Team lunch', newText: '<h1>Lunch' }] },
       read_artifact: { name: read },
       get_artifact: { name: read },

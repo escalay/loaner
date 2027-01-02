@@ -51,11 +51,18 @@ const updaterRuns = () => {
   )
 }
 const app = await createApp({
+  // A stand-in for the browser, which needs a container machine
+  browse: async () => ({
+    title: 'Team lunch',
+    problems: [],
+    pictures: { desktop: new Uint8Array([137, 80, 78, 71]), phone: new Uint8Array([137, 80, 78, 71]) },
+  }),
   drivers: [unkernelDriver(), templatesOnly],
   db: await testDb(),
   env: {
     API_KEYS: `tester:${hashApiKey(KEY)}`,
     STATE_DIR,
+    DATA_ORIGIN: 'http://host.docker.internal:4400',
     // The newest release, without the network: the next major, so an update has somewhere to go
     LOANER_UPDATE_URL: `data:application/json,${encodeURIComponent(JSON.stringify({ latest: `${Number(VERSION.split('.')[0]) + 1}.0.0` }))}`,
     MACHINE_MEMORY_MIB: '256',
@@ -132,6 +139,8 @@ describe('the OpenAPI examples', () => {
 
     const doomedPerson = await call<{ id: string }>('POST', `/api/v1/artifacts/${lunch}/people`, { name: 'Ben' })
 
+    const looked = await call<{ pictures: { desktop: string } }>('POST', `/api/v1/artifacts/${lunch}/look`)
+    const [look, picture] = new URL(looked.pictures.desktop).pathname.split('/').slice(-2)
     const uploading = await call<{ url: string }>('POST', '/api/v1/artifact-uploads', {})
     const site = mkdtempSync(join(tmpdir(), 'examples-site-'))
     writeFileSync(join(site, 'index.html'), '<title>Team lunch</title>')
@@ -171,6 +180,9 @@ describe('the OpenAPI examples', () => {
         '/api/v1/artifacts/{name}/people': { name: lunch! },
         '/api/v1/artifacts/{name}/people/{person}': { name: lunch!, person: doomedPerson.id },
         '/api/v1/artifacts/{name}/people/{person}/links': { name: lunch!, person: 'me' },
+        '/api/v1/artifacts/{name}/look': { name: lunch! },
+        '/api/v1/artifact-looks/{id}/{picture}': { id: look!, picture: picture! },
+        '/api/v1/urls/{name}/password': { name: lunch! },
         '/api/v1/artifact-uploads/{token}': { token: uploading.url.split('/').at(-1)! },
         '/api/v1/data/{name}': { name: lunch! },
         '/api/v1/data/{name}/document': { name: lunch! },
@@ -244,6 +256,12 @@ describe('the OpenAPI examples', () => {
       const shown = answers[operation]?.[201] as { link?: string } | undefined
       if (shown?.link) shown.link = shown.link.replace(/[a-z0-9]{40}$/, 'example'.padEnd(40, '0'))
     }
+    const seen = answers['POST /api/v1/artifacts/{name}/look']?.[200] as
+      | { pictures: Record<string, string> }
+      | undefined
+    if (seen)
+      for (const screen of Object.keys(seen.pictures))
+        seen.pictures[screen] = seen.pictures[screen]!.replace(/[a-z0-9]{32}/, 'example'.padEnd(32, '0'))
     const sent = answers['POST /api/v1/artifact-uploads']?.[201] as { url: string; send: string } | undefined
     if (sent) {
       const token = sent.url.split('/').at(-1)!

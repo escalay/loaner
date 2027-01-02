@@ -164,6 +164,10 @@ const CreateSchema = z
       .record(z.string(), z.string())
       .optional()
       .openapi({ description: 'Environment for its build and start; PORT and HOST are set for it.' }),
+    password: z.string().min(4).max(200).optional().openapi({
+      description:
+        'Ask whoever opens it for this password, from its first moment. Kept for the next deploys of the name; PUT /api/v1/urls/{name}/password changes it, DELETE takes it off.',
+    }),
     data: z.boolean().optional().openapi({
       description:
         'Give its server a small document database that outlives every deploy, unlike files it writes: sets LOANER_DATA_URL and LOANER_DATA_TOKEN, which `dataClient()` from `loaner-sdk/data` reads. Kept for the next deploys of the name; false takes the access away.',
@@ -392,6 +396,12 @@ const tools: McpTool[] = [
       git: z.string().optional().describe('An https git URL to deploy instead.'),
       ref: z.string().optional().describe('The git branch or tag (default: the repository’s default).'),
       env: z.record(z.string(), z.string()).optional().describe('Environment for its build and start.'),
+      password: z
+        .string()
+        .optional()
+        .describe(
+          'Ask whoever opens it for this password (4 characters or more); the app needs no change. lock_url does it later.',
+        ),
       data: z
         .boolean()
         .optional()
@@ -416,7 +426,7 @@ const tools: McpTool[] = [
         { run: 'deployment create --name focus --machine <machine> --path ~/app', about: 'From a machine' },
       ],
     },
-    call: ({ name: deploymentName, machine, path, git, ref, env, kind, memoryMiB, upload, data }) => ({
+    call: ({ name: deploymentName, machine, path, git, ref, env, kind, memoryMiB, upload, data, password }) => ({
       method: 'POST',
       path: PATH,
       body: {
@@ -426,6 +436,7 @@ const tools: McpTool[] = [
         ...(upload ? { upload: true } : {}),
         ...(env ? { env } : {}),
         ...(data === undefined ? {} : { data }),
+        ...(password ? { password } : {}),
 
         ...(kind ? { kind } : {}),
         ...(memoryMiB ? { memoryMiB } : {}),
@@ -673,6 +684,7 @@ export const feature: Feature = {
         row.uploadToken = hashOf(token)
         row.uploadExpires = new Date(Date.now() + UPLOAD_LINK_MINUTES * 60_000).toISOString()
       }
+      if (input.password) await parts.locks.set(row.name, input.password)
       if (existing) await repo.update(row.name, row)
       else await repo.insert(row)
       if (!input.upload) deploy(row, input.git?.token ? { gitToken: input.git.token } : {})
@@ -829,6 +841,7 @@ export const feature: Feature = {
       await repo.remove(row.name)
       await unshareName(db, row.name)
       parts.data.remove(row.name)
+      await parts.locks.remove(row.name)
       if (row.machineId)
         await parts.machines
           .stop(row.machineId, 'requested', `its deployment ${row.name} was taken down`)

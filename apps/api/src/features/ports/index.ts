@@ -222,6 +222,7 @@ export const feature: Feature = {
       pool: parts.machines,
       hosts: portHosts({ template: env.PORTS_HOST, domain: env.PORTS_DOMAIN }),
       publicHost: env.PUBLIC_HOST,
+      locks: parts.locks,
     })
     const handle: RouteHandler<typeof route> = async (c) => {
       const { id, port } = c.req.valid('param')

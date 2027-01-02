@@ -83,6 +83,8 @@ const REQUESTS: Record<string, unknown> = {
     ],
   },
   'POST /api/v1/data/{name}/restore': { day: '2027-01-02' },
+  'PUT /api/v1/urls/{name}/password': { password: 'green kettle' },
+  'POST /api/v1/machines/{id}/ports/{port}/share': { password: 'green kettle' },
   'POST /api/v1/machines/{id}/apps/{app}': { wait: 25 },
   'PATCH /api/v1/updates': { check: true },
   'POST /api/v1/updates/requests': {},

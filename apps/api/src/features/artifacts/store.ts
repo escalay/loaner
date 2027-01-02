@@ -115,6 +115,9 @@ export const createArtifacts = ({
     get: repo.get,
     list: repo.list,
     versions: repo.versions,
+    addUpload: repo.addUpload,
+    upload: repo.upload,
+    nameUpload: repo.nameUpload,
     filesOf,
     read,
     /** Hears each new version's number, until the returned function is called. */
@@ -132,8 +135,16 @@ export const createArtifacts = ({
       title,
       files,
       owner,
+      before,
       ...publisher
-    }: { name?: string; title?: string; files: FileInput[]; owner: string | null } & Publisher) =>
+    }: {
+      name?: string
+      title?: string
+      files: FileInput[]
+      owner: string | null
+      /** Runs with its name before it is online: where a password goes on. */
+      before?: (name: string) => Promise<void>
+    } & Publisher) =>
       inTurn(async () => {
         const slug = name ?? randomLetters(24)
         if ((await repo.get(slug)) || (await deploymentsRepo(db).get(slug)))
@@ -158,6 +169,7 @@ export const createArtifacts = ({
           files: made,
           createdAt: at,
         })
+        await before?.(slug)
         await repo.insert(row)
         return row
       }),

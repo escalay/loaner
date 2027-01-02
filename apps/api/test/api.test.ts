@@ -55,11 +55,18 @@ const updaterRuns = () => {
   )
 }
 const app = await createApp({
+  // A stand-in for the browser, which needs a container machine
+  browse: async () => ({
+    title: 'Team lunch',
+    problems: [],
+    pictures: { desktop: new Uint8Array([137, 80, 78, 71]), phone: new Uint8Array([137, 80, 78, 71]) },
+  }),
   drivers: [unkernelDriver(), templatesOnly],
   db: await testDb(),
   env: {
     API_KEYS: `tester:${hashApiKey(KEY)}`,
     STATE_DIR,
+    DATA_ORIGIN: 'http://host.docker.internal:4400',
     // The newest release, without the network: the next major, so an update has somewhere to go
     LOANER_UPDATE_URL: `data:application/json,${encodeURIComponent(JSON.stringify({ latest: `${Number(VERSION.split('.')[0]) + 1}.0.0` }))}`,
     MACHINE_MEMORY_MIB: '256',
@@ -109,6 +116,38 @@ describe('the API', () => {
 
   it('names every tool’s command for the command line, with an example', () => {
     expect(cliGaps({ tools: TOOLS })).toEqual([])
+  })
+
+  it('tells an agent without MCP how to call each artifact, data and URL tool, over HTTP and as a command', async () => {
+    const rows = guideFiles(GUIDE_DIR)
+      .get('skills/loaner-artifacts/SKILL.md')!
+      .split('\n')
+      .filter((line) => line.startsWith('| '))
+    const { paths } = (await doc()) as { paths: Record<string, Record<string, { tags?: string[] }>> }
+    const names = new Set(
+      FEATURES.filter((feature) => ['artifacts', 'data', 'urls'].includes(feature.name)).flatMap((feature) =>
+        feature.tools.map((tool) => tool.name),
+      ),
+    )
+    const gaps = TOOLS.filter((tool) => names.has(tool.name)).flatMap((tool) => {
+      const mine = rows
+        .filter((row) => new RegExp(`\\b${tool.name}\\b`).test(row) && row.includes('/api/v1/'))
+        .join('\n')
+      // publish_artifact is \`loaner publish\` for a folder
+      const spec = typeof tool.cli === 'string' ? tool.cli : tool.cli?.name
+      const command = tool.name === 'publish_artifact' ? 'loaner publish' : `loaner ${spec}`
+      return mine.includes(command) ? [] : [`${tool.name}: no row with its call and \`${command}\``]
+    })
+    expect(gaps).toEqual([])
+    const told = rows.join('\n')
+    const untold = Object.entries(paths)
+      .filter(([, methods]) =>
+        Object.values(methods).some((one) => one.tags?.some((tag) => ['Artifacts', 'Data', 'URLs'].includes(tag))),
+      )
+      .map(([path]) => path)
+      // Addresses an answer hands over whole
+      .filter((path) => !/artifact-looks|artifact-uploads\/\{token\}/.test(path) && !told.includes(path))
+    expect(untold).toEqual([])
   })
 
   it('fills every placeholder in the agent guide', async () => {

@@ -1,7 +1,14 @@
 /** Artifacts in the database: the only place they are queried. */
 import { and, desc, eq, inArray, like, lt, or } from 'drizzle-orm'
 import type { Db } from '../../kit/index.js'
-import { artifacts, artifactVersions, type ArtifactRow, type ArtifactVersionRow } from './schema.js'
+import {
+  artifacts,
+  artifactUploads,
+  artifactVersions,
+  type ArtifactUpload,
+  type ArtifactRow,
+  type ArtifactVersionRow,
+} from './schema.js'
 
 export const artifactsRepo = (db: Db) => ({
   get: async (name: string) => (await db.select().from(artifacts).where(eq(artifacts.name, name)))[0],
@@ -48,6 +55,13 @@ export const artifactsRepo = (db: Db) => ({
     db
       .delete(artifactVersions)
       .where(and(eq(artifactVersions.artifact, name), inArray(artifactVersions.version, versions))),
+  addUpload: async (row: ArtifactUpload) => {
+    await db.delete(artifactUploads).where(lt(artifactUploads.until, Date.now()))
+    await db.insert(artifactUploads).values(row)
+  },
+  upload: async (hash: string) => (await db.select().from(artifactUploads).where(eq(artifactUploads.hash, hash)))[0],
+  nameUpload: (hash: string, name: string) =>
+    db.update(artifactUploads).set({ name }).where(eq(artifactUploads.hash, hash)),
   /** Whether any version of any artifact still holds this blob. */
   holds: async (sha256: string) =>
     (

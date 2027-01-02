@@ -14,6 +14,11 @@ export const BUILTIN_TEMPLATES: Record<string, string> = {
     'RUN apt-get update && apt-get install -y --no-install-recommends git && rm -rf /var/lib/apt/lists/*',
     'RUN npm install -g pnpm@12.23.0 bun@1.4.5 && npm cache clean --force',
   ].join('\n'),
+  browser: [
+    "# Loaner's built-in browser template: Chromium and Node 26, to open a page and look at it",
+    'FROM node:26-trixie-slim',
+    'RUN apt-get update && apt-get install -y --no-install-recommends chromium fonts-liberation fonts-noto-color-emoji && rm -rf /var/lib/apt/lists/*',
+  ].join('\n'),
 }
 
 /** The built-in templates TEMPLATES_BUILTIN names, made or built again where they need it, each built in the background. */
