@@ -114,7 +114,12 @@ let loaded = () => {}
 let pending = 0
 socket.addEventListener('message', ({ data }) => {
   const { id: answered, result, error, method, params } = JSON.parse(data)
-  if (answered) return (waiting.get(answered)?.(result ?? { error }), waiting.delete(answered))
+  if (answered) {
+    const answer = waiting.get(answered)
+    waiting.delete(answered)
+    if (typeof answer === 'function') answer(result ?? { error })
+    return
+  }
   if (method === 'Page.loadEventFired') loaded()
   if (method === 'Runtime.exceptionThrown')
     note(

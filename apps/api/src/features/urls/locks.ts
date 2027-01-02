@@ -3,7 +3,7 @@
  * gets a page that asks for the password, and then the thing itself for a month on that browser. Checked before the
  * artifact or the machine hears of the request, so an app needs no change. Changing the password asks everyone again.
  */
-import { createHash, createHmac, randomBytes, scrypt, timingSafeEqual } from 'node:crypto'
+import { createHmac, randomBytes, scrypt, timingSafeEqual } from 'node:crypto'
 import { promisify } from 'node:util'
 import { eq } from 'drizzle-orm'
 import { sqliteTable, text } from 'drizzle-orm/sqlite-core'
@@ -117,12 +117,12 @@ export const lockGate = ({
   const secure = Boolean(publicHost) && !/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(publicHost!)
   const wrong = new Map<string, { count: number; since: number }>()
   /** Passwords found right lately, so a script that sends one with every request isn't slowed each time. */
-  const right = new Map<string, number>()
+  const right = new Map<string, { password: string; until: number }>()
   let checking = 0
 
   const check = async (lock: Lock, password: string, from: string): Promise<'open' | 'wrong' | 'wait'> => {
-    const known = createHash('sha256').update(`${lock.hash} ${password}`).digest('hex')
-    if ((right.get(known) ?? 0) > Date.now()) return 'open'
+    const known = right.get(lock.hash)
+    if (known && known.until > Date.now() && same(known.password, password)) return 'open'
     const who = `${lock.name} ${from}`
     const tries = wrong.get(who)
     const recent = tries && Date.now() - tries.since < WRONG_WINDOW_MS ? tries : { count: 0, since: Date.now() }
@@ -131,7 +131,7 @@ export const lockGate = ({
     try {
       if (same(await derive(password, lock.salt), lock.hash)) {
         wrong.delete(who)
-        right.set(known, Date.now() + WRONG_WINDOW_MS)
+        right.set(lock.hash, { password, until: Date.now() + WRONG_WINDOW_MS })
         if (right.size > 1_000) right.delete(right.keys().next().value!)
         return 'open'
       }

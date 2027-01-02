@@ -64,7 +64,11 @@ const SILENT: [RegExp, string][] = [
   ],
 ]
 
-const withoutComments = (html: string) => html.replace(/<!--[\s\S]*?-->/g, '')
+/** Comments out, an unclosed one to the end of the page, as a browser reads them. */
+const withoutComments = (html: string) => {
+  const [first = '', ...commented] = html.split('<!--')
+  return [first, ...commented.map((part) => part.split('-->').slice(1).join('-->'))].join(' ')
+}
 
 /** What to tell whoever published this page, in the order to fix it; none when nothing looks wrong. */
 export const warningsFor = (path: string, source: string, files: ArtifactFile[]): string[] => {
