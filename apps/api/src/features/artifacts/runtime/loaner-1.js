@@ -277,6 +277,20 @@
     return { db: Object.freeze(db), connect, call }
   }
   const BASE = '/_loaner'
+  let mine = Number(
+    performance.getEntriesByType('navigation')[0]?.serverTiming?.find(({ name }) => name === 'version')?.description ||
+      0,
+  )
+  const RELOADED = 'loaner-reloaded-for'
+  const reloadFor = (version) => {
+    try {
+      if (sessionStorage.getItem(RELOADED) === String(version)) return
+      sessionStorage.setItem(RELOADED, String(version))
+    } catch {
+      return offerReload()
+    }
+    location.reload()
+  }
   let typed = false
   let onVersion
   const offerReload = () => {
@@ -297,9 +311,12 @@
     onEvent: (event, data) => {
       if (event !== 'version') return
       const { version } = data
+      const isNewer = mine > 0 && version > mine
+      mine = Math.max(mine, version)
+      if (!isNewer) return
       if (onVersion) onVersion(version)
       else if (typed) offerReload()
-      else location.reload()
+      else reloadFor(version)
     },
   })
   let asked

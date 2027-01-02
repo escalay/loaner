@@ -176,20 +176,26 @@ describe('the data of an artifact', () => {
     stop()
   })
 
-  it('tells an open page about a new version', async () => {
+  it('tells an open page which version is live, and about a new one', async () => {
     const { name, url } = await publish()
     const visitor = browser(url)
+    const heard: number[] = []
     const version = until<unknown>((next) => {
       const { connect } = createData({
         base: '/_loaner',
         fetch: (path, init) => visitor.go(String(path), init),
-        onEvent: (event, data) => event === 'version' && next(data),
+        onEvent: (event, data) => {
+          if (event !== 'version') return
+          heard.push((data as { version: number }).version)
+          next(heard.length > 1)
+        },
       })
       connect()
     }, Boolean)
     await new Promise((resolve) => setTimeout(resolve, 50))
     await api(`${ARTIFACTS}/${name}/versions`, { baseVersion: 1, files: [index] })
-    expect(await version).toEqual({ version: 2 })
+    await version
+    expect(heard).toEqual([1, 2])
   })
 
   it('follows its rules in pages and tools alike, at once', async () => {

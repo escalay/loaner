@@ -56,6 +56,7 @@ describe('an artifact', () => {
     const made = await publish(index('One'), { path: 'css/site.css', content: 'h1{color:green}' })
     expect(made).toMatchObject({ title: 'Lunch & learn', version: 1, warnings: [] })
     expect(made.url).toMatch(/^http:\/\/[a-z0-9]{24}\.localhost$/)
+    expect((await visit(made.url, '/favicon.ico')).headers.get('content-type')).toBe('image/svg+xml')
     const opened = await visit(made.url)
     expect([opened.status, await opened.text()]).toEqual([200, page('One')])
     expect(opened.headers.get('referrer-policy')).toBe('no-referrer')

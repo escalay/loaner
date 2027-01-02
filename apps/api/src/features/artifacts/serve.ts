@@ -79,6 +79,10 @@ export const ownFile = (request: Request) => {
   })
 }
 
+/** A tab's icon, for an artifact that brings none: a slip with its torn edge. */
+const ICON =
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><path fill="#2f6b4a" d="M5 2h22v27l-3.7-3-3.6 3-3.7-3-3.7 3-3.6-3L5 29z"/><path stroke="#fff" stroke-width="2.5" d="M10 10h12M10 16h12"/></svg>'
+
 /** Where a personal link leads: it opens the artifact as the person it was made for. */
 export const JOIN = `/${RESERVED_PATH}/join/`
 const ProfilesSchema = z.object({ ids: z.array(z.string().max(80)).max(200) })
@@ -182,7 +186,12 @@ export const artifactServer = ({
         viewer: viewerOf(await personIn(artifact, request)),
         rules: await rules.get(artifact),
       }),
-      also: (send) => artifacts.listen(artifact, (version) => send('version', { version })),
+      also: (send) => {
+        const stop = artifacts.listen(artifact, (version) => send('version', { version }))
+        // The live one first, for a page that was asleep or offline when it was published
+        void artifacts.get(artifact).then((row) => row && send('version', { version: row.version }))
+        return stop
+      },
     })
   }
 
@@ -213,9 +222,19 @@ export const artifactServer = ({
       }
     if (!reading) return answer(405, 'An artifact is read with GET.', { allow: 'GET, HEAD' })
     const file = path === undefined ? undefined : fileAt(await artifacts.filesOf(row.name, row.version), path)
+    // Every browser asks for one; without an answer each page logs an error
+    if (!file && path === '/favicon.ico')
+      return new Response(ICON, { headers: { ...HEADERS, 'content-type': 'image/svg+xml' } })
     if (!file) return answer(404, 'This artifact has no such file.')
-    const etag = `"${file.sha256}"`
-    const headers = { ...HEADERS, 'content-type': file.type, etag }
+    const isPage = file.type.startsWith('text/html')
+    const etag = isPage ? `"${file.sha256}-${row.version}"` : `"${file.sha256}"`
+    const headers = {
+      ...HEADERS,
+      'content-type': file.type,
+      etag,
+      // How a page knows which version it is, to tell a newer one apart (runtime/page.ts)
+      ...(isPage ? { 'server-timing': `version;desc="${row.version}"` } : {}),
+    }
     if (request.headers.get('if-none-match')?.includes(etag)) return new Response(null, { status: 304, headers })
     const sized = { ...headers, 'content-length': String(file.bytes) }
     if (request.method === 'HEAD') return new Response(null, { headers: sized })

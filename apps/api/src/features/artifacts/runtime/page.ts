@@ -13,6 +13,23 @@ interface Me {
 }
 
 const BASE = '/_loaner'
+/** The version this page is: said with the page itself, else the first one heard. */
+let mine = Number(
+  (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)?.serverTiming?.find(
+    ({ name }) => name === 'version',
+  )?.description || 0,
+)
+const RELOADED = 'loaner-reloaded-for'
+/** Loads the new version, once: a page that comes back no newer must not go round and round. */
+const reloadFor = (version: number) => {
+  try {
+    if (sessionStorage.getItem(RELOADED) === String(version)) return
+    sessionStorage.setItem(RELOADED, String(version))
+  } catch {
+    return offerReload()
+  }
+  location.reload()
+}
 let typed = false
 let onVersion: ((version: number) => void) | undefined
 
@@ -36,9 +53,12 @@ const { db, connect, call } = createData({
   onEvent: (event, data) => {
     if (event !== 'version') return
     const { version } = data as { version: number }
+    const isNewer = mine > 0 && version > mine
+    mine = Math.max(mine, version)
+    if (!isNewer) return
     if (onVersion) onVersion(version)
     else if (typed) offerReload()
-    else location.reload()
+    else reloadFor(version)
   },
 })
 
