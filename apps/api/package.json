@@ -44,6 +44,7 @@
     "loaner-sdk": "workspace:*",
     "oxfmt": "0.80.0",
     "oxlint": "^1.95.0",
+    "playwright-core": "^1.66.1",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2"
   },
