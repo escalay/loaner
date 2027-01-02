@@ -158,8 +158,12 @@ export const artifactServer = ({
     request: Request,
     host: string,
   ): Promise<Response | undefined> => {
-    if (request.method === 'POST' && !fromItsOwnPage(request, host))
-      throw new ProblemError('forbidden', { detail: 'These calls are only for the artifact’s own page.' })
+    // Reading is for whoever has the URL, an app's server too; a page elsewhere can't see the answer (no CORS)
+    if (request.method === 'POST' && name !== 'read' && !fromItsOwnPage(request, host))
+      throw new ProblemError('forbidden', {
+        detail:
+          'Only the artifact’s own page writes this way. Elsewhere, write with a key: POST /api/v1/data/{name}/write at Loaner’s own address.',
+      })
     if (request.method === 'POST') {
       const person = await personIn(artifact, request)
       if (name === 'me') return json({ ...viewerOf(person), name: person?.name ?? '', owner: person?.owner ?? false })

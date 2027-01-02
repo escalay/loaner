@@ -19,7 +19,7 @@ const plain = (source: string) =>
 
 export const runtimeSource = () => {
   // A server's own half of the client stays out of the page
-  const client = read(CLIENT).split('/** The database of a deployed app')[0]!
+  const client = read(CLIENT).split('/**\n * A database from a server.')[0]!
   return `/* Loaner's page runtime, version 1: loaner.use('db') and loaner.use('user'). Made by \`pnpm page-runtime\`. */\n(() => {\n'use strict'\n${plain(client)}\n${plain(read(PAGE))}\n})()\n`
 }
 

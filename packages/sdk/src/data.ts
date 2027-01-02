@@ -399,12 +399,22 @@ export const createData = ({ base, headers = {}, fetch: send = fetch, onEvent }:
   return { db: Object.freeze(db), connect, call }
 }
 
-/** The database of a deployed app, from its server: a deploy with `data: true` sets both variables. */
+/**
+ * A database from a server. In an app deployed with `data: true`: its own, with no arguments. With `url`, an artifact's
+ * (`<its address>/_loaner`): what anyone with that address may read. A locked one needs its `password`.
+ */
 export const dataClient = ({
   url = process.env.LOANER_DATA_URL,
-  token = process.env.LOANER_DATA_TOKEN,
-}: { url?: string; token?: string } = {}): Database => {
-  if (!url || !token)
+  token = url === process.env.LOANER_DATA_URL ? process.env.LOANER_DATA_TOKEN : undefined,
+  password,
+}: { url?: string; token?: string; password?: string } = {}): Database => {
+  if (!url)
     throw new Error('No database here: deploy with data: true, which sets LOANER_DATA_URL and LOANER_DATA_TOKEN')
-  return createData({ base: url, headers: { authorization: `Bearer ${token}` } }).db
+  return createData({
+    base: url.replace(/\/$/, ''),
+    headers: {
+      ...(token ? { authorization: `Bearer ${token}` } : {}),
+      ...(password ? { 'x-loaner-password': password } : {}),
+    },
+  }).db
 }

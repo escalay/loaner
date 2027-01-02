@@ -67,7 +67,7 @@ db_set_rules replaces the rules; each names the least someone must be at a path 
 | a sign-off nobody else may touch, you included | the same with `"write":"self"` on the first |
 | a suggestion box only owners read | `{"path":"ideas","read":"admin","write":"self"}`, `{"path":"ideas/{self}","write":"write"}` |
 | a list only owners change | `{"path":"options","write":"admin"}` |
-| first come, and nobody takes it from them (seats, dishes, slots, comments) | `{"path":"claims","read":"view","write":"creator"}`; the page calls `db.doc('claims/' + dish).create({ name })`, and `.delete()` gives it back. Anyone invited may make one; only whoever made it, or an owner, may change or delete it |
+| first come, and nobody else invited takes it from them (seats, dishes, slots, comments); an owner still can | `{"path":"claims","read":"view","write":"creator"}`; the page calls `db.doc('claims/' + dish).create({ name })`, and `.delete()` gives it back. Anyone invited may make one; only whoever made it, or an owner, may change or delete it |
 
 **Levels:** `view` (anyone with the URL), `write` (invited), `admin` (owners); for writing also `creator`, and `self` beside
 a `{self}` rule (nobody but the person). **Paths:** `""` for everything, or a plain path, which holds for all under it; the
@@ -86,4 +86,11 @@ to be exactly them. A db_write with `as` really writes: delete what you made.
 - db_info lists the days a database can go back to; db_restore takes it there and loses what came after, so ask first.
 - **A deployed app** (deploy_app) gets the same database for its server with `data: true`. In its code:
   `import { dataClient } from 'loaner-sdk/data'` and `const db = dataClient()`, with the calls above. Unlike files it
-  writes, it is still there after the next deploy.
+  writes, it is still there after the next deploy. To count, read the document and write it back with `ifVersion`, again on
+  `conflict`.
+- **A server that reads a page's data** (an app that answers with its numbers) needs no key, since anyone with the address may
+  read: `dataClient({ url: '<the artifact's address>/_loaner' })`, and `password` if it is locked. It gets what the rules give
+  `view`. To write there from a server takes a key: `POST /api/v1/data/{name}/write`.
+- **Not in JavaScript?** The same over HTTP, for an app with `Authorization: Bearer $LOANER_DATA_TOKEN`:
+  `POST $LOANER_DATA_URL/read` with `{"reads": [{"doc": "counts/all"}, {"collection": "notes", "limit": 20}]}` answers
+  `{"results": […]}` in that order; `POST $LOANER_DATA_URL/write` takes a list, `[{"op": "set", "path": "notes/n1", "data": {…}}]`.

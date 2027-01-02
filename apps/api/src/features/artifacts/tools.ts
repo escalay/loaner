@@ -27,7 +27,7 @@ const baseVersion = z
 const label = z.string().optional().describe('What changed, in a few words.')
 const at = (artifact: string, rest = '') => `${PATH}/${encodeURIComponent(artifact)}${rest}`
 
-const line = (a: Artifact) => `${a.name} · ${a.title} · version ${a.version} · ${a.url}`
+const line = (a: Artifact) => `${a.name}, ${a.title}, version ${a.version}, ${a.url}`
 const published = (a: Published) =>
   [
     `"${a.title}" is online at ${a.url} (name ${a.name}, version ${a.version}, ${a.files.length} ${a.files.length === 1 ? 'file' : 'files'}).`,
@@ -107,7 +107,7 @@ export const tools: McpTool[] = [
     name: 'look_at_artifact',
     title: 'See an artifact in a browser',
     description:
-      'Opens an artifact in a real browser, on a desktop and on a phone in dark, and answers what went wrong (script errors, blocked or missing files, a page too wide for a phone) with a picture of each. Use it after publishing and before you give the user the URL. It sees what a visitor with only the URL sees; pass `as` to see what someone invited does, buttons to write included.',
+      'Opens an artifact in a real browser, on a desktop and on a phone in dark, and answers what went wrong (script errors, blocked or missing files, a page too wide for a phone) with a picture of each. Use it after publishing and before you give the user the URL. It sees what a visitor with only the URL sees; pass `as` to see what someone invited does, buttons to write included. It borrows a machine slot for about ten seconds.',
     input: z.object({
       name,
       path: z.string().optional().describe('Another page of it, e.g. /about.'),
@@ -239,8 +239,7 @@ export const tools: McpTool[] = [
     summarize: (r: { versions: { version: number; live: boolean; label: string | null; createdAt: string }[] }) =>
       r.versions
         .map(
-          (v) =>
-            `${v.version}${v.live ? ' (live)' : ''} · ${v.createdAt.slice(0, 16)}${v.label ? ` · ${v.label}` : ''}`,
+          (v) => `${v.version}${v.live ? ' (live)' : ''}, ${v.createdAt.slice(0, 16)}${v.label ? `, ${v.label}` : ''}`,
         )
         .join('\n'),
   }),
@@ -334,7 +333,7 @@ export const tools: McpTool[] = [
       r.people
         .map(
           (p) =>
-            `${p.id} · ${p.name} · ${p.owner ? 'owner' : p.level} · ${p.seenAt ? `last seen ${p.seenAt.slice(0, 16)}` : 'not opened yet'}`,
+            `${p.id}, ${p.name}, ${p.owner ? 'owner' : p.level}, ${p.seenAt ? `last seen ${p.seenAt.slice(0, 16)}` : 'not opened yet'}`,
         )
         .join('\n'),
   }),

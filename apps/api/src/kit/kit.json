@@ -98,5 +98,8 @@
     "webhooks/jobs.ts": "5ad5a81d34bc83c953bec0dcd5e3a414edb8b97bd9c980fc251607e518eec0e9",
     "webhooks/sign.ts": "55ea6b2e73c7ba93ad6f9198fe60842cfa3ac723889029db50aed2aeef2d5090",
     "webhooks/store.ts": "5edadd812b4eb9039e2ed062a9c92872c995469c7606ac9227c07429961b1b38"
+  },
+  "kept": {
+    "mcp/index.ts": "9a03ca1c6c495630a3e917618ebeb54954560d5452217a959f5ecc4c2b6b3ae2"
   }
 }

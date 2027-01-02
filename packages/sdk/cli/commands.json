@@ -595,7 +595,7 @@
       "tool": "look_at_artifact",
       "route": "POST /api/v1/artifacts/{name}/look",
       "summary": "See an artifact in a browser",
-      "description": "Opens an artifact in a real browser, on a desktop and on a phone in dark, and answers what went wrong (script errors, blocked or missing files, a page too wide for a phone) with a picture of each. Use it after publishing and before you give the user the URL. It sees what a visitor with only the URL sees; pass `as` to see what someone invited does, buttons to write included. Part of the feature Artifacts (`artifacts`), which an owner can switch off: then it answers 403 feature_disabled.",
+      "description": "Opens an artifact in a real browser, on a desktop and on a phone in dark, and answers what went wrong (script errors, blocked or missing files, a page too wide for a phone) with a picture of each. Use it after publishing and before you give the user the URL. It sees what a visitor with only the URL sees; pass `as` to see what someone invited does, buttons to write included. It borrows a machine slot for about ten seconds. Part of the feature Artifacts (`artifacts`), which an owner can switch off: then it answers 403 feature_disabled.",
       "positional": [
         "name"
       ],
@@ -1758,7 +1758,7 @@
           "key": "machine",
           "type": "string",
           "multiple": false,
-          "description": "A machine of yours with the app’s folder on it.",
+          "description": "A machine of yours (id or name) with the app’s folder on it.",
           "required": false
         },
         {

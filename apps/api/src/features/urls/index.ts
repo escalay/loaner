@@ -130,8 +130,7 @@ const tools: McpTool[] = [
     summarize: (r: { urls: Url[] }) =>
       r.urls
         .map(
-          (u) =>
-            `${u.name} · ${u.kind} · ${u.title} · ${u.locked ? 'password' : 'open to anyone with the URL'} · ${u.url}`,
+          (u) => `${u.name}, ${u.kind}, ${u.title}, ${u.locked ? 'password' : 'open to anyone with the URL'}, ${u.url}`,
         )
         .join('\n') || 'Nothing is online.',
   }),

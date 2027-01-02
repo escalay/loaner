@@ -148,7 +148,7 @@ const CreateSchema = z
       .openapi({ description: 'Deploy a git repository.' }),
     machine: z
       .object({
-        id: z.string().openapi({ description: 'A machine of yours.' }),
+        id: z.string().openapi({ description: 'A machine of yours, by id or name.' }),
         path: z.string().default('~/app').openapi({ description: 'The app’s folder on it (default ~/app).' }),
       })
       .optional()
@@ -380,7 +380,7 @@ const tools: McpTool[] = [
       'Puts a web app or repository online at a URL of its name, built, started and kept running on a machine of its own. Code from a git repository (git: url, ref, path for a monorepo folder, token for a private one) or a folder on one of your machines (write the app there first, e.g. ~/app). What runs comes from its files: loaner.json (install, build, start or static, port), else package.json (Next.js, Astro and Vite need nothing; otherwise a "start" script that listens on $PORT on 0.0.0.0); a plain index.html is served as it is. Pass the variables it reads in env. kind "app" keeps it online until deleted; a preview (the default) stops after 2 idle hours. The same name again deploys a new version at the same URL. Answers at once: get_deployment with wait 25 until ready (its url) or failed (step and error say why; deployment_logs has each step). The deploy-an-app prompt walks through it.',
     input: z.object({
       name: z.string().describe('Its name, and its URL’s: 3 to 40 lower-case letters, digits and dashes.'),
-      machine: z.string().optional().describe('A machine of yours with the app’s folder on it.'),
+      machine: z.string().optional().describe('A machine of yours (id or name) with the app’s folder on it.'),
       path: z
         .string()
         .optional()
@@ -569,7 +569,8 @@ export const feature: Feature = {
       updatedAt: row.updatedAt,
       _links: linksOf(origin, {
         self: `${PATH}/${row.name}`,
-        ...(row.status === 'building' ? { wait: `${PATH}/${row.name}?wait=25` } : {}),
+        // `result` tells an agent's client to read the card when it is done, never to deploy again
+        ...(row.status === 'building' ? { wait: `${PATH}/${row.name}?wait=25`, result: `${PATH}/${row.name}` } : {}),
         ...(row.source.type === 'archive' ? { upload: `${PATH}/${row.name}/archive` } : {}),
         logs: `${PATH}/${row.name}/logs`,
         ...(row.machineId ? { machine: `/api/v1/machines/${row.machineId}` } : {}),
@@ -634,11 +635,13 @@ export const feature: Feature = {
       if ((existing && !parts.access.canSee(c, existing.owner)) || (await artifactsRepo(db).get(input.name)))
         throw new ProblemError('conflict', { detail: `"${input.name}" is taken. Pick another name.` })
       if (input.machine) {
-        const source = await parts.machines.row(input.machine.id)
+        const named = input.machine.id
+        const source = (await parts.machines.row(named)) ?? (await parts.machines.named(named))
         if (!source || !parts.access.canSee(c, source.owner) || source.status !== 'running')
           throw new ProblemError('not_found', {
-            detail: `No running machine ${input.machine.id} of yours: list_machines shows them.`,
+            detail: `No running machine ${named} of yours: list_machines shows them.`,
           })
+        input.machine.id = source.id
       }
       const source: DeploymentSource = input.git
         ? {
