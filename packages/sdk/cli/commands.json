@@ -331,6 +331,40 @@
       "destructive": false
     },
     {
+      "name": "artifact guide",
+      "tool": "artifact_guide",
+      "route": "GET /api/v1/artifact-guide",
+      "summary": "How to make a good artifact",
+      "description": "Read before you write your first artifact: publish (what a page can load, versions), design (the built-in theme and its classes), charts, diagrams, or a whole working page to start from (starter-dashboard, starter-document). With no topic: where to start. Part of the feature Artifacts (`artifacts`), which an owner can switch off: then it answers 403 feature_disabled.",
+      "positional": [],
+      "flags": [
+        {
+          "name": "topic",
+          "key": "topic",
+          "type": "string",
+          "multiple": false,
+          "enum": [
+            "publish",
+            "design",
+            "charts",
+            "diagrams",
+            "starter-dashboard",
+            "starter-document"
+          ],
+          "description": "What to read.",
+          "required": false
+        }
+      ],
+      "examples": [
+        {
+          "run": "artifact guide --topic design",
+          "about": "The theme and its classes"
+        }
+      ],
+      "readOnly": true,
+      "destructive": false
+    },
+    {
       "name": "artifact list",
       "tool": "list_artifacts",
       "route": "GET /api/v1/artifacts",
@@ -369,7 +403,7 @@
       "tool": "publish_artifact",
       "route": "POST /api/v1/artifacts/{name}/versions",
       "summary": "Publish an artifact",
-      "description": "Puts a web page online at once at a URL of its own, and publishes new versions of it: a report, dashboard, tracker, document, tool, game or any page made to be looked at or used. No machine and no build. New: files with an index.html (complete HTML; styles, scripts, images and data may be more files, loaded by relative path). A new version: name and baseVersion with only the files that changed. The answer has the URL, the version, and warnings about anything that would quietly fail. For an app with a server or a build step use deploy_app. Part of the feature Artifacts (`artifacts`), which an owner can switch off: then it answers 403 feature_disabled.",
+      "description": "Puts a web page online at once at a URL of its own, and publishes new versions of it: a report, dashboard, tracker, document, tool, game or any page made to be looked at or used. No machine and no build. New: files with an index.html (complete HTML; styles, scripts, images and data may be more files, loaded by relative path). Read artifact_guide once first. A new version: name and baseVersion with only the files that changed. The answer has the URL, the version, and warnings about anything that would quietly fail. For an app with a server or a build step use deploy_app. Part of the feature Artifacts (`artifacts`), which an owner can switch off: then it answers 403 feature_disabled.",
       "positional": [
         "name"
       ],

@@ -3,7 +3,8 @@ import { z } from '@hono/zod-openapi'
 import { mcpTool, type McpTool } from '../../kit/mcp/index.js'
 import { numbered } from '../files/edit.js'
 import type { ArtifactSchema, EditedSchema, PublishedSchema, routes } from './routes.js'
-import { PATH } from './routes.js'
+import { TOPICS } from './guide.js'
+import { GUIDE_PATH, PATH } from './routes.js'
 
 type Artifact = z.infer<typeof ArtifactSchema>
 type Published = z.infer<typeof PublishedSchema>
@@ -28,10 +29,27 @@ const published = (a: Published) =>
 
 export const tools: McpTool[] = [
   mcpTool({
+    name: 'artifact_guide',
+    title: 'How to make a good artifact',
+    description:
+      'Read before you write your first artifact: publish (what a page can load, versions), design (the built-in theme and its classes), charts, diagrams, or a whole working page to start from (starter-dashboard, starter-document). With no topic: where to start.',
+    input: z.object({ topic: z.enum(TOPICS).optional().describe('What to read.') }),
+    annotations: { readOnlyHint: true, openWorldHint: false },
+    cli: {
+      name: 'artifact guide',
+      examples: [{ run: 'artifact guide --topic design', about: 'The theme and its classes' }],
+    },
+    call: (query) => ({ path: GUIDE_PATH, query }),
+    summarize: (guide: { topic: string | null; text: string; topics: { topic: string; about: string }[] }) =>
+      guide.topic
+        ? guide.text
+        : `${guide.text}\n\nTopics:\n${guide.topics.map((one) => `- ${one.topic}: ${one.about}`).join('\n')}`,
+  }),
+  mcpTool({
     name: 'publish_artifact',
     title: 'Publish an artifact',
     description:
-      'Puts a web page online at once at a URL of its own, and publishes new versions of it: a report, dashboard, tracker, document, tool, game or any page made to be looked at or used. No machine and no build. New: files with an index.html (complete HTML; styles, scripts, images and data may be more files, loaded by relative path). A new version: name and baseVersion with only the files that changed. The answer has the URL, the version, and warnings about anything that would quietly fail. For an app with a server or a build step use deploy_app.',
+      'Puts a web page online at once at a URL of its own, and publishes new versions of it: a report, dashboard, tracker, document, tool, game or any page made to be looked at or used. No machine and no build. New: files with an index.html (complete HTML; styles, scripts, images and data may be more files, loaded by relative path). Read artifact_guide once first. A new version: name and baseVersion with only the files that changed. The answer has the URL, the version, and warnings about anything that would quietly fail. For an app with a server or a build step use deploy_app.',
     input: z.object({
       files: z
         .array(

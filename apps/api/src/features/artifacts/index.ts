@@ -10,7 +10,8 @@ import type { Feature } from '../index.js'
 import { portHosts, shareUrl } from '../ports/share.js'
 import { warningsFor } from './check.js'
 import { INDEX } from './files.js'
-import { PATH, routes, TAG } from './routes.js'
+import { GUIDE_TOPICS, guideText, TOPICS } from './guide.js'
+import { GUIDE_PATH, PATH, routes, TAG } from './routes.js'
 import { ARTIFACTS_MIGRATIONS, type ArtifactRow } from './schema.js'
 import { tools } from './tools.js'
 
@@ -176,6 +177,20 @@ export const feature: Feature = {
       return c.body(null, 204)
     }
 
+    const guide: RouteHandler<typeof routes.guide> = (c) => {
+      const { topic } = c.req.valid('query')
+      return c.json(
+        {
+          topic: topic ?? null,
+          text: guideText(topic),
+          topics: TOPICS.map((one) => ({ topic: one, about: GUIDE_TOPICS[one].about })),
+          _links: linksOf(originOf(c), { self: GUIDE_PATH, artifacts: PATH }),
+        },
+        200,
+      )
+    }
+
+    app.openapi(routes.guide, guide)
     app.openapi(routes.create, create)
     app.openapi(routes.list, list)
     app.openapi(routes.get, get)
@@ -196,6 +211,7 @@ export const feature: Feature = {
     }
     const [read, edited, restored, doomed] = await Promise.all([made(), made(), made(), made()])
     return {
+      artifact_guide: { topic: 'design' },
       publish_artifact: { files: SAMPLE },
       edit_artifact: { name: edited, baseVersion: 1, edits: [{ oldText: '<h1>Team lunch', newText: '<h1>Lunch' }] },
       read_artifact: { name: read },

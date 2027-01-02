@@ -1,0 +1,43 @@
+# Publish a page
+
+1. **Write `index.html`** as a complete document: doctype, `<meta charset="utf-8">`, a viewport meta, a `<title>` of
+   two to four words (it names the artifact), and the theme, unless the page has a look of its own:
+
+   ```html
+   <link rel="stylesheet" href="/_loaner/theme-1.css">
+   ```
+
+2. **Publish it** with publish_artifact: `files` holds `{ "path": "index.html", "content": "…" }` and anything it loads
+   by relative path (`css/site.css`, `data/sales.csv`, `photo.jpg` with `encoding: "base64"`). Put data over about
+   100 KB in a file of its own and `fetch('data/sales.csv')` it.
+   - Leave `name` out: the URL is then random, and only people you give it to can find it. A name you choose can be
+     guessed, so treat that page as public.
+3. **Read the answer.** It has the `url`, the `version` and `warnings`. Fix each warning, then give the user the URL
+   with one sentence on what the page is.
+
+## Change it
+
+| Change | Call |
+|---|---|
+| some words, a colour, a number | edit_artifact: `name`, `baseVersion`, `edits` (`oldText` exactly as it is now, found once) |
+| a whole file, or a new one | publish_artifact: `name`, `baseVersion` and only the files that changed; the others stay |
+| drop a file | publish_artifact with `remove` |
+| undo | list_artifact_versions, then restore_artifact with the version to go back to |
+
+`baseVersion` is the version you last saw. A 409 says someone published since and which version is live: read_artifact,
+make your change again on what is there now, and send that version. Never resend old content with the new number.
+
+Read a page you didn't just write before changing it (read_artifact; `offset` and `limit` for a long one).
+
+## What a page can do
+
+| Works | Doesn't, and what to do |
+|---|---|
+| its own files by relative path, `data:` and `blob:` URLs | images and video from other sites: publish them as files |
+| scripts, styles and fonts from cdn.jsdelivr.net, cdnjs.cloudflare.com, unpkg.com; Google Fonts | any other host: use one of these, or publish the file |
+| `fetch` of its own files | calls to other sites' APIs: fetch the data yourself and publish it as a file |
+| localStorage, for one visitor's own settings | data shared between visitors: a visit can't change the artifact |
+| links to other sites, downloads the page makes | forms that post elsewhere: handle `submit` in script |
+
+Pin a library to an exact version (`https://cdn.jsdelivr.net/npm/d3@7.9.0`). Use one only when it does real work.
+Paths without an extension work: `/about` opens `about.html`, `/docs/` opens `docs/index.html`.

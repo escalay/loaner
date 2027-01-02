@@ -19,10 +19,10 @@
       "_embedded": {
         "keys": [
           {
-            "id": "key_0myeha4ozxeb96watgm",
+            "id": "key_0myehjvh4ucs9d7mpcv",
             "name": "examples-key",
-            "start": "mk_O681",
-            "createdAt": "2027-01-02T13:49:22.115Z",
+            "start": "mk_C3g3",
+            "createdAt": "2027-01-02T13:56:56.728Z",
             "createdBy": "tester",
             "lastUsedAt": null,
             "scopes": [
@@ -31,7 +31,7 @@
             ],
             "_links": {
               "self": {
-                "href": "https://machines.example.com/api/keys/key_0myeha4ozxeb96watgm"
+                "href": "https://machines.example.com/api/keys/key_0myehjvh4ucs9d7mpcv"
               },
               "list": {
                 "href": "https://machines.example.com/api/keys"
@@ -39,10 +39,10 @@
             }
           },
           {
-            "id": "key_0myeha4p04r6qexpvsr",
+            "id": "key_0myehjvh5ag6pqgwwuu",
             "name": "examples-doomed-key",
-            "start": "mk_96K2",
-            "createdAt": "2027-01-02T13:49:22.115Z",
+            "start": "mk_XXQz",
+            "createdAt": "2027-01-02T13:56:56.729Z",
             "createdBy": "tester",
             "lastUsedAt": null,
             "scopes": [
@@ -51,7 +51,7 @@
             ],
             "_links": {
               "self": {
-                "href": "https://machines.example.com/api/keys/key_0myeha4p04r6qexpvsr"
+                "href": "https://machines.example.com/api/keys/key_0myehjvh5ag6pqgwwuu"
               },
               "list": {
                 "href": "https://machines.example.com/api/keys"
@@ -64,10 +64,10 @@
   },
   "POST /api/keys": {
     "201": {
-      "id": "key_0myeha4sxyth7dwev7x",
+      "id": "key_0myehjvlobu9m8td5w7",
       "name": "billing-app",
-      "start": "mk_vBLe",
-      "createdAt": "2027-01-02T13:49:22.257Z",
+      "start": "mk_tbhJ",
+      "createdAt": "2027-01-02T13:56:56.892Z",
       "createdBy": "tester",
       "lastUsedAt": null,
       "scopes": [
@@ -76,7 +76,7 @@
       ],
       "_links": {
         "self": {
-          "href": "https://machines.example.com/api/keys/key_0myeha4sxyth7dwev7x"
+          "href": "https://machines.example.com/api/keys/key_0myehjvlobu9m8td5w7"
         },
         "list": {
           "href": "https://machines.example.com/api/keys"
@@ -106,10 +106,10 @@
   },
   "GET /api/keys/{id}": {
     "200": {
-      "id": "key_0myeha4p04r6qexpvsr",
+      "id": "key_0myehjvh5ag6pqgwwuu",
       "name": "examples-doomed-key",
-      "start": "mk_96K2",
-      "createdAt": "2027-01-02T13:49:22.115Z",
+      "start": "mk_XXQz",
+      "createdAt": "2027-01-02T13:56:56.729Z",
       "createdBy": "tester",
       "lastUsedAt": null,
       "scopes": [
@@ -118,7 +118,7 @@
       ],
       "_links": {
         "self": {
-          "href": "https://machines.example.com/api/keys/key_0myeha4p04r6qexpvsr"
+          "href": "https://machines.example.com/api/keys/key_0myehjvh5ag6pqgwwuu"
         },
         "list": {
           "href": "https://machines.example.com/api/keys"
@@ -134,7 +134,7 @@
       "endpoint": "https://pulse.escalay.space/v1/loaner",
       "body": {
         "schema": 1,
-        "instance": "72493af0-8668-4829-ab8e-b0c293843b7c",
+        "instance": "d4d238c5-fbb7-4f0c-891a-f1461e61a182",
         "version": "0.9.2",
         "report": {
           "install": "source",
@@ -162,7 +162,7 @@
           "webhooks": "1-10"
         }
       },
-      "since": "2027-01-02T13:49:21.549Z",
+      "since": "2027-01-02T13:56:56.172Z",
       "lastSentAt": null,
       "latest": null,
       "_links": {
@@ -180,7 +180,7 @@
       "endpoint": "https://pulse.escalay.space/v1/loaner",
       "body": {
         "schema": 1,
-        "instance": "72493af0-8668-4829-ab8e-b0c293843b7c",
+        "instance": "d4d238c5-fbb7-4f0c-891a-f1461e61a182",
         "version": "0.9.2",
         "report": {
           "install": "source",
@@ -208,7 +208,7 @@
           "webhooks": "1-10"
         }
       },
-      "since": "2027-01-02T13:49:21.549Z",
+      "since": "2027-01-02T13:56:56.172Z",
       "lastSentAt": null,
       "latest": null,
       "_links": {
@@ -262,7 +262,7 @@
             "reason": "STATIC",
             "scope": "everyone",
             "changedBy": "tester",
-            "changedAt": "2027-01-02T13:49:22.259Z",
+            "changedAt": "2027-01-02T13:56:56.895Z",
             "on": false,
             "blockedBy": [],
             "title": "Usage report",
@@ -277,7 +277,7 @@
                 "scope": "everyone",
                 "on": false,
                 "changedBy": "tester",
-                "changedAt": "2027-01-02T13:49:22.259Z"
+                "changedAt": "2027-01-02T13:56:56.895Z"
               }
             ],
             "_links": {
@@ -296,7 +296,7 @@
             "reason": "STATIC",
             "scope": "everyone",
             "changedBy": "tester",
-            "changedAt": "2027-01-02T13:49:22.154Z",
+            "changedAt": "2027-01-02T13:56:56.770Z",
             "on": true,
             "blockedBy": [],
             "title": "Artifacts",
@@ -311,7 +311,7 @@
                 "scope": "everyone",
                 "on": true,
                 "changedBy": "tester",
-                "changedAt": "2027-01-02T13:49:22.154Z"
+                "changedAt": "2027-01-02T13:56:56.770Z"
               }
             ],
             "_links": {
@@ -484,7 +484,7 @@
   },
   "POST /api/v1/machines": {
     "200": {
-      "id": "mch_0myeha4t2sqzs73ga5t",
+      "id": "mch_0myehjvlunxtavdscqa",
       "name": "build-box",
       "status": "running",
       "distro": "debian",
@@ -497,8 +497,8 @@
       "labels": {
         "team": "search"
       },
-      "createdAt": "2027-01-02T13:49:22.262Z",
-      "lastActiveAt": "2027-01-02T13:49:49.216Z",
+      "createdAt": "2027-01-02T13:56:56.898Z",
+      "lastActiveAt": "2027-01-02T13:57:23.819Z",
       "endedAt": null,
       "stopReason": null,
       "endReason": null,
@@ -527,31 +527,31 @@
         "fuse": true
       },
       "disk": null,
-      "expiresAt": "2027-01-02T14:49:49.216Z",
+      "expiresAt": "2027-01-02T14:57:23.819Z",
       "expiresInSeconds": 3600,
       "_links": {
         "self": {
-          "href": "https://machines.example.com/api/v1/machines/mch_0myeha4t2sqzs73ga5t"
+          "href": "https://machines.example.com/api/v1/machines/mch_0myehjvlunxtavdscqa"
         },
         "list": {
           "href": "https://machines.example.com/api/v1/machines"
         },
         "commands": {
-          "href": "https://machines.example.com/api/v1/machines/mch_0myeha4t2sqzs73ga5t/commands"
+          "href": "https://machines.example.com/api/v1/machines/mch_0myehjvlunxtavdscqa/commands"
         },
         "files": {
-          "href": "https://machines.example.com/api/v1/machines/mch_0myeha4t2sqzs73ga5t/files?path=~"
+          "href": "https://machines.example.com/api/v1/machines/mch_0myehjvlunxtavdscqa/files?path=~"
         },
         "dir": {
-          "href": "https://machines.example.com/api/v1/machines/mch_0myeha4t2sqzs73ga5t/dir?path=~"
+          "href": "https://machines.example.com/api/v1/machines/mch_0myehjvlunxtavdscqa/dir?path=~"
         },
         "snapshots": {
-          "href": "https://machines.example.com/api/v1/machines/mch_0myeha4t2sqzs73ga5t/snapshots"
+          "href": "https://machines.example.com/api/v1/machines/mch_0myehjvlunxtavdscqa/snapshots"
         }
       }
     },
     "201": {
-      "id": "mch_0myeha4t2sqzs73ga5t",
+      "id": "mch_0myehjvlunxtavdscqa",
       "name": "build-box",
       "labels": {
         "team": "search"
@@ -575,8 +575,8 @@
       "diskMiB": 10240,
       "template": null,
       "ttlMinutes": 60,
-      "createdAt": "2027-01-02T13:49:22.262Z",
-      "lastActiveAt": "2027-01-02T13:49:22.262Z",
+      "createdAt": "2027-01-02T13:56:56.898Z",
+      "lastActiveAt": "2027-01-02T13:56:56.898Z",
       "endedAt": null,
       "stopReason": null,
       "endReason": null,
@@ -594,33 +594,33 @@
         "fuse": true
       },
       "disk": null,
-      "expiresAt": "2027-01-02T14:49:22.262Z",
+      "expiresAt": "2027-01-02T14:56:56.898Z",
       "expiresInSeconds": 3600,
       "_links": {
         "self": {
-          "href": "https://machines.example.com/api/v1/machines/mch_0myeha4t2sqzs73ga5t"
+          "href": "https://machines.example.com/api/v1/machines/mch_0myehjvlunxtavdscqa"
         },
         "list": {
           "href": "https://machines.example.com/api/v1/machines"
         },
         "commands": {
-          "href": "https://machines.example.com/api/v1/machines/mch_0myeha4t2sqzs73ga5t/commands"
+          "href": "https://machines.example.com/api/v1/machines/mch_0myehjvlunxtavdscqa/commands"
         },
         "files": {
-          "href": "https://machines.example.com/api/v1/machines/mch_0myeha4t2sqzs73ga5t/files?path=~"
+          "href": "https://machines.example.com/api/v1/machines/mch_0myehjvlunxtavdscqa/files?path=~"
         },
         "dir": {
-          "href": "https://machines.example.com/api/v1/machines/mch_0myeha4t2sqzs73ga5t/dir?path=~"
+          "href": "https://machines.example.com/api/v1/machines/mch_0myehjvlunxtavdscqa/dir?path=~"
         },
         "snapshots": {
-          "href": "https://machines.example.com/api/v1/machines/mch_0myeha4t2sqzs73ga5t/snapshots"
+          "href": "https://machines.example.com/api/v1/machines/mch_0myehjvlunxtavdscqa/snapshots"
         }
       }
     }
   },
   "GET /api/v1/machines/{id}": {
     "200": {
-      "id": "mch_0myeha4imh7j4v7mhqw",
+      "id": "mch_0myehjvauqbe8vbfhmf",
       "name": "examples-doomed",
       "status": "running",
       "distro": "debian",
@@ -631,8 +631,8 @@
       "owner": "tester",
       "ttlMinutes": 120,
       "labels": {},
-      "createdAt": "2027-01-02T13:49:21.886Z",
-      "lastActiveAt": "2027-01-02T13:49:21.886Z",
+      "createdAt": "2027-01-02T13:56:56.502Z",
+      "lastActiveAt": "2027-01-02T13:56:56.502Z",
       "endedAt": null,
       "stopReason": null,
       "endReason": null,
@@ -658,7 +658,7 @@
         "fuse": true
       },
       "disk": null,
-      "expiresAt": "2027-01-02T15:49:21.886Z",
+      "expiresAt": "2027-01-02T15:56:56.502Z",
       "expiresInSeconds": 7199,
       "memory": {
         "totalMiB": 241,
@@ -666,29 +666,29 @@
       },
       "_links": {
         "self": {
-          "href": "https://machines.example.com/api/v1/machines/mch_0myeha4imh7j4v7mhqw"
+          "href": "https://machines.example.com/api/v1/machines/mch_0myehjvauqbe8vbfhmf"
         },
         "list": {
           "href": "https://machines.example.com/api/v1/machines"
         },
         "commands": {
-          "href": "https://machines.example.com/api/v1/machines/mch_0myeha4imh7j4v7mhqw/commands"
+          "href": "https://machines.example.com/api/v1/machines/mch_0myehjvauqbe8vbfhmf/commands"
         },
         "files": {
-          "href": "https://machines.example.com/api/v1/machines/mch_0myeha4imh7j4v7mhqw/files?path=~"
+          "href": "https://machines.example.com/api/v1/machines/mch_0myehjvauqbe8vbfhmf/files?path=~"
         },
         "dir": {
-          "href": "https://machines.example.com/api/v1/machines/mch_0myeha4imh7j4v7mhqw/dir?path=~"
+          "href": "https://machines.example.com/api/v1/machines/mch_0myehjvauqbe8vbfhmf/dir?path=~"
         },
         "snapshots": {
-          "href": "https://machines.example.com/api/v1/machines/mch_0myeha4imh7j4v7mhqw/snapshots"
+          "href": "https://machines.example.com/api/v1/machines/mch_0myehjvauqbe8vbfhmf/snapshots"
         }
       }
     }
   },
   "PATCH /api/v1/machines/{id}": {
     "200": {
-      "id": "mch_0myeha4imh7j4v7mhqw",
+      "id": "mch_0myehjvauqbe8vbfhmf",
       "name": "examples-doomed",
       "status": "running",
       "distro": "debian",
@@ -702,8 +702,8 @@
         "team": "search",
         "stage": "review"
       },
-      "createdAt": "2027-01-02T13:49:21.886Z",
-      "lastActiveAt": "2027-01-02T13:49:22.424Z",
+      "createdAt": "2027-01-02T13:56:56.502Z",
+      "lastActiveAt": "2027-01-02T13:56:57.059Z",
       "endedAt": null,
       "stopReason": null,
       "endReason": null,
@@ -729,26 +729,26 @@
         "fuse": true
       },
       "disk": null,
-      "expiresAt": "2027-01-02T15:49:22.424Z",
+      "expiresAt": "2027-01-02T15:56:57.059Z",
       "expiresInSeconds": 7200,
       "_links": {
         "self": {
-          "href": "https://machines.example.com/api/v1/machines/mch_0myeha4imh7j4v7mhqw"
+          "href": "https://machines.example.com/api/v1/machines/mch_0myehjvauqbe8vbfhmf"
         },
         "list": {
           "href": "https://machines.example.com/api/v1/machines"
         },
         "commands": {
-          "href": "https://machines.example.com/api/v1/machines/mch_0myeha4imh7j4v7mhqw/commands"
+          "href": "https://machines.example.com/api/v1/machines/mch_0myehjvauqbe8vbfhmf/commands"
         },
         "files": {
-          "href": "https://machines.example.com/api/v1/machines/mch_0myeha4imh7j4v7mhqw/files?path=~"
+          "href": "https://machines.example.com/api/v1/machines/mch_0myehjvauqbe8vbfhmf/files?path=~"
         },
         "dir": {
-          "href": "https://machines.example.com/api/v1/machines/mch_0myeha4imh7j4v7mhqw/dir?path=~"
+          "href": "https://machines.example.com/api/v1/machines/mch_0myehjvauqbe8vbfhmf/dir?path=~"
         },
         "snapshots": {
-          "href": "https://machines.example.com/api/v1/machines/mch_0myeha4imh7j4v7mhqw/snapshots"
+          "href": "https://machines.example.com/api/v1/machines/mch_0myehjvauqbe8vbfhmf/snapshots"
         }
       }
     }
@@ -756,7 +756,7 @@
   "POST /api/v1/machines/{id}/fork": {
     "201": {
       "source": {
-        "id": "mch_0myeha4ahvgg3pme9p9",
+        "id": "mch_0myehjv2wfbx2wnufbp",
         "name": "examples",
         "status": "running",
         "distro": "debian",
@@ -767,8 +767,8 @@
         "owner": "tester",
         "ttlMinutes": 120,
         "labels": {},
-        "createdAt": "2027-01-02T13:49:21.593Z",
-        "lastActiveAt": "2027-01-02T13:49:22.047Z",
+        "createdAt": "2027-01-02T13:56:56.216Z",
+        "lastActiveAt": "2027-01-02T13:56:56.660Z",
         "endedAt": null,
         "stopReason": null,
         "endReason": null,
@@ -794,35 +794,35 @@
           "fuse": true
         },
         "disk": null,
-        "expiresAt": "2027-01-02T15:49:22.047Z",
+        "expiresAt": "2027-01-02T15:56:56.660Z",
         "expiresInSeconds": 7200,
         "_links": {
           "self": {
-            "href": "https://machines.example.com/api/v1/machines/mch_0myeha4ahvgg3pme9p9"
+            "href": "https://machines.example.com/api/v1/machines/mch_0myehjv2wfbx2wnufbp"
           },
           "list": {
             "href": "https://machines.example.com/api/v1/machines"
           },
           "commands": {
-            "href": "https://machines.example.com/api/v1/machines/mch_0myeha4ahvgg3pme9p9/commands"
+            "href": "https://machines.example.com/api/v1/machines/mch_0myehjv2wfbx2wnufbp/commands"
           },
           "files": {
-            "href": "https://machines.example.com/api/v1/machines/mch_0myeha4ahvgg3pme9p9/files?path=~"
+            "href": "https://machines.example.com/api/v1/machines/mch_0myehjv2wfbx2wnufbp/files?path=~"
           },
           "dir": {
-            "href": "https://machines.example.com/api/v1/machines/mch_0myeha4ahvgg3pme9p9/dir?path=~"
+            "href": "https://machines.example.com/api/v1/machines/mch_0myehjv2wfbx2wnufbp/dir?path=~"
           },
           "snapshots": {
-            "href": "https://machines.example.com/api/v1/machines/mch_0myeha4ahvgg3pme9p9/snapshots"
+            "href": "https://machines.example.com/api/v1/machines/mch_0myehjv2wfbx2wnufbp/snapshots"
           }
         }
       },
       "forks": [
         {
           "index": 0,
-          "id": "mch_0myeha4xudhbq8rhp7s",
+          "id": "mch_0myehjvqqqvfdetmjnh",
           "machine": {
-            "id": "mch_0myeha4xudhbq8rhp7s",
+            "id": "mch_0myehjvqqqvfdetmjnh",
             "name": null,
             "labels": {},
             "status": "running",
@@ -830,7 +830,7 @@
             "memoryMiB": 256,
             "cpus": 1,
             "fromSnapshot": null,
-            "forkedFrom": "mch_0myeha4ahvgg3pme9p9",
+            "forkedFrom": "mch_0myehjv2wfbx2wnufbp",
             "owner": "tester",
             "network": {
               "mode": "open",
@@ -841,8 +841,8 @@
             "diskMiB": 10240,
             "template": null,
             "ttlMinutes": 120,
-            "createdAt": "2027-01-02T13:49:22.434Z",
-            "lastActiveAt": "2027-01-02T13:49:22.434Z",
+            "createdAt": "2027-01-02T13:56:57.074Z",
+            "lastActiveAt": "2027-01-02T13:56:57.074Z",
             "endedAt": null,
             "stopReason": null,
             "endReason": null,
@@ -860,32 +860,32 @@
               "fuse": true
             },
             "disk": null,
-            "expiresAt": "2027-01-02T15:49:22.434Z",
+            "expiresAt": "2027-01-02T15:56:57.074Z",
             "expiresInSeconds": 7200,
             "_links": {
               "self": {
-                "href": "https://machines.example.com/api/v1/machines/mch_0myeha4xudhbq8rhp7s"
+                "href": "https://machines.example.com/api/v1/machines/mch_0myehjvqqqvfdetmjnh"
               },
               "list": {
                 "href": "https://machines.example.com/api/v1/machines"
               },
               "commands": {
-                "href": "https://machines.example.com/api/v1/machines/mch_0myeha4xudhbq8rhp7s/commands"
+                "href": "https://machines.example.com/api/v1/machines/mch_0myehjvqqqvfdetmjnh/commands"
               },
               "files": {
-                "href": "https://machines.example.com/api/v1/machines/mch_0myeha4xudhbq8rhp7s/files?path=~"
+                "href": "https://machines.example.com/api/v1/machines/mch_0myehjvqqqvfdetmjnh/files?path=~"
               },
               "dir": {
-                "href": "https://machines.example.com/api/v1/machines/mch_0myeha4xudhbq8rhp7s/dir?path=~"
+                "href": "https://machines.example.com/api/v1/machines/mch_0myehjvqqqvfdetmjnh/dir?path=~"
               },
               "snapshots": {
-                "href": "https://machines.example.com/api/v1/machines/mch_0myeha4xudhbq8rhp7s/snapshots"
+                "href": "https://machines.example.com/api/v1/machines/mch_0myehjvqqqvfdetmjnh/snapshots"
               }
             }
           },
           "command": {
-            "id": "cmd_0myeha4zzjqhvdetynk",
-            "machineId": "mch_0myeha4xudhbq8rhp7s",
+            "id": "cmd_0myehjvsrdhqt2am3cw",
+            "machineId": "mch_0myehjvqqqvfdetmjnh",
             "cmd": "uname -m",
             "cwd": null,
             "state": "exited",
@@ -894,8 +894,8 @@
             "interactive": false,
             "timeoutSeconds": 600,
             "outputBytes": 8,
-            "startedAt": "2027-01-02T13:49:22.505Z",
-            "endedAt": "2027-01-02T13:49:22.515Z",
+            "startedAt": "2027-01-02T13:56:57.140Z",
+            "endedAt": "2027-01-02T13:56:57.150Z",
             "endReason": null,
             "owner": "tester",
             "status": "done",
@@ -907,25 +907,25 @@
             },
             "_links": {
               "self": {
-                "href": "https://machines.example.com/api/v1/commands/cmd_0myeha4zzjqhvdetynk"
+                "href": "https://machines.example.com/api/v1/commands/cmd_0myehjvsrdhqt2am3cw"
               },
               "result": {
-                "href": "https://machines.example.com/api/v1/commands/cmd_0myeha4zzjqhvdetynk"
+                "href": "https://machines.example.com/api/v1/commands/cmd_0myehjvsrdhqt2am3cw"
               },
               "machine": {
-                "href": "https://machines.example.com/api/v1/machines/mch_0myeha4xudhbq8rhp7s"
+                "href": "https://machines.example.com/api/v1/machines/mch_0myehjvqqqvfdetmjnh"
               },
               "output": {
-                "href": "https://machines.example.com/api/v1/commands/cmd_0myeha4zzjqhvdetynk/output?offset=0"
+                "href": "https://machines.example.com/api/v1/commands/cmd_0myehjvsrdhqt2am3cw/output?offset=0"
               }
             }
           }
         },
         {
           "index": 1,
-          "id": "mch_0myeha4xvxst8y4z6dm",
+          "id": "mch_0myehjvqrkbk24vsgpn",
           "machine": {
-            "id": "mch_0myeha4xvxst8y4z6dm",
+            "id": "mch_0myehjvqrkbk24vsgpn",
             "name": null,
             "labels": {},
             "status": "running",
@@ -933,7 +933,7 @@
             "memoryMiB": 256,
             "cpus": 1,
             "fromSnapshot": null,
-            "forkedFrom": "mch_0myeha4ahvgg3pme9p9",
+            "forkedFrom": "mch_0myehjv2wfbx2wnufbp",
             "owner": "tester",
             "network": {
               "mode": "open",
@@ -944,8 +944,8 @@
             "diskMiB": 10240,
             "template": null,
             "ttlMinutes": 120,
-            "createdAt": "2027-01-02T13:49:22.434Z",
-            "lastActiveAt": "2027-01-02T13:49:22.434Z",
+            "createdAt": "2027-01-02T13:56:57.074Z",
+            "lastActiveAt": "2027-01-02T13:56:57.074Z",
             "endedAt": null,
             "stopReason": null,
             "endReason": null,
@@ -963,32 +963,32 @@
               "fuse": true
             },
             "disk": null,
-            "expiresAt": "2027-01-02T15:49:22.434Z",
+            "expiresAt": "2027-01-02T15:56:57.074Z",
             "expiresInSeconds": 7200,
             "_links": {
               "self": {
-                "href": "https://machines.example.com/api/v1/machines/mch_0myeha4xvxst8y4z6dm"
+                "href": "https://machines.example.com/api/v1/machines/mch_0myehjvqrkbk24vsgpn"
               },
               "list": {
                 "href": "https://machines.example.com/api/v1/machines"
               },
               "commands": {
-                "href": "https://machines.example.com/api/v1/machines/mch_0myeha4xvxst8y4z6dm/commands"
+                "href": "https://machines.example.com/api/v1/machines/mch_0myehjvqrkbk24vsgpn/commands"
               },
               "files": {
-                "href": "https://machines.example.com/api/v1/machines/mch_0myeha4xvxst8y4z6dm/files?path=~"
+                "href": "https://machines.example.com/api/v1/machines/mch_0myehjvqrkbk24vsgpn/files?path=~"
               },
               "dir": {
-                "href": "https://machines.example.com/api/v1/machines/mch_0myeha4xvxst8y4z6dm/dir?path=~"
+                "href": "https://machines.example.com/api/v1/machines/mch_0myehjvqrkbk24vsgpn/dir?path=~"
               },
               "snapshots": {
-                "href": "https://machines.example.com/api/v1/machines/mch_0myeha4xvxst8y4z6dm/snapshots"
+                "href": "https://machines.example.com/api/v1/machines/mch_0myehjvqrkbk24vsgpn/snapshots"
               }
             }
           },
           "command": {
-            "id": "cmd_0myeha500xhwk8prc53",
-            "machineId": "mch_0myeha4xvxst8y4z6dm",
+            "id": "cmd_0myehjvssed7zaysc94",
+            "machineId": "mch_0myehjvqrkbk24vsgpn",
             "cmd": "head -1 /etc/os-release",
             "cwd": null,
             "state": "exited",
@@ -997,8 +997,8 @@
             "interactive": false,
             "timeoutSeconds": 600,
             "outputBytes": 43,
-            "startedAt": "2027-01-02T13:49:22.505Z",
-            "endedAt": "2027-01-02T13:49:22.514Z",
+            "startedAt": "2027-01-02T13:56:57.140Z",
+            "endedAt": "2027-01-02T13:56:57.149Z",
             "endReason": null,
             "owner": "tester",
             "status": "done",
@@ -1010,16 +1010,16 @@
             },
             "_links": {
               "self": {
-                "href": "https://machines.example.com/api/v1/commands/cmd_0myeha500xhwk8prc53"
+                "href": "https://machines.example.com/api/v1/commands/cmd_0myehjvssed7zaysc94"
               },
               "result": {
-                "href": "https://machines.example.com/api/v1/commands/cmd_0myeha500xhwk8prc53"
+                "href": "https://machines.example.com/api/v1/commands/cmd_0myehjvssed7zaysc94"
               },
               "machine": {
-                "href": "https://machines.example.com/api/v1/machines/mch_0myeha4xvxst8y4z6dm"
+                "href": "https://machines.example.com/api/v1/machines/mch_0myehjvqrkbk24vsgpn"
               },
               "output": {
-                "href": "https://machines.example.com/api/v1/commands/cmd_0myeha500xhwk8prc53/output?offset=0"
+                "href": "https://machines.example.com/api/v1/commands/cmd_0myehjvssed7zaysc94/output?offset=0"
               }
             }
           }
@@ -1028,12 +1028,12 @@
       "created": 2,
       "failed": 0,
       "passed": [
-        "mch_0myeha4xudhbq8rhp7s",
-        "mch_0myeha4xvxst8y4z6dm"
+        "mch_0myehjvqqqvfdetmjnh",
+        "mch_0myehjvqrkbk24vsgpn"
       ],
       "_links": {
         "source": {
-          "href": "https://machines.example.com/api/v1/machines/mch_0myeha4ahvgg3pme9p9"
+          "href": "https://machines.example.com/api/v1/machines/mch_0myehjv2wfbx2wnufbp"
         },
         "list": {
           "href": "https://machines.example.com/api/v1/machines?status=running"
@@ -1043,8 +1043,8 @@
   },
   "POST /api/v1/machines/{id}/commands": {
     "201": {
-      "id": "cmd_0myeha50d264aaauuys",
-      "machineId": "mch_0myeha4ahvgg3pme9p9",
+      "id": "cmd_0myehjvt5xwxkqcvv38",
+      "machineId": "mch_0myehjv2wfbx2wnufbp",
       "cmd": "uname -a && df -h /",
       "cwd": null,
       "state": "exited",
@@ -1053,12 +1053,12 @@
       "interactive": false,
       "timeoutSeconds": 600,
       "outputBytes": 172,
-      "startedAt": "2027-01-02T13:49:22.515Z",
-      "endedAt": "2027-01-02T13:49:22.525Z",
+      "startedAt": "2027-01-02T13:56:57.151Z",
+      "endedAt": "2027-01-02T13:56:57.160Z",
       "endReason": null,
       "owner": "tester",
       "status": "done",
-      "durationMs": 10,
+      "durationMs": 9,
       "output": {
         "tail": "Linux unkernel 7.3.4+ #c7a405545d92 Tue Dec  1 05:18:16 UTC 2026 aarch64 GNU/Linux\nFilesystem      Size  Used Avail Use% Mounted on\noverlay         121M  8.0K  121M   1% /\n",
         "bytes": 172,
@@ -1066,22 +1066,22 @@
       },
       "_links": {
         "self": {
-          "href": "https://machines.example.com/api/v1/commands/cmd_0myeha50d264aaauuys"
+          "href": "https://machines.example.com/api/v1/commands/cmd_0myehjvt5xwxkqcvv38"
         },
         "result": {
-          "href": "https://machines.example.com/api/v1/commands/cmd_0myeha50d264aaauuys"
+          "href": "https://machines.example.com/api/v1/commands/cmd_0myehjvt5xwxkqcvv38"
         },
         "machine": {
-          "href": "https://machines.example.com/api/v1/machines/mch_0myeha4ahvgg3pme9p9"
+          "href": "https://machines.example.com/api/v1/machines/mch_0myehjv2wfbx2wnufbp"
         },
         "output": {
-          "href": "https://machines.example.com/api/v1/commands/cmd_0myeha50d264aaauuys/output?offset=0"
+          "href": "https://machines.example.com/api/v1/commands/cmd_0myehjvt5xwxkqcvv38/output?offset=0"
         }
       }
     },
     "202": {
-      "id": "cmd_0myehapltj248dvj989",
-      "machineId": "mch_0myeha4ahvgg3pme9p9",
+      "id": "cmd_0myehkgdoanbqknbg93",
+      "machineId": "mch_0myehjv2wfbx2wnufbp",
       "cmd": "sleep 30 && echo done",
       "cwd": null,
       "state": "running",
@@ -1090,12 +1090,12 @@
       "interactive": false,
       "timeoutSeconds": 600,
       "outputBytes": 0,
-      "startedAt": "2027-01-02T13:49:49.217Z",
+      "startedAt": "2027-01-02T13:57:23.820Z",
       "endedAt": null,
       "endReason": null,
       "owner": "tester",
       "status": "running",
-      "durationMs": 3,
+      "durationMs": 1,
       "output": {
         "tail": "",
         "bytes": 0,
@@ -1103,34 +1103,34 @@
       },
       "_links": {
         "self": {
-          "href": "https://machines.example.com/api/v1/commands/cmd_0myehapltj248dvj989"
+          "href": "https://machines.example.com/api/v1/commands/cmd_0myehkgdoanbqknbg93"
         },
         "result": {
-          "href": "https://machines.example.com/api/v1/commands/cmd_0myehapltj248dvj989"
+          "href": "https://machines.example.com/api/v1/commands/cmd_0myehkgdoanbqknbg93"
         },
         "machine": {
-          "href": "https://machines.example.com/api/v1/machines/mch_0myeha4ahvgg3pme9p9"
+          "href": "https://machines.example.com/api/v1/machines/mch_0myehjv2wfbx2wnufbp"
         },
         "output": {
-          "href": "https://machines.example.com/api/v1/commands/cmd_0myehapltj248dvj989/output?offset=0"
+          "href": "https://machines.example.com/api/v1/commands/cmd_0myehkgdoanbqknbg93/output?offset=0"
         },
         "wait": {
-          "href": "https://machines.example.com/api/v1/commands/cmd_0myehapltj248dvj989?wait=25"
+          "href": "https://machines.example.com/api/v1/commands/cmd_0myehkgdoanbqknbg93?wait=25"
         },
         "signal": {
-          "href": "https://machines.example.com/api/v1/commands/cmd_0myehapltj248dvj989/signal"
+          "href": "https://machines.example.com/api/v1/commands/cmd_0myehkgdoanbqknbg93/signal"
         },
         "cancel": {
-          "href": "https://machines.example.com/api/v1/commands/cmd_0myehapltj248dvj989/signal"
+          "href": "https://machines.example.com/api/v1/commands/cmd_0myehkgdoanbqknbg93/signal"
         }
       }
     }
   },
   "POST /api/v1/machines/{id}/scripts": {
     "201": {
-      "id": "cmd_0myeha50lgmp4f85c2m",
-      "machineId": "mch_0myeha4ahvgg3pme9p9",
-      "cmd": "exec bash -e -o pipefail /tmp/scripts/scr_0myeha50kgts8a5z42s.sh",
+      "id": "cmd_0myehjvte7qmg8ctms2",
+      "machineId": "mch_0myehjv2wfbx2wnufbp",
+      "cmd": "exec bash -e -o pipefail /tmp/scripts/scr_0myehjvtcnxskrgnyzn.sh",
       "cwd": null,
       "state": "exited",
       "exitCode": 0,
@@ -1138,8 +1138,8 @@
       "interactive": false,
       "timeoutSeconds": 600,
       "outputBytes": 29,
-      "startedAt": "2027-01-02T13:49:22.533Z",
-      "endedAt": "2027-01-02T13:49:22.540Z",
+      "startedAt": "2027-01-02T13:56:57.170Z",
+      "endedAt": "2027-01-02T13:56:57.177Z",
       "endReason": null,
       "owner": "tester",
       "status": "done",
@@ -1151,23 +1151,23 @@
       },
       "_links": {
         "self": {
-          "href": "https://machines.example.com/api/v1/commands/cmd_0myeha50lgmp4f85c2m"
+          "href": "https://machines.example.com/api/v1/commands/cmd_0myehjvte7qmg8ctms2"
         },
         "result": {
-          "href": "https://machines.example.com/api/v1/commands/cmd_0myeha50lgmp4f85c2m"
+          "href": "https://machines.example.com/api/v1/commands/cmd_0myehjvte7qmg8ctms2"
         },
         "machine": {
-          "href": "https://machines.example.com/api/v1/machines/mch_0myeha4ahvgg3pme9p9"
+          "href": "https://machines.example.com/api/v1/machines/mch_0myehjv2wfbx2wnufbp"
         },
         "output": {
-          "href": "https://machines.example.com/api/v1/commands/cmd_0myeha50lgmp4f85c2m/output?offset=0"
+          "href": "https://machines.example.com/api/v1/commands/cmd_0myehjvte7qmg8ctms2/output?offset=0"
         }
       }
     },
     "202": {
-      "id": "cmd_0myehapmdt3g32krd43",
-      "machineId": "mch_0myeha4ahvgg3pme9p9",
-      "cmd": "exec bash -e -o pipefail /tmp/scripts/scr_0myehaplwkg65h9q5jm.sh",
+      "id": "cmd_0myehkge9m8b849ck6y",
+      "machineId": "mch_0myehjv2wfbx2wnufbp",
+      "cmd": "exec bash -e -o pipefail /tmp/scripts/scr_0myehkgdr73554m7hbd.sh",
       "cwd": null,
       "state": "running",
       "exitCode": null,
@@ -1175,7 +1175,7 @@
       "interactive": false,
       "timeoutSeconds": 600,
       "outputBytes": 0,
-      "startedAt": "2027-01-02T13:49:49.237Z",
+      "startedAt": "2027-01-02T13:57:23.841Z",
       "endedAt": null,
       "endReason": null,
       "owner": "tester",
@@ -1188,33 +1188,33 @@
       },
       "_links": {
         "self": {
-          "href": "https://machines.example.com/api/v1/commands/cmd_0myehapmdt3g32krd43"
+          "href": "https://machines.example.com/api/v1/commands/cmd_0myehkge9m8b849ck6y"
         },
         "result": {
-          "href": "https://machines.example.com/api/v1/commands/cmd_0myehapmdt3g32krd43"
+          "href": "https://machines.example.com/api/v1/commands/cmd_0myehkge9m8b849ck6y"
         },
         "machine": {
-          "href": "https://machines.example.com/api/v1/machines/mch_0myeha4ahvgg3pme9p9"
+          "href": "https://machines.example.com/api/v1/machines/mch_0myehjv2wfbx2wnufbp"
         },
         "output": {
-          "href": "https://machines.example.com/api/v1/commands/cmd_0myehapmdt3g32krd43/output?offset=0"
+          "href": "https://machines.example.com/api/v1/commands/cmd_0myehkge9m8b849ck6y/output?offset=0"
         },
         "wait": {
-          "href": "https://machines.example.com/api/v1/commands/cmd_0myehapmdt3g32krd43?wait=25"
+          "href": "https://machines.example.com/api/v1/commands/cmd_0myehkge9m8b849ck6y?wait=25"
         },
         "signal": {
-          "href": "https://machines.example.com/api/v1/commands/cmd_0myehapmdt3g32krd43/signal"
+          "href": "https://machines.example.com/api/v1/commands/cmd_0myehkge9m8b849ck6y/signal"
         },
         "cancel": {
-          "href": "https://machines.example.com/api/v1/commands/cmd_0myehapmdt3g32krd43/signal"
+          "href": "https://machines.example.com/api/v1/commands/cmd_0myehkge9m8b849ck6y/signal"
         }
       }
     }
   },
   "GET /api/v1/commands/{id}": {
     "200": {
-      "id": "cmd_0myeha4nit7h6khcq37",
-      "machineId": "mch_0myeha4ahvgg3pme9p9",
+      "id": "cmd_0myehjvfj76kvbh9nu6",
+      "machineId": "mch_0myehjv2wfbx2wnufbp",
       "cmd": "echo done",
       "cwd": null,
       "state": "exited",
@@ -1223,12 +1223,12 @@
       "interactive": false,
       "timeoutSeconds": 600,
       "outputBytes": 5,
-      "startedAt": "2027-01-02T13:49:22.062Z",
-      "endedAt": "2027-01-02T13:49:22.068Z",
+      "startedAt": "2027-01-02T13:56:56.671Z",
+      "endedAt": "2027-01-02T13:56:56.676Z",
       "endReason": null,
       "owner": "tester",
       "status": "done",
-      "durationMs": 6,
+      "durationMs": 5,
       "output": {
         "tail": "done\n",
         "bytes": 5,
@@ -1236,16 +1236,16 @@
       },
       "_links": {
         "self": {
-          "href": "https://machines.example.com/api/v1/commands/cmd_0myeha4nit7h6khcq37"
+          "href": "https://machines.example.com/api/v1/commands/cmd_0myehjvfj76kvbh9nu6"
         },
         "result": {
-          "href": "https://machines.example.com/api/v1/commands/cmd_0myeha4nit7h6khcq37"
+          "href": "https://machines.example.com/api/v1/commands/cmd_0myehjvfj76kvbh9nu6"
         },
         "machine": {
-          "href": "https://machines.example.com/api/v1/machines/mch_0myeha4ahvgg3pme9p9"
+          "href": "https://machines.example.com/api/v1/machines/mch_0myehjv2wfbx2wnufbp"
         },
         "output": {
-          "href": "https://machines.example.com/api/v1/commands/cmd_0myeha4nit7h6khcq37/output?offset=0"
+          "href": "https://machines.example.com/api/v1/commands/cmd_0myehjvfj76kvbh9nu6/output?offset=0"
         }
       }
     }
@@ -1261,9 +1261,9 @@
       "_embedded": {
         "commands": [
           {
-            "id": "cmd_0myeha50lgmp4f85c2m",
-            "machineId": "mch_0myeha4ahvgg3pme9p9",
-            "cmd": "exec bash -e -o pipefail /tmp/scripts/scr_0myeha50kgts8a5z42s.sh",
+            "id": "cmd_0myehjvte7qmg8ctms2",
+            "machineId": "mch_0myehjv2wfbx2wnufbp",
+            "cmd": "exec bash -e -o pipefail /tmp/scripts/scr_0myehjvtcnxskrgnyzn.sh",
             "cwd": null,
             "state": "exited",
             "exitCode": 0,
@@ -1271,8 +1271,8 @@
             "interactive": false,
             "timeoutSeconds": 600,
             "outputBytes": 29,
-            "startedAt": "2027-01-02T13:49:22.533Z",
-            "endedAt": "2027-01-02T13:49:22.540Z",
+            "startedAt": "2027-01-02T13:56:57.170Z",
+            "endedAt": "2027-01-02T13:56:57.177Z",
             "endReason": null,
             "owner": "tester",
             "status": "done",
@@ -1284,22 +1284,22 @@
             },
             "_links": {
               "self": {
-                "href": "https://machines.example.com/api/v1/commands/cmd_0myeha50lgmp4f85c2m"
+                "href": "https://machines.example.com/api/v1/commands/cmd_0myehjvte7qmg8ctms2"
               },
               "result": {
-                "href": "https://machines.example.com/api/v1/commands/cmd_0myeha50lgmp4f85c2m"
+                "href": "https://machines.example.com/api/v1/commands/cmd_0myehjvte7qmg8ctms2"
               },
               "machine": {
-                "href": "https://machines.example.com/api/v1/machines/mch_0myeha4ahvgg3pme9p9"
+                "href": "https://machines.example.com/api/v1/machines/mch_0myehjv2wfbx2wnufbp"
               },
               "output": {
-                "href": "https://machines.example.com/api/v1/commands/cmd_0myeha50lgmp4f85c2m/output?offset=0"
+                "href": "https://machines.example.com/api/v1/commands/cmd_0myehjvte7qmg8ctms2/output?offset=0"
               }
             }
           },
           {
-            "id": "cmd_0myeha50d264aaauuys",
-            "machineId": "mch_0myeha4ahvgg3pme9p9",
+            "id": "cmd_0myehjvt5xwxkqcvv38",
+            "machineId": "mch_0myehjv2wfbx2wnufbp",
             "cmd": "uname -a && df -h /",
             "cwd": null,
             "state": "exited",
@@ -1308,12 +1308,12 @@
             "interactive": false,
             "timeoutSeconds": 600,
             "outputBytes": 172,
-            "startedAt": "2027-01-02T13:49:22.515Z",
-            "endedAt": "2027-01-02T13:49:22.525Z",
+            "startedAt": "2027-01-02T13:56:57.151Z",
+            "endedAt": "2027-01-02T13:56:57.160Z",
             "endReason": null,
             "owner": "tester",
             "status": "done",
-            "durationMs": 10,
+            "durationMs": 9,
             "output": {
               "tail": "Linux unkernel 7.3.4+ #c7a405545d92 Tue Dec  1 05:18:16 UTC 2026 aarch64 GNU/Linux\nFilesystem      Size  Used Avail Use% Mounted on\noverlay         121M  8.0K  121M   1% /\n",
               "bytes": 172,
@@ -1321,22 +1321,22 @@
             },
             "_links": {
               "self": {
-                "href": "https://machines.example.com/api/v1/commands/cmd_0myeha50d264aaauuys"
+                "href": "https://machines.example.com/api/v1/commands/cmd_0myehjvt5xwxkqcvv38"
               },
               "result": {
-                "href": "https://machines.example.com/api/v1/commands/cmd_0myeha50d264aaauuys"
+                "href": "https://machines.example.com/api/v1/commands/cmd_0myehjvt5xwxkqcvv38"
               },
               "machine": {
-                "href": "https://machines.example.com/api/v1/machines/mch_0myeha4ahvgg3pme9p9"
+                "href": "https://machines.example.com/api/v1/machines/mch_0myehjv2wfbx2wnufbp"
               },
               "output": {
-                "href": "https://machines.example.com/api/v1/commands/cmd_0myeha50d264aaauuys/output?offset=0"
+                "href": "https://machines.example.com/api/v1/commands/cmd_0myehjvt5xwxkqcvv38/output?offset=0"
               }
             }
           },
           {
-            "id": "cmd_0myeha500xhwk8prc53",
-            "machineId": "mch_0myeha4xvxst8y4z6dm",
+            "id": "cmd_0myehjvssed7zaysc94",
+            "machineId": "mch_0myehjvqrkbk24vsgpn",
             "cmd": "head -1 /etc/os-release",
             "cwd": null,
             "state": "exited",
@@ -1345,8 +1345,8 @@
             "interactive": false,
             "timeoutSeconds": 600,
             "outputBytes": 43,
-            "startedAt": "2027-01-02T13:49:22.505Z",
-            "endedAt": "2027-01-02T13:49:22.514Z",
+            "startedAt": "2027-01-02T13:56:57.140Z",
+            "endedAt": "2027-01-02T13:56:57.149Z",
             "endReason": null,
             "owner": "tester",
             "status": "done",
@@ -1358,22 +1358,22 @@
             },
             "_links": {
               "self": {
-                "href": "https://machines.example.com/api/v1/commands/cmd_0myeha500xhwk8prc53"
+                "href": "https://machines.example.com/api/v1/commands/cmd_0myehjvssed7zaysc94"
               },
               "result": {
-                "href": "https://machines.example.com/api/v1/commands/cmd_0myeha500xhwk8prc53"
+                "href": "https://machines.example.com/api/v1/commands/cmd_0myehjvssed7zaysc94"
               },
               "machine": {
-                "href": "https://machines.example.com/api/v1/machines/mch_0myeha4xvxst8y4z6dm"
+                "href": "https://machines.example.com/api/v1/machines/mch_0myehjvqrkbk24vsgpn"
               },
               "output": {
-                "href": "https://machines.example.com/api/v1/commands/cmd_0myeha500xhwk8prc53/output?offset=0"
+                "href": "https://machines.example.com/api/v1/commands/cmd_0myehjvssed7zaysc94/output?offset=0"
               }
             }
           },
           {
-            "id": "cmd_0myeha4zzjqhvdetynk",
-            "machineId": "mch_0myeha4xudhbq8rhp7s",
+            "id": "cmd_0myehjvsrdhqt2am3cw",
+            "machineId": "mch_0myehjvqqqvfdetmjnh",
             "cmd": "uname -m",
             "cwd": null,
             "state": "exited",
@@ -1382,8 +1382,8 @@
             "interactive": false,
             "timeoutSeconds": 600,
             "outputBytes": 8,
-            "startedAt": "2027-01-02T13:49:22.505Z",
-            "endedAt": "2027-01-02T13:49:22.515Z",
+            "startedAt": "2027-01-02T13:56:57.140Z",
+            "endedAt": "2027-01-02T13:56:57.150Z",
             "endReason": null,
             "owner": "tester",
             "status": "done",
@@ -1395,22 +1395,22 @@
             },
             "_links": {
               "self": {
-                "href": "https://machines.example.com/api/v1/commands/cmd_0myeha4zzjqhvdetynk"
+                "href": "https://machines.example.com/api/v1/commands/cmd_0myehjvsrdhqt2am3cw"
               },
               "result": {
-                "href": "https://machines.example.com/api/v1/commands/cmd_0myeha4zzjqhvdetynk"
+                "href": "https://machines.example.com/api/v1/commands/cmd_0myehjvsrdhqt2am3cw"
               },
               "machine": {
-                "href": "https://machines.example.com/api/v1/machines/mch_0myeha4xudhbq8rhp7s"
+                "href": "https://machines.example.com/api/v1/machines/mch_0myehjvqqqvfdetmjnh"
               },
               "output": {
-                "href": "https://machines.example.com/api/v1/commands/cmd_0myeha4zzjqhvdetynk/output?offset=0"
+                "href": "https://machines.example.com/api/v1/commands/cmd_0myehjvsrdhqt2am3cw/output?offset=0"
               }
             }
           },
           {
-            "id": "cmd_0myeha4nit7h6khcq37",
-            "machineId": "mch_0myeha4ahvgg3pme9p9",
+            "id": "cmd_0myehjvfj76kvbh9nu6",
+            "machineId": "mch_0myehjv2wfbx2wnufbp",
             "cmd": "echo done",
             "cwd": null,
             "state": "exited",
@@ -1419,12 +1419,12 @@
             "interactive": false,
             "timeoutSeconds": 600,
             "outputBytes": 5,
-            "startedAt": "2027-01-02T13:49:22.062Z",
-            "endedAt": "2027-01-02T13:49:22.068Z",
+            "startedAt": "2027-01-02T13:56:56.671Z",
+            "endedAt": "2027-01-02T13:56:56.676Z",
             "endReason": null,
             "owner": "tester",
             "status": "done",
-            "durationMs": 6,
+            "durationMs": 5,
             "output": {
               "tail": "done\n",
               "bytes": 5,
@@ -1432,22 +1432,22 @@
             },
             "_links": {
               "self": {
-                "href": "https://machines.example.com/api/v1/commands/cmd_0myeha4nit7h6khcq37"
+                "href": "https://machines.example.com/api/v1/commands/cmd_0myehjvfj76kvbh9nu6"
               },
               "result": {
-                "href": "https://machines.example.com/api/v1/commands/cmd_0myeha4nit7h6khcq37"
+                "href": "https://machines.example.com/api/v1/commands/cmd_0myehjvfj76kvbh9nu6"
               },
               "machine": {
-                "href": "https://machines.example.com/api/v1/machines/mch_0myeha4ahvgg3pme9p9"
+                "href": "https://machines.example.com/api/v1/machines/mch_0myehjv2wfbx2wnufbp"
               },
               "output": {
-                "href": "https://machines.example.com/api/v1/commands/cmd_0myeha4nit7h6khcq37/output?offset=0"
+                "href": "https://machines.example.com/api/v1/commands/cmd_0myehjvfj76kvbh9nu6/output?offset=0"
               }
             }
           },
           {
-            "id": "cmd_0myeha4ndpx95ene2gm",
-            "machineId": "mch_0myeha4ahvgg3pme9p9",
+            "id": "cmd_0myehjvffbmxr79c429",
+            "machineId": "mch_0myehjv2wfbx2wnufbp",
             "cmd": "sleep 600",
             "cwd": null,
             "state": "running",
@@ -1456,12 +1456,12 @@
             "interactive": false,
             "timeoutSeconds": 600,
             "outputBytes": 0,
-            "startedAt": "2027-01-02T13:49:22.057Z",
+            "startedAt": "2027-01-02T13:56:56.667Z",
             "endedAt": null,
             "endReason": null,
             "owner": "tester",
             "status": "running",
-            "durationMs": 485,
+            "durationMs": 512,
             "output": {
               "tail": "",
               "bytes": 0,
@@ -1469,31 +1469,31 @@
             },
             "_links": {
               "self": {
-                "href": "https://machines.example.com/api/v1/commands/cmd_0myeha4ndpx95ene2gm"
+                "href": "https://machines.example.com/api/v1/commands/cmd_0myehjvffbmxr79c429"
               },
               "result": {
-                "href": "https://machines.example.com/api/v1/commands/cmd_0myeha4ndpx95ene2gm"
+                "href": "https://machines.example.com/api/v1/commands/cmd_0myehjvffbmxr79c429"
               },
               "machine": {
-                "href": "https://machines.example.com/api/v1/machines/mch_0myeha4ahvgg3pme9p9"
+                "href": "https://machines.example.com/api/v1/machines/mch_0myehjv2wfbx2wnufbp"
               },
               "output": {
-                "href": "https://machines.example.com/api/v1/commands/cmd_0myeha4ndpx95ene2gm/output?offset=0"
+                "href": "https://machines.example.com/api/v1/commands/cmd_0myehjvffbmxr79c429/output?offset=0"
               },
               "wait": {
-                "href": "https://machines.example.com/api/v1/commands/cmd_0myeha4ndpx95ene2gm?wait=25"
+                "href": "https://machines.example.com/api/v1/commands/cmd_0myehjvffbmxr79c429?wait=25"
               },
               "signal": {
-                "href": "https://machines.example.com/api/v1/commands/cmd_0myeha4ndpx95ene2gm/signal"
+                "href": "https://machines.example.com/api/v1/commands/cmd_0myehjvffbmxr79c429/signal"
               },
               "cancel": {
-                "href": "https://machines.example.com/api/v1/commands/cmd_0myeha4ndpx95ene2gm/signal"
+                "href": "https://machines.example.com/api/v1/commands/cmd_0myehjvffbmxr79c429/signal"
               }
             }
           },
           {
-            "id": "cmd_0myeha4n7ksau45f2g3",
-            "machineId": "mch_0myeha4ahvgg3pme9p9",
+            "id": "cmd_0myehjvfcmf7mqux374",
+            "machineId": "mch_0myehjv2wfbx2wnufbp",
             "cmd": "cat",
             "cwd": null,
             "state": "running",
@@ -1502,12 +1502,12 @@
             "interactive": true,
             "timeoutSeconds": 600,
             "outputBytes": 0,
-            "startedAt": "2027-01-02T13:49:22.051Z",
+            "startedAt": "2027-01-02T13:56:56.664Z",
             "endedAt": null,
             "endReason": null,
             "owner": "tester",
             "status": "running",
-            "durationMs": 491,
+            "durationMs": 515,
             "output": {
               "tail": "",
               "bytes": 0,
@@ -1515,34 +1515,34 @@
             },
             "_links": {
               "self": {
-                "href": "https://machines.example.com/api/v1/commands/cmd_0myeha4n7ksau45f2g3"
+                "href": "https://machines.example.com/api/v1/commands/cmd_0myehjvfcmf7mqux374"
               },
               "result": {
-                "href": "https://machines.example.com/api/v1/commands/cmd_0myeha4n7ksau45f2g3"
+                "href": "https://machines.example.com/api/v1/commands/cmd_0myehjvfcmf7mqux374"
               },
               "machine": {
-                "href": "https://machines.example.com/api/v1/machines/mch_0myeha4ahvgg3pme9p9"
+                "href": "https://machines.example.com/api/v1/machines/mch_0myehjv2wfbx2wnufbp"
               },
               "output": {
-                "href": "https://machines.example.com/api/v1/commands/cmd_0myeha4n7ksau45f2g3/output?offset=0"
+                "href": "https://machines.example.com/api/v1/commands/cmd_0myehjvfcmf7mqux374/output?offset=0"
               },
               "wait": {
-                "href": "https://machines.example.com/api/v1/commands/cmd_0myeha4n7ksau45f2g3?wait=25"
+                "href": "https://machines.example.com/api/v1/commands/cmd_0myehjvfcmf7mqux374?wait=25"
               },
               "input": {
-                "href": "https://machines.example.com/api/v1/commands/cmd_0myeha4n7ksau45f2g3/input"
+                "href": "https://machines.example.com/api/v1/commands/cmd_0myehjvfcmf7mqux374/input"
               },
               "signal": {
-                "href": "https://machines.example.com/api/v1/commands/cmd_0myeha4n7ksau45f2g3/signal"
+                "href": "https://machines.example.com/api/v1/commands/cmd_0myehjvfcmf7mqux374/signal"
               },
               "cancel": {
-                "href": "https://machines.example.com/api/v1/commands/cmd_0myeha4n7ksau45f2g3/signal"
+                "href": "https://machines.example.com/api/v1/commands/cmd_0myehjvfcmf7mqux374/signal"
               }
             }
           },
           {
-            "id": "cmd_0myeha4n39hytdjkxaz",
-            "machineId": "mch_0myeha4ahvgg3pme9p9",
+            "id": "cmd_0myehjvf828gp3kyd28",
+            "machineId": "mch_0myehjv2wfbx2wnufbp",
             "cmd": "perl -MIO::Socket::INET -e 'my $s = IO::Socket::INET->new(LocalAddr => \"0.0.0.0\", LocalPort => 8000, Listen => 5, ReuseAddr => 1) or die $!; while (my $c = $s->accept) { sysread $c, my $r, 4096; print $c \"HTTP/1.0 200 OK\\r\\ncontent-type: text/plain\\r\\n\\r\\nhello\\n\"; close $c }'",
             "cwd": null,
             "state": "running",
@@ -1551,12 +1551,12 @@
             "interactive": false,
             "timeoutSeconds": 0,
             "outputBytes": 0,
-            "startedAt": "2027-01-02T13:49:22.047Z",
+            "startedAt": "2027-01-02T13:56:56.660Z",
             "endedAt": null,
             "endReason": null,
             "owner": "tester",
             "status": "running",
-            "durationMs": 495,
+            "durationMs": 519,
             "output": {
               "tail": "",
               "bytes": 0,
@@ -1564,25 +1564,25 @@
             },
             "_links": {
               "self": {
-                "href": "https://machines.example.com/api/v1/commands/cmd_0myeha4n39hytdjkxaz"
+                "href": "https://machines.example.com/api/v1/commands/cmd_0myehjvf828gp3kyd28"
               },
               "result": {
-                "href": "https://machines.example.com/api/v1/commands/cmd_0myeha4n39hytdjkxaz"
+                "href": "https://machines.example.com/api/v1/commands/cmd_0myehjvf828gp3kyd28"
               },
               "machine": {
-                "href": "https://machines.example.com/api/v1/machines/mch_0myeha4ahvgg3pme9p9"
+                "href": "https://machines.example.com/api/v1/machines/mch_0myehjv2wfbx2wnufbp"
               },
               "output": {
-                "href": "https://machines.example.com/api/v1/commands/cmd_0myeha4n39hytdjkxaz/output?offset=0"
+                "href": "https://machines.example.com/api/v1/commands/cmd_0myehjvf828gp3kyd28/output?offset=0"
               },
               "wait": {
-                "href": "https://machines.example.com/api/v1/commands/cmd_0myeha4n39hytdjkxaz?wait=25"
+                "href": "https://machines.example.com/api/v1/commands/cmd_0myehjvf828gp3kyd28?wait=25"
               },
               "signal": {
-                "href": "https://machines.example.com/api/v1/commands/cmd_0myeha4n39hytdjkxaz/signal"
+                "href": "https://machines.example.com/api/v1/commands/cmd_0myehjvf828gp3kyd28/signal"
               },
               "cancel": {
-                "href": "https://machines.example.com/api/v1/commands/cmd_0myeha4n39hytdjkxaz/signal"
+                "href": "https://machines.example.com/api/v1/commands/cmd_0myehjvf828gp3kyd28/signal"
               }
             }
           }
@@ -1600,18 +1600,18 @@
       "eof": true,
       "_links": {
         "self": {
-          "href": "https://machines.example.com/api/v1/commands/cmd_0myeha4nit7h6khcq37/output?offset=0"
+          "href": "https://machines.example.com/api/v1/commands/cmd_0myehjvfj76kvbh9nu6/output?offset=0"
         },
         "command": {
-          "href": "https://machines.example.com/api/v1/commands/cmd_0myeha4nit7h6khcq37"
+          "href": "https://machines.example.com/api/v1/commands/cmd_0myehjvfj76kvbh9nu6"
         }
       }
     }
   },
   "POST /api/v1/commands/{id}/input": {
     "200": {
-      "id": "cmd_0myeha4n7ksau45f2g3",
-      "machineId": "mch_0myeha4ahvgg3pme9p9",
+      "id": "cmd_0myehjvfcmf7mqux374",
+      "machineId": "mch_0myehjv2wfbx2wnufbp",
       "cmd": "cat",
       "cwd": null,
       "state": "exited",
@@ -1620,12 +1620,12 @@
       "interactive": true,
       "timeoutSeconds": 600,
       "outputBytes": 6,
-      "startedAt": "2027-01-02T13:49:22.051Z",
-      "endedAt": "2027-01-02T13:49:22.544Z",
+      "startedAt": "2027-01-02T13:56:56.664Z",
+      "endedAt": "2027-01-02T13:56:57.181Z",
       "endReason": null,
       "owner": "tester",
       "status": "done",
-      "durationMs": 493,
+      "durationMs": 517,
       "output": {
         "tail": "hello\n",
         "bytes": 6,
@@ -1633,24 +1633,24 @@
       },
       "_links": {
         "self": {
-          "href": "https://machines.example.com/api/v1/commands/cmd_0myeha4n7ksau45f2g3"
+          "href": "https://machines.example.com/api/v1/commands/cmd_0myehjvfcmf7mqux374"
         },
         "result": {
-          "href": "https://machines.example.com/api/v1/commands/cmd_0myeha4n7ksau45f2g3"
+          "href": "https://machines.example.com/api/v1/commands/cmd_0myehjvfcmf7mqux374"
         },
         "machine": {
-          "href": "https://machines.example.com/api/v1/machines/mch_0myeha4ahvgg3pme9p9"
+          "href": "https://machines.example.com/api/v1/machines/mch_0myehjv2wfbx2wnufbp"
         },
         "output": {
-          "href": "https://machines.example.com/api/v1/commands/cmd_0myeha4n7ksau45f2g3/output?offset=0"
+          "href": "https://machines.example.com/api/v1/commands/cmd_0myehjvfcmf7mqux374/output?offset=0"
         }
       }
     }
   },
   "POST /api/v1/commands/{id}/signal": {
     "200": {
-      "id": "cmd_0myeha4ndpx95ene2gm",
-      "machineId": "mch_0myeha4ahvgg3pme9p9",
+      "id": "cmd_0myehjvffbmxr79c429",
+      "machineId": "mch_0myehjv2wfbx2wnufbp",
       "cmd": "sleep 600",
       "cwd": null,
       "state": "killed",
@@ -1659,12 +1659,12 @@
       "interactive": false,
       "timeoutSeconds": 600,
       "outputBytes": 0,
-      "startedAt": "2027-01-02T13:49:22.057Z",
-      "endedAt": "2027-01-02T13:49:22.547Z",
+      "startedAt": "2027-01-02T13:56:56.667Z",
+      "endedAt": "2027-01-02T13:56:57.184Z",
       "endReason": "stopped with SIGINT",
       "owner": "tester",
       "status": "done",
-      "durationMs": 490,
+      "durationMs": 517,
       "output": {
         "tail": "",
         "bytes": 0,
@@ -1673,16 +1673,16 @@
       },
       "_links": {
         "self": {
-          "href": "https://machines.example.com/api/v1/commands/cmd_0myeha4ndpx95ene2gm"
+          "href": "https://machines.example.com/api/v1/commands/cmd_0myehjvffbmxr79c429"
         },
         "result": {
-          "href": "https://machines.example.com/api/v1/commands/cmd_0myeha4ndpx95ene2gm"
+          "href": "https://machines.example.com/api/v1/commands/cmd_0myehjvffbmxr79c429"
         },
         "machine": {
-          "href": "https://machines.example.com/api/v1/machines/mch_0myeha4ahvgg3pme9p9"
+          "href": "https://machines.example.com/api/v1/machines/mch_0myehjv2wfbx2wnufbp"
         },
         "output": {
-          "href": "https://machines.example.com/api/v1/commands/cmd_0myeha4ndpx95ene2gm/output?offset=0"
+          "href": "https://machines.example.com/api/v1/commands/cmd_0myehjvffbmxr79c429/output?offset=0"
         }
       }
     }
@@ -1697,13 +1697,13 @@
       "etag": "03e693d9f2f687e0f40e36a8df7fcb4d1c22974012b7c2a55c000eb30f305824",
       "_links": {
         "self": {
-          "href": "https://machines.example.com/api/v1/machines/mch_0myeha4ahvgg3pme9p9/files?path=%2Fhome%2Fuser%2Fapp%2Fmain.py"
+          "href": "https://machines.example.com/api/v1/machines/mch_0myehjv2wfbx2wnufbp/files?path=%2Fhome%2Fuser%2Fapp%2Fmain.py"
         },
         "dir": {
-          "href": "https://machines.example.com/api/v1/machines/mch_0myeha4ahvgg3pme9p9/dir?path=%2Fhome%2Fuser%2Fapp"
+          "href": "https://machines.example.com/api/v1/machines/mch_0myehjv2wfbx2wnufbp/dir?path=%2Fhome%2Fuser%2Fapp"
         },
         "machine": {
-          "href": "https://machines.example.com/api/v1/machines/mch_0myeha4ahvgg3pme9p9"
+          "href": "https://machines.example.com/api/v1/machines/mch_0myehjv2wfbx2wnufbp"
         }
       }
     }
@@ -1714,10 +1714,10 @@
       "bytes": 15,
       "_links": {
         "self": {
-          "href": "https://machines.example.com/api/v1/machines/mch_0myeha4ahvgg3pme9p9/files?path=%2Fhome%2Fuser%2Fapp%2Fmain.py"
+          "href": "https://machines.example.com/api/v1/machines/mch_0myehjv2wfbx2wnufbp/files?path=%2Fhome%2Fuser%2Fapp%2Fmain.py"
         },
         "machine": {
-          "href": "https://machines.example.com/api/v1/machines/mch_0myeha4ahvgg3pme9p9"
+          "href": "https://machines.example.com/api/v1/machines/mch_0myehjv2wfbx2wnufbp"
         }
       }
     }
@@ -1738,10 +1738,10 @@
       ],
       "_links": {
         "self": {
-          "href": "https://machines.example.com/api/v1/machines/mch_0myeha4ahvgg3pme9p9/files?path=%2Fhome%2Fuser%2Fapp%2Fmain.py"
+          "href": "https://machines.example.com/api/v1/machines/mch_0myehjv2wfbx2wnufbp/files?path=%2Fhome%2Fuser%2Fapp%2Fmain.py"
         },
         "machine": {
-          "href": "https://machines.example.com/api/v1/machines/mch_0myeha4ahvgg3pme9p9"
+          "href": "https://machines.example.com/api/v1/machines/mch_0myehjv2wfbx2wnufbp"
         }
       }
     }
@@ -1759,10 +1759,10 @@
       "truncated": false,
       "_links": {
         "self": {
-          "href": "https://machines.example.com/api/v1/machines/mch_0myeha4ahvgg3pme9p9/search?path=%7E%2Fapp&pattern=print&glob=*.py"
+          "href": "https://machines.example.com/api/v1/machines/mch_0myehjv2wfbx2wnufbp/search?path=%7E%2Fapp&pattern=print&glob=*.py"
         },
         "machine": {
-          "href": "https://machines.example.com/api/v1/machines/mch_0myeha4ahvgg3pme9p9"
+          "href": "https://machines.example.com/api/v1/machines/mch_0myehjv2wfbx2wnufbp"
         }
       }
     }
@@ -1783,7 +1783,7 @@
       "failed": 0,
       "_links": {
         "machine": {
-          "href": "https://machines.example.com/api/v1/machines/mch_0myeha4ahvgg3pme9p9"
+          "href": "https://machines.example.com/api/v1/machines/mch_0myehjv2wfbx2wnufbp"
         }
       }
     }
@@ -1791,31 +1791,31 @@
   "PUT /api/v1/machines/{id}/archive": {
     "200": {
       "path": "/home/user/app",
-      "bytes": 165,
+      "bytes": 164,
       "entries": 2,
       "_links": {
         "dir": {
-          "href": "https://machines.example.com/api/v1/machines/mch_0myeha4ahvgg3pme9p9/dir?path=%2Fhome%2Fuser%2Fapp"
+          "href": "https://machines.example.com/api/v1/machines/mch_0myehjv2wfbx2wnufbp/dir?path=%2Fhome%2Fuser%2Fapp"
         },
         "machine": {
-          "href": "https://machines.example.com/api/v1/machines/mch_0myeha4ahvgg3pme9p9"
+          "href": "https://machines.example.com/api/v1/machines/mch_0myehjv2wfbx2wnufbp"
         }
       }
     }
   },
   "POST /api/v1/machines/{id}/copy": {
     "200": {
-      "from": "mch_0myeha4t2sqzs73ga5t",
+      "from": "mch_0myehjvlunxtavdscqa",
       "path": "/home/user",
       "dest": "/home/user/copied",
       "bytes": 3825,
       "entries": 5,
       "_links": {
         "dir": {
-          "href": "https://machines.example.com/api/v1/machines/mch_0myeha4ahvgg3pme9p9/dir?path=%2Fhome%2Fuser%2Fcopied"
+          "href": "https://machines.example.com/api/v1/machines/mch_0myehjv2wfbx2wnufbp/dir?path=%2Fhome%2Fuser%2Fcopied"
         },
         "machine": {
-          "href": "https://machines.example.com/api/v1/machines/mch_0myeha4ahvgg3pme9p9"
+          "href": "https://machines.example.com/api/v1/machines/mch_0myehjv2wfbx2wnufbp"
         }
       }
     }
@@ -1828,66 +1828,66 @@
           "name": "app",
           "type": "dir",
           "bytes": 60,
-          "modifiedAt": "2027-01-02T13:49:22.000Z"
+          "modifiedAt": "2027-01-02T13:56:56.000Z"
         },
         {
           "name": "main.py",
           "type": "file",
           "bytes": 15,
-          "modifiedAt": "2027-01-02T13:49:22.000Z"
+          "modifiedAt": "2027-01-02T13:56:57.000Z"
         },
         {
           "name": "README.md",
           "type": "file",
           "bytes": 6,
-          "modifiedAt": "2027-01-02T13:49:22.000Z"
+          "modifiedAt": "2027-01-02T13:56:57.000Z"
         }
       ],
       "truncated": false,
       "_links": {
         "self": {
-          "href": "https://machines.example.com/api/v1/machines/mch_0myeha4ahvgg3pme9p9/dir?path=%2Fhome%2Fuser%2Fapp"
+          "href": "https://machines.example.com/api/v1/machines/mch_0myehjv2wfbx2wnufbp/dir?path=%2Fhome%2Fuser%2Fapp"
         },
         "machine": {
-          "href": "https://machines.example.com/api/v1/machines/mch_0myeha4ahvgg3pme9p9"
+          "href": "https://machines.example.com/api/v1/machines/mch_0myehjv2wfbx2wnufbp"
         }
       }
     }
   },
   "POST /api/v1/machines/{id}/ports/{port}/share": {
     "200": {
-      "url": "https://bycfjace6s2tp6t8c2gq9tfr.machines.example.com",
+      "url": "https://p4y3xsgspxgzg4kazc89fbws.machines.example.com",
       "lasts": "until DELETE on _links.unshare (unshare_port) or the machine ending; it never expires on its own",
       "port": 8000,
-      "machineId": "mch_0myeha4ahvgg3pme9p9",
-      "createdAt": "2027-01-02T13:49:49.241Z",
+      "machineId": "mch_0myehjv2wfbx2wnufbp",
+      "createdAt": "2027-01-02T13:57:23.845Z",
       "_links": {
         "self": {
-          "href": "https://machines.example.com/api/v1/machines/mch_0myeha4ahvgg3pme9p9/ports/8000/share"
+          "href": "https://machines.example.com/api/v1/machines/mch_0myehjv2wfbx2wnufbp/ports/8000/share"
         },
         "unshare": {
-          "href": "https://machines.example.com/api/v1/machines/mch_0myeha4ahvgg3pme9p9/ports/8000/share"
+          "href": "https://machines.example.com/api/v1/machines/mch_0myehjv2wfbx2wnufbp/ports/8000/share"
         },
         "machine": {
-          "href": "https://machines.example.com/api/v1/machines/mch_0myeha4ahvgg3pme9p9"
+          "href": "https://machines.example.com/api/v1/machines/mch_0myehjv2wfbx2wnufbp"
         }
       }
     },
     "201": {
-      "url": "https://sd6g8ky8rwb7vb729537gkrg.machines.example.com",
+      "url": "https://666pu7fwqwtukgvjw53shrs3.machines.example.com",
       "lasts": "until DELETE on _links.unshare (unshare_port) or the machine ending; it never expires on its own",
       "port": 8000,
-      "machineId": "mch_0myeha4ahvgg3pme9p9",
-      "createdAt": "2027-01-02T13:49:22.723Z",
+      "machineId": "mch_0myehjv2wfbx2wnufbp",
+      "createdAt": "2027-01-02T13:56:57.336Z",
       "_links": {
         "self": {
-          "href": "https://machines.example.com/api/v1/machines/mch_0myeha4ahvgg3pme9p9/ports/8000/share"
+          "href": "https://machines.example.com/api/v1/machines/mch_0myehjv2wfbx2wnufbp/ports/8000/share"
         },
         "unshare": {
-          "href": "https://machines.example.com/api/v1/machines/mch_0myeha4ahvgg3pme9p9/ports/8000/share"
+          "href": "https://machines.example.com/api/v1/machines/mch_0myehjv2wfbx2wnufbp/ports/8000/share"
         },
         "machine": {
-          "href": "https://machines.example.com/api/v1/machines/mch_0myeha4ahvgg3pme9p9"
+          "href": "https://machines.example.com/api/v1/machines/mch_0myehjv2wfbx2wnufbp"
         }
       }
     }
@@ -1900,13 +1900,13 @@
       },
       "body": "hello\n",
       "truncated": false,
-      "ms": 16,
+      "ms": 20,
       "_links": {
         "self": {
-          "href": "https://machines.example.com/api/v1/machines/mch_0myeha4ahvgg3pme9p9/ports/8000/fetch"
+          "href": "https://machines.example.com/api/v1/machines/mch_0myehjv2wfbx2wnufbp/ports/8000/fetch"
         },
         "machine": {
-          "href": "https://machines.example.com/api/v1/machines/mch_0myeha4ahvgg3pme9p9"
+          "href": "https://machines.example.com/api/v1/machines/mch_0myehjv2wfbx2wnufbp"
         }
       }
     }
@@ -1924,10 +1924,10 @@
       ],
       "_links": {
         "self": {
-          "href": "https://machines.example.com/api/v1/machines/mch_0myeha4ahvgg3pme9p9/ports"
+          "href": "https://machines.example.com/api/v1/machines/mch_0myehjv2wfbx2wnufbp/ports"
         },
         "machine": {
-          "href": "https://machines.example.com/api/v1/machines/mch_0myeha4ahvgg3pme9p9"
+          "href": "https://machines.example.com/api/v1/machines/mch_0myehjv2wfbx2wnufbp"
         }
       }
     }
@@ -1936,36 +1936,36 @@
     "200": {
       "port": 8000,
       "listening": true,
-      "waitedMs": 1,
+      "waitedMs": 0,
       "_links": {
         "self": {
-          "href": "https://machines.example.com/api/v1/machines/mch_0myeha4ahvgg3pme9p9/ports/8000"
+          "href": "https://machines.example.com/api/v1/machines/mch_0myehjv2wfbx2wnufbp/ports/8000"
         },
         "fetch": {
-          "href": "https://machines.example.com/api/v1/machines/mch_0myeha4ahvgg3pme9p9/ports/8000/fetch"
+          "href": "https://machines.example.com/api/v1/machines/mch_0myehjv2wfbx2wnufbp/ports/8000/fetch"
         },
         "ports": {
-          "href": "https://machines.example.com/api/v1/machines/mch_0myeha4ahvgg3pme9p9/ports"
+          "href": "https://machines.example.com/api/v1/machines/mch_0myehjv2wfbx2wnufbp/ports"
         }
       }
     }
   },
   "POST /api/v1/machines/{id}/snapshots": {
     "201": {
-      "id": "snp_0myeha58nkskmzeemt9",
+      "id": "snp_0myehjw0mxnghx5yu4b",
       "name": "python-and-git",
-      "machineId": "mch_0myeha4ahvgg3pme9p9",
+      "machineId": "mch_0myehjv2wfbx2wnufbp",
       "distro": "debian",
       "memoryMiB": 256,
       "cpus": 1,
-      "bytes": 80090674,
-      "createdAt": "2027-01-02T13:49:22.823Z",
+      "bytes": 80025134,
+      "createdAt": "2027-01-02T13:56:57.430Z",
       "owner": "tester",
       "networked": true,
       "runtime": "wasm",
       "_links": {
         "self": {
-          "href": "https://machines.example.com/api/v1/snapshots/snp_0myeha58nkskmzeemt9"
+          "href": "https://machines.example.com/api/v1/snapshots/snp_0myehjw0mxnghx5yu4b"
         },
         "list": {
           "href": "https://machines.example.com/api/v1/snapshots"
@@ -1974,7 +1974,7 @@
           "href": "https://machines.example.com/api/v1/machines"
         },
         "from": {
-          "href": "https://machines.example.com/api/v1/machines/mch_0myeha4ahvgg3pme9p9"
+          "href": "https://machines.example.com/api/v1/machines/mch_0myehjv2wfbx2wnufbp"
         }
       }
     }
@@ -1990,20 +1990,20 @@
       "_embedded": {
         "snapshots": [
           {
-            "id": "snp_0myeha58nkskmzeemt9",
+            "id": "snp_0myehjw0mxnghx5yu4b",
             "name": "python-and-git",
-            "machineId": "mch_0myeha4ahvgg3pme9p9",
+            "machineId": "mch_0myehjv2wfbx2wnufbp",
             "distro": "debian",
             "memoryMiB": 256,
             "cpus": 1,
-            "bytes": 80090674,
-            "createdAt": "2027-01-02T13:49:22.823Z",
+            "bytes": 80025134,
+            "createdAt": "2027-01-02T13:56:57.430Z",
             "owner": "tester",
             "networked": true,
             "runtime": "wasm",
             "_links": {
               "self": {
-                "href": "https://machines.example.com/api/v1/snapshots/snp_0myeha58nkskmzeemt9"
+                "href": "https://machines.example.com/api/v1/snapshots/snp_0myehjw0mxnghx5yu4b"
               },
               "list": {
                 "href": "https://machines.example.com/api/v1/snapshots"
@@ -2012,25 +2012,25 @@
                 "href": "https://machines.example.com/api/v1/machines"
               },
               "from": {
-                "href": "https://machines.example.com/api/v1/machines/mch_0myeha4ahvgg3pme9p9"
+                "href": "https://machines.example.com/api/v1/machines/mch_0myehjv2wfbx2wnufbp"
               }
             }
           },
           {
-            "id": "snp_0myeha4ptggyq4demn5",
+            "id": "snp_0myehjvi2ggy49d9utz",
             "name": "examples-doomed-snapshot",
-            "machineId": "mch_0myeha4ahvgg3pme9p9",
+            "machineId": "mch_0myehjv2wfbx2wnufbp",
             "distro": "debian",
             "memoryMiB": 256,
             "cpus": 1,
-            "bytes": 47582833,
-            "createdAt": "2027-01-02T13:49:22.145Z",
+            "bytes": 47713912,
+            "createdAt": "2027-01-02T13:56:56.762Z",
             "owner": "tester",
             "networked": true,
             "runtime": "wasm",
             "_links": {
               "self": {
-                "href": "https://machines.example.com/api/v1/snapshots/snp_0myeha4ptggyq4demn5"
+                "href": "https://machines.example.com/api/v1/snapshots/snp_0myehjvi2ggy49d9utz"
               },
               "list": {
                 "href": "https://machines.example.com/api/v1/snapshots"
@@ -2039,25 +2039,25 @@
                 "href": "https://machines.example.com/api/v1/machines"
               },
               "from": {
-                "href": "https://machines.example.com/api/v1/machines/mch_0myeha4ahvgg3pme9p9"
+                "href": "https://machines.example.com/api/v1/machines/mch_0myehjv2wfbx2wnufbp"
               }
             }
           },
           {
-            "id": "snp_0myeha4osktqjhwyjxd",
+            "id": "snp_0myehjvgz2zwrp3qavd",
             "name": "examples-snapshot",
-            "machineId": "mch_0myeha4ahvgg3pme9p9",
+            "machineId": "mch_0myehjv2wfbx2wnufbp",
             "distro": "debian",
             "memoryMiB": 256,
             "cpus": 1,
-            "bytes": 44174753,
-            "createdAt": "2027-01-02T13:49:22.108Z",
+            "bytes": 44961233,
+            "createdAt": "2027-01-02T13:56:56.723Z",
             "owner": "tester",
             "networked": true,
             "runtime": "wasm",
             "_links": {
               "self": {
-                "href": "https://machines.example.com/api/v1/snapshots/snp_0myeha4osktqjhwyjxd"
+                "href": "https://machines.example.com/api/v1/snapshots/snp_0myehjvgz2zwrp3qavd"
               },
               "list": {
                 "href": "https://machines.example.com/api/v1/snapshots"
@@ -2066,7 +2066,7 @@
                 "href": "https://machines.example.com/api/v1/machines"
               },
               "from": {
-                "href": "https://machines.example.com/api/v1/machines/mch_0myeha4ahvgg3pme9p9"
+                "href": "https://machines.example.com/api/v1/machines/mch_0myehjv2wfbx2wnufbp"
               }
             }
           }
@@ -2098,7 +2098,7 @@
       "memoryMiB": 2048,
       "error": null,
       "builtin": false,
-      "createdAt": "2027-01-02T13:49:22.836Z",
+      "createdAt": "2027-01-02T13:56:57.439Z",
       "readyAt": null,
       "_links": {
         "self": {
@@ -2124,7 +2124,7 @@
       "memoryMiB": 2048,
       "error": "A wasm template starts FROM debian or FROM alpine (this runtime's own Linux), not python:3.13-slim: install what python:3.13-slim has with RUN lines, or make it a container template (runtime \"container\").",
       "builtin": false,
-      "createdAt": "2027-01-02T13:49:22.836Z",
+      "createdAt": "2027-01-02T13:56:57.439Z",
       "readyAt": null,
       "_links": {
         "self": {
@@ -2138,11 +2138,11 @@
   },
   "GET /api/v1/machines/{id}/stats": {
     "200": {
-      "at": "2027-01-02T13:49:23.944Z",
+      "at": "2027-01-02T13:56:58.548Z",
       "uptimeSeconds": 2,
       "kernel": "7.3.4+",
       "cpu": {
-        "busy": 0.047619047619047616,
+        "busy": 0.02857142857142857,
         "perCpu": null,
         "count": 1,
         "load": {
@@ -2154,8 +2154,8 @@
       },
       "memory": {
         "totalBytes": 252960768,
-        "usedBytes": 19472384,
-        "availableBytes": 233488384,
+        "usedBytes": 19468288,
+        "availableBytes": 233492480,
         "cachedBytes": 54317056
       },
       "disks": [
@@ -2204,7 +2204,7 @@
           "memoryBytes": 253952
         },
         {
-          "pid": 92,
+          "pid": 93,
           "command": "kwtty",
           "cpu": 0,
           "memoryBytes": 196608
@@ -2224,13 +2224,13 @@
       ],
       "_links": {
         "self": {
-          "href": "https://machines.example.com/api/v1/machines/mch_0myeha4ahvgg3pme9p9/stats?processes=20"
+          "href": "https://machines.example.com/api/v1/machines/mch_0myehjv2wfbx2wnufbp/stats?processes=20"
         },
         "machine": {
-          "href": "https://machines.example.com/api/v1/machines/mch_0myeha4ahvgg3pme9p9"
+          "href": "https://machines.example.com/api/v1/machines/mch_0myehjv2wfbx2wnufbp"
         },
         "console": {
-          "href": "https://machines.example.com/api/v1/machines/mch_0myeha4ahvgg3pme9p9/console?offset=0"
+          "href": "https://machines.example.com/api/v1/machines/mch_0myehjv2wfbx2wnufbp/console?offset=0"
         }
       }
     }
@@ -2246,13 +2246,13 @@
       "note": "No new bytes: it is still being written. Read again from offset 0, with wait=25 to wait for bytes.",
       "_links": {
         "self": {
-          "href": "https://machines.example.com/api/v1/machines/mch_0myeha4ahvgg3pme9p9/console?offset=0"
+          "href": "https://machines.example.com/api/v1/machines/mch_0myehjv2wfbx2wnufbp/console?offset=0"
         },
         "next": {
-          "href": "https://machines.example.com/api/v1/machines/mch_0myeha4ahvgg3pme9p9/console?offset=0&wait=25"
+          "href": "https://machines.example.com/api/v1/machines/mch_0myehjv2wfbx2wnufbp/console?offset=0&wait=25"
         },
         "machine": {
-          "href": "https://machines.example.com/api/v1/machines/mch_0myeha4ahvgg3pme9p9"
+          "href": "https://machines.example.com/api/v1/machines/mch_0myehjv2wfbx2wnufbp"
         }
       }
     }
@@ -3019,8 +3019,8 @@
   },
   "POST /api/v1/machines/{id}/apps/{app}": {
     "201": {
-      "id": "cmd_0myeha648vaq9chcdvp",
-      "machineId": "mch_0myeha4ahvgg3pme9p9",
+      "id": "cmd_0myehjww3krdj5kk7vb",
+      "machineId": "mch_0myehjv2wfbx2wnufbp",
       "cmd": "set -e\nif [ \"$(id -u)\" != 0 ] && command -v sudo >/dev/null 2>&1; then SUDO=sudo; else SUDO=; fi\napt() { $SUDO env DEBIAN_FRONTEND=noninteractive apt-get -o DPkg::Lock::Timeout=600 \"$@\" </dev/null; }\nif [ \"$(dpkg-query -W -f='${db:Status-Status}\\n' 'python3' 2>/dev/null | grep -cx installed)\" = 1 ]; then echo \"already installed: python3\"\nelse apt install -y -q 'python3' || { apt update -q && apt install -y -q 'python3'; }; fi\necho \"ready: Python (files in ~/.apps/python; its own steps are in run.sh)\"",
       "cwd": null,
       "state": "exited",
@@ -3029,35 +3029,35 @@
       "interactive": false,
       "timeoutSeconds": 1800,
       "outputBytes": 5113,
-      "startedAt": "2027-01-02T13:49:23.960Z",
-      "endedAt": "2027-01-02T13:49:50.246Z",
+      "startedAt": "2027-01-02T13:56:58.563Z",
+      "endedAt": "2027-01-02T13:57:25.264Z",
       "endReason": null,
       "owner": "tester",
       "status": "done",
-      "durationMs": 26286,
+      "durationMs": 26701,
       "output": {
-        "tail": "008 kB]\nGet:3 http://deb.debian.org/debian trixie/main arm64 python3-minimal arm64 3.13.5-1 [27.2 kB]\nGet:4 http://deb.debian.org/debian trixie/main arm64 media-types all 13.0.0 [29.3 kB]\nGet:5 http://deb.debian.org/debian trixie/main arm64 netbase all 6.5 [12.4 kB]\nGet:6 http://deb.debian.org/debian trixie/main arm64 readline-common all 8.2-6 [69.4 kB]\nGet:7 http://deb.debian.org/debian trixie/main arm64 libreadline8t64 arm64 8.2-6 [159 kB]\nGet:8 http://deb.debian.org/debian trixie/main arm64 libpython3.13-stdlib arm64 3.13.5-2+deb13u5 [1895 kB]\nGet:9 http://deb.debian.org/debian trixie/main arm64 python3.13 arm64 3.13.5-2+deb13u5 [757 kB]\nGet:10 http://deb.debian.org/debian trixie/main arm64 libpython3-stdlib arm64 3.13.5-1 [10.2 kB]\nGet:11 http://deb.debian.org/debian trixie/main arm64 python3 arm64 3.13.5-1 [28.2 kB]\nFetched 5853 kB in 2s (3781 kB/s)\nSelecting previously unselected package libpython3.13-minimal:arm64.\n(Reading database ... 7072 files and directories currently installed.)\nPreparing to unpack .../libpython3.13-minimal_3.13.5-2+deb13u5_arm64.deb ...\nUnpacking libpython3.13-minimal:arm64 (3.13.5-2+deb13u5) ...\nSelecting previously unselected package python3.13-minimal.\nPreparing to unpack .../python3.13-minimal_3.13.5-2+deb13u5_arm64.deb ...\nUnpacking python3.13-minimal (3.13.5-2+deb13u5) ...\nSetting up libpython3.13-minimal:arm64 (3.13.5-2+deb13u5) ...\nSetting up python3.13-minimal (3.13.5-2+deb13u5) ...\nSelecting previously unselected package python3-minimal.\n(Reading database ... 7397 files and directories currently installed.)\nPreparing to unpack .../0-python3-minimal_3.13.5-1_arm64.deb ...\nUnpacking python3-minimal (3.13.5-1) ...\nSelecting previously unselected package media-types.\nPreparing to unpack .../1-media-types_13.0.0_all.deb ...\nUnpacking media-types (13.0.0) ...\nSelecting previously unselected package netbase.\nPreparing to unpack .../2-netbase_6.5_all.deb ...\nUnpacking netbase (6.5) ...\nSelecting previously unselected package readline-common.\nPreparing to unpack .../3-readline-common_8.2-6_all.deb ...\nUnpacking readline-common (8.2-6) ...\nSelecting previously unselected package libreadline8t64:arm64.\nPreparing to unpack .../4-libreadline8t64_8.2-6_arm64.deb ...\nAdding 'diversion of /lib/aarch64-linux-gnu/libhistory.so.8 to /lib/aarch64-linux-gnu/libhistory.so.8.usr-is-merged by libreadline8t64'\nAdding 'diversion of /lib/aarch64-linux-gnu/libhistory.so.8.2 to /lib/aarch64-linux-gnu/libhistory.so.8.2.usr-is-merged by libreadline8t64'\nAdding 'diversion of /lib/aarch64-linux-gnu/libreadline.so.8 to /lib/aarch64-linux-gnu/libreadline.so.8.usr-is-merged by libreadline8t64'\nAdding 'diversion of /lib/aarch64-linux-gnu/libreadline.so.8.2 to /lib/aarch64-linux-gnu/libreadline.so.8.2.usr-is-merged by libreadline8t64'\nUnpacking libreadline8t64:arm64 (8.2-6) ...\nSelecting previously unselected package libpython3.13-stdlib:arm64.\nPreparing to unpack .../5-libpython3.13-stdlib_3.13.5-2+deb13u5_arm64.deb ...\nUnpacking libpython3.13-stdlib:arm64 (3.13.5-2+deb13u5) ...\nSelecting previously unselected package python3.13.\nPreparing to unpack .../6-python3.13_3.13.5-2+deb13u5_arm64.deb ...\nUnpacking python3.13 (3.13.5-2+deb13u5) ...\nSelecting previously unselected package libpython3-stdlib:arm64.\nPreparing to unpack .../7-libpython3-stdlib_3.13.5-1_arm64.deb ...\nUnpacking libpython3-stdlib:arm64 (3.13.5-1) ...\nSetting up python3-minimal (3.13.5-1) ...\nSelecting previously unselected package python3.\n(Reading database ... 7889 files and directories currently installed.)\nPreparing to unpack .../python3_3.13.5-1_arm64.deb ...\nUnpacking python3 (3.13.5-1) ...\nSetting up media-types (13.0.0) ...\nSetting up netbase (6.5) ...\nSetting up readline-common (8.2-6) ...\nSetting up libreadline8t64:arm64 (8.2-6) ...\nSetting up libpython3.13-stdlib:arm64 (3.13.5-2+deb13u5) ...\nSetting up libpython3-stdlib:arm64 (3.13.5-1) ...\nSetting up python3.13 (3.13.5-2+deb13u5) ...\nSetting up python3 (3.13.5-1) ...\nProcessing triggers for libc-bin (2.41-12+deb13u4) ...\nready: Python (files in ~/.apps/python; its own steps are in run.sh)\n",
+        "tail": "008 kB]\nGet:3 http://deb.debian.org/debian trixie/main arm64 python3-minimal arm64 3.13.5-1 [27.2 kB]\nGet:4 http://deb.debian.org/debian trixie/main arm64 media-types all 13.0.0 [29.3 kB]\nGet:5 http://deb.debian.org/debian trixie/main arm64 netbase all 6.5 [12.4 kB]\nGet:6 http://deb.debian.org/debian trixie/main arm64 readline-common all 8.2-6 [69.4 kB]\nGet:7 http://deb.debian.org/debian trixie/main arm64 libreadline8t64 arm64 8.2-6 [159 kB]\nGet:8 http://deb.debian.org/debian trixie/main arm64 libpython3.13-stdlib arm64 3.13.5-2+deb13u5 [1895 kB]\nGet:9 http://deb.debian.org/debian trixie/main arm64 python3.13 arm64 3.13.5-2+deb13u5 [757 kB]\nGet:10 http://deb.debian.org/debian trixie/main arm64 libpython3-stdlib arm64 3.13.5-1 [10.2 kB]\nGet:11 http://deb.debian.org/debian trixie/main arm64 python3 arm64 3.13.5-1 [28.2 kB]\nFetched 5853 kB in 1s (4206 kB/s)\nSelecting previously unselected package libpython3.13-minimal:arm64.\n(Reading database ... 7072 files and directories currently installed.)\nPreparing to unpack .../libpython3.13-minimal_3.13.5-2+deb13u5_arm64.deb ...\nUnpacking libpython3.13-minimal:arm64 (3.13.5-2+deb13u5) ...\nSelecting previously unselected package python3.13-minimal.\nPreparing to unpack .../python3.13-minimal_3.13.5-2+deb13u5_arm64.deb ...\nUnpacking python3.13-minimal (3.13.5-2+deb13u5) ...\nSetting up libpython3.13-minimal:arm64 (3.13.5-2+deb13u5) ...\nSetting up python3.13-minimal (3.13.5-2+deb13u5) ...\nSelecting previously unselected package python3-minimal.\n(Reading database ... 7397 files and directories currently installed.)\nPreparing to unpack .../0-python3-minimal_3.13.5-1_arm64.deb ...\nUnpacking python3-minimal (3.13.5-1) ...\nSelecting previously unselected package media-types.\nPreparing to unpack .../1-media-types_13.0.0_all.deb ...\nUnpacking media-types (13.0.0) ...\nSelecting previously unselected package netbase.\nPreparing to unpack .../2-netbase_6.5_all.deb ...\nUnpacking netbase (6.5) ...\nSelecting previously unselected package readline-common.\nPreparing to unpack .../3-readline-common_8.2-6_all.deb ...\nUnpacking readline-common (8.2-6) ...\nSelecting previously unselected package libreadline8t64:arm64.\nPreparing to unpack .../4-libreadline8t64_8.2-6_arm64.deb ...\nAdding 'diversion of /lib/aarch64-linux-gnu/libhistory.so.8 to /lib/aarch64-linux-gnu/libhistory.so.8.usr-is-merged by libreadline8t64'\nAdding 'diversion of /lib/aarch64-linux-gnu/libhistory.so.8.2 to /lib/aarch64-linux-gnu/libhistory.so.8.2.usr-is-merged by libreadline8t64'\nAdding 'diversion of /lib/aarch64-linux-gnu/libreadline.so.8 to /lib/aarch64-linux-gnu/libreadline.so.8.usr-is-merged by libreadline8t64'\nAdding 'diversion of /lib/aarch64-linux-gnu/libreadline.so.8.2 to /lib/aarch64-linux-gnu/libreadline.so.8.2.usr-is-merged by libreadline8t64'\nUnpacking libreadline8t64:arm64 (8.2-6) ...\nSelecting previously unselected package libpython3.13-stdlib:arm64.\nPreparing to unpack .../5-libpython3.13-stdlib_3.13.5-2+deb13u5_arm64.deb ...\nUnpacking libpython3.13-stdlib:arm64 (3.13.5-2+deb13u5) ...\nSelecting previously unselected package python3.13.\nPreparing to unpack .../6-python3.13_3.13.5-2+deb13u5_arm64.deb ...\nUnpacking python3.13 (3.13.5-2+deb13u5) ...\nSelecting previously unselected package libpython3-stdlib:arm64.\nPreparing to unpack .../7-libpython3-stdlib_3.13.5-1_arm64.deb ...\nUnpacking libpython3-stdlib:arm64 (3.13.5-1) ...\nSetting up python3-minimal (3.13.5-1) ...\nSelecting previously unselected package python3.\n(Reading database ... 7889 files and directories currently installed.)\nPreparing to unpack .../python3_3.13.5-1_arm64.deb ...\nUnpacking python3 (3.13.5-1) ...\nSetting up media-types (13.0.0) ...\nSetting up netbase (6.5) ...\nSetting up readline-common (8.2-6) ...\nSetting up libreadline8t64:arm64 (8.2-6) ...\nSetting up libpython3.13-stdlib:arm64 (3.13.5-2+deb13u5) ...\nSetting up libpython3-stdlib:arm64 (3.13.5-1) ...\nSetting up python3.13 (3.13.5-2+deb13u5) ...\nSetting up python3 (3.13.5-1) ...\nProcessing triggers for libc-bin (2.41-12+deb13u4) ...\nready: Python (files in ~/.apps/python; its own steps are in run.sh)\n",
         "bytes": 5113,
         "complete": false
       },
       "_links": {
         "self": {
-          "href": "https://machines.example.com/api/v1/commands/cmd_0myeha648vaq9chcdvp"
+          "href": "https://machines.example.com/api/v1/commands/cmd_0myehjww3krdj5kk7vb"
         },
         "result": {
-          "href": "https://machines.example.com/api/v1/commands/cmd_0myeha648vaq9chcdvp"
+          "href": "https://machines.example.com/api/v1/commands/cmd_0myehjww3krdj5kk7vb"
         },
         "machine": {
-          "href": "https://machines.example.com/api/v1/machines/mch_0myeha4ahvgg3pme9p9"
+          "href": "https://machines.example.com/api/v1/machines/mch_0myehjv2wfbx2wnufbp"
         },
         "output": {
-          "href": "https://machines.example.com/api/v1/commands/cmd_0myeha648vaq9chcdvp/output?offset=0"
+          "href": "https://machines.example.com/api/v1/commands/cmd_0myehjww3krdj5kk7vb/output?offset=0"
         }
       }
     },
     "202": {
-      "id": "cmd_0myeha648vaq9chcdvp",
-      "machineId": "mch_0myeha4ahvgg3pme9p9",
+      "id": "cmd_0myehjww3krdj5kk7vb",
+      "machineId": "mch_0myehjv2wfbx2wnufbp",
       "cmd": "set -e\nif [ \"$(id -u)\" != 0 ] && command -v sudo >/dev/null 2>&1; then SUDO=sudo; else SUDO=; fi\napt() { $SUDO env DEBIAN_FRONTEND=noninteractive apt-get -o DPkg::Lock::Timeout=600 \"$@\" </dev/null; }\nif [ \"$(dpkg-query -W -f='${db:Status-Status}\\n' 'python3' 2>/dev/null | grep -cx installed)\" = 1 ]; then echo \"already installed: python3\"\nelse apt install -y -q 'python3' || { apt update -q && apt install -y -q 'python3'; }; fi\necho \"ready: Python (files in ~/.apps/python; its own steps are in run.sh)\"",
       "cwd": null,
       "state": "running",
@@ -3066,38 +3066,38 @@
       "interactive": false,
       "timeoutSeconds": 1800,
       "outputBytes": 4955,
-      "startedAt": "2027-01-02T13:49:23.960Z",
+      "startedAt": "2027-01-02T13:56:58.563Z",
       "endedAt": null,
       "endReason": null,
       "owner": "tester",
       "status": "running",
-      "durationMs": 25006,
+      "durationMs": 25004,
       "output": {
-        "tail": " arm64 libpython3.13-minimal arm64 3.13.5-2+deb13u5 [856 kB]\nGet:2 http://deb.debian.org/debian trixie/main arm64 python3.13-minimal arm64 3.13.5-2+deb13u5 [2008 kB]\nGet:3 http://deb.debian.org/debian trixie/main arm64 python3-minimal arm64 3.13.5-1 [27.2 kB]\nGet:4 http://deb.debian.org/debian trixie/main arm64 media-types all 13.0.0 [29.3 kB]\nGet:5 http://deb.debian.org/debian trixie/main arm64 netbase all 6.5 [12.4 kB]\nGet:6 http://deb.debian.org/debian trixie/main arm64 readline-common all 8.2-6 [69.4 kB]\nGet:7 http://deb.debian.org/debian trixie/main arm64 libreadline8t64 arm64 8.2-6 [159 kB]\nGet:8 http://deb.debian.org/debian trixie/main arm64 libpython3.13-stdlib arm64 3.13.5-2+deb13u5 [1895 kB]\nGet:9 http://deb.debian.org/debian trixie/main arm64 python3.13 arm64 3.13.5-2+deb13u5 [757 kB]\nGet:10 http://deb.debian.org/debian trixie/main arm64 libpython3-stdlib arm64 3.13.5-1 [10.2 kB]\nGet:11 http://deb.debian.org/debian trixie/main arm64 python3 arm64 3.13.5-1 [28.2 kB]\nFetched 5853 kB in 2s (3781 kB/s)\nSelecting previously unselected package libpython3.13-minimal:arm64.\n(Reading database ... 7072 files and directories currently installed.)\nPreparing to unpack .../libpython3.13-minimal_3.13.5-2+deb13u5_arm64.deb ...\nUnpacking libpython3.13-minimal:arm64 (3.13.5-2+deb13u5) ...\nSelecting previously unselected package python3.13-minimal.\nPreparing to unpack .../python3.13-minimal_3.13.5-2+deb13u5_arm64.deb ...\nUnpacking python3.13-minimal (3.13.5-2+deb13u5) ...\nSetting up libpython3.13-minimal:arm64 (3.13.5-2+deb13u5) ...\nSetting up python3.13-minimal (3.13.5-2+deb13u5) ...\nSelecting previously unselected package python3-minimal.\n(Reading database ... 7397 files and directories currently installed.)\nPreparing to unpack .../0-python3-minimal_3.13.5-1_arm64.deb ...\nUnpacking python3-minimal (3.13.5-1) ...\nSelecting previously unselected package media-types.\nPreparing to unpack .../1-media-types_13.0.0_all.deb ...\nUnpacking media-types (13.0.0) ...\nSelecting previously unselected package netbase.\nPreparing to unpack .../2-netbase_6.5_all.deb ...\nUnpacking netbase (6.5) ...\nSelecting previously unselected package readline-common.\nPreparing to unpack .../3-readline-common_8.2-6_all.deb ...\nUnpacking readline-common (8.2-6) ...\nSelecting previously unselected package libreadline8t64:arm64.\nPreparing to unpack .../4-libreadline8t64_8.2-6_arm64.deb ...\nAdding 'diversion of /lib/aarch64-linux-gnu/libhistory.so.8 to /lib/aarch64-linux-gnu/libhistory.so.8.usr-is-merged by libreadline8t64'\nAdding 'diversion of /lib/aarch64-linux-gnu/libhistory.so.8.2 to /lib/aarch64-linux-gnu/libhistory.so.8.2.usr-is-merged by libreadline8t64'\nAdding 'diversion of /lib/aarch64-linux-gnu/libreadline.so.8 to /lib/aarch64-linux-gnu/libreadline.so.8.usr-is-merged by libreadline8t64'\nAdding 'diversion of /lib/aarch64-linux-gnu/libreadline.so.8.2 to /lib/aarch64-linux-gnu/libreadline.so.8.2.usr-is-merged by libreadline8t64'\nUnpacking libreadline8t64:arm64 (8.2-6) ...\nSelecting previously unselected package libpython3.13-stdlib:arm64.\nPreparing to unpack .../5-libpython3.13-stdlib_3.13.5-2+deb13u5_arm64.deb ...\nUnpacking libpython3.13-stdlib:arm64 (3.13.5-2+deb13u5) ...\nSelecting previously unselected package python3.13.\nPreparing to unpack .../6-python3.13_3.13.5-2+deb13u5_arm64.deb ...\nUnpacking python3.13 (3.13.5-2+deb13u5) ...\nSelecting previously unselected package libpython3-stdlib:arm64.\nPreparing to unpack .../7-libpython3-stdlib_3.13.5-1_arm64.deb ...\nUnpacking libpython3-stdlib:arm64 (3.13.5-1) ...\nSetting up python3-minimal (3.13.5-1) ...\nSelecting previously unselected package python3.\n(Reading database ... 7889 files and directories currently installed.)\nPreparing to unpack .../python3_3.13.5-1_arm64.deb ...\nUnpacking python3 (3.13.5-1) ...\nSetting up media-types (13.0.0) ...\nSetting up netbase (6.5) ...\nSetting up readline-common (8.2-6) ...\nSetting up libreadline8t64:arm64 (8.2-6) ...\nSetting up libpython3.13-stdlib:arm64 (3.13.5-2+deb13u5) ...\nSetting up libpython3-stdlib:arm64 (3.13.5-1) ...\nSetting up python3.13 (3.13.5-2+deb13u5) ...\n",
+        "tail": " arm64 libpython3.13-minimal arm64 3.13.5-2+deb13u5 [856 kB]\nGet:2 http://deb.debian.org/debian trixie/main arm64 python3.13-minimal arm64 3.13.5-2+deb13u5 [2008 kB]\nGet:3 http://deb.debian.org/debian trixie/main arm64 python3-minimal arm64 3.13.5-1 [27.2 kB]\nGet:4 http://deb.debian.org/debian trixie/main arm64 media-types all 13.0.0 [29.3 kB]\nGet:5 http://deb.debian.org/debian trixie/main arm64 netbase all 6.5 [12.4 kB]\nGet:6 http://deb.debian.org/debian trixie/main arm64 readline-common all 8.2-6 [69.4 kB]\nGet:7 http://deb.debian.org/debian trixie/main arm64 libreadline8t64 arm64 8.2-6 [159 kB]\nGet:8 http://deb.debian.org/debian trixie/main arm64 libpython3.13-stdlib arm64 3.13.5-2+deb13u5 [1895 kB]\nGet:9 http://deb.debian.org/debian trixie/main arm64 python3.13 arm64 3.13.5-2+deb13u5 [757 kB]\nGet:10 http://deb.debian.org/debian trixie/main arm64 libpython3-stdlib arm64 3.13.5-1 [10.2 kB]\nGet:11 http://deb.debian.org/debian trixie/main arm64 python3 arm64 3.13.5-1 [28.2 kB]\nFetched 5853 kB in 1s (4206 kB/s)\nSelecting previously unselected package libpython3.13-minimal:arm64.\n(Reading database ... 7072 files and directories currently installed.)\nPreparing to unpack .../libpython3.13-minimal_3.13.5-2+deb13u5_arm64.deb ...\nUnpacking libpython3.13-minimal:arm64 (3.13.5-2+deb13u5) ...\nSelecting previously unselected package python3.13-minimal.\nPreparing to unpack .../python3.13-minimal_3.13.5-2+deb13u5_arm64.deb ...\nUnpacking python3.13-minimal (3.13.5-2+deb13u5) ...\nSetting up libpython3.13-minimal:arm64 (3.13.5-2+deb13u5) ...\nSetting up python3.13-minimal (3.13.5-2+deb13u5) ...\nSelecting previously unselected package python3-minimal.\n(Reading database ... 7397 files and directories currently installed.)\nPreparing to unpack .../0-python3-minimal_3.13.5-1_arm64.deb ...\nUnpacking python3-minimal (3.13.5-1) ...\nSelecting previously unselected package media-types.\nPreparing to unpack .../1-media-types_13.0.0_all.deb ...\nUnpacking media-types (13.0.0) ...\nSelecting previously unselected package netbase.\nPreparing to unpack .../2-netbase_6.5_all.deb ...\nUnpacking netbase (6.5) ...\nSelecting previously unselected package readline-common.\nPreparing to unpack .../3-readline-common_8.2-6_all.deb ...\nUnpacking readline-common (8.2-6) ...\nSelecting previously unselected package libreadline8t64:arm64.\nPreparing to unpack .../4-libreadline8t64_8.2-6_arm64.deb ...\nAdding 'diversion of /lib/aarch64-linux-gnu/libhistory.so.8 to /lib/aarch64-linux-gnu/libhistory.so.8.usr-is-merged by libreadline8t64'\nAdding 'diversion of /lib/aarch64-linux-gnu/libhistory.so.8.2 to /lib/aarch64-linux-gnu/libhistory.so.8.2.usr-is-merged by libreadline8t64'\nAdding 'diversion of /lib/aarch64-linux-gnu/libreadline.so.8 to /lib/aarch64-linux-gnu/libreadline.so.8.usr-is-merged by libreadline8t64'\nAdding 'diversion of /lib/aarch64-linux-gnu/libreadline.so.8.2 to /lib/aarch64-linux-gnu/libreadline.so.8.2.usr-is-merged by libreadline8t64'\nUnpacking libreadline8t64:arm64 (8.2-6) ...\nSelecting previously unselected package libpython3.13-stdlib:arm64.\nPreparing to unpack .../5-libpython3.13-stdlib_3.13.5-2+deb13u5_arm64.deb ...\nUnpacking libpython3.13-stdlib:arm64 (3.13.5-2+deb13u5) ...\nSelecting previously unselected package python3.13.\nPreparing to unpack .../6-python3.13_3.13.5-2+deb13u5_arm64.deb ...\nUnpacking python3.13 (3.13.5-2+deb13u5) ...\nSelecting previously unselected package libpython3-stdlib:arm64.\nPreparing to unpack .../7-libpython3-stdlib_3.13.5-1_arm64.deb ...\nUnpacking libpython3-stdlib:arm64 (3.13.5-1) ...\nSetting up python3-minimal (3.13.5-1) ...\nSelecting previously unselected package python3.\n(Reading database ... 7889 files and directories currently installed.)\nPreparing to unpack .../python3_3.13.5-1_arm64.deb ...\nUnpacking python3 (3.13.5-1) ...\nSetting up media-types (13.0.0) ...\nSetting up netbase (6.5) ...\nSetting up readline-common (8.2-6) ...\nSetting up libreadline8t64:arm64 (8.2-6) ...\nSetting up libpython3.13-stdlib:arm64 (3.13.5-2+deb13u5) ...\nSetting up libpython3-stdlib:arm64 (3.13.5-1) ...\nSetting up python3.13 (3.13.5-2+deb13u5) ...\n",
         "bytes": 4955,
         "complete": false
       },
       "_links": {
         "self": {
-          "href": "https://machines.example.com/api/v1/commands/cmd_0myeha648vaq9chcdvp"
+          "href": "https://machines.example.com/api/v1/commands/cmd_0myehjww3krdj5kk7vb"
         },
         "result": {
-          "href": "https://machines.example.com/api/v1/commands/cmd_0myeha648vaq9chcdvp"
+          "href": "https://machines.example.com/api/v1/commands/cmd_0myehjww3krdj5kk7vb"
         },
         "machine": {
-          "href": "https://machines.example.com/api/v1/machines/mch_0myeha4ahvgg3pme9p9"
+          "href": "https://machines.example.com/api/v1/machines/mch_0myehjv2wfbx2wnufbp"
         },
         "output": {
-          "href": "https://machines.example.com/api/v1/commands/cmd_0myeha648vaq9chcdvp/output?offset=0"
+          "href": "https://machines.example.com/api/v1/commands/cmd_0myehjww3krdj5kk7vb/output?offset=0"
         },
         "wait": {
-          "href": "https://machines.example.com/api/v1/commands/cmd_0myeha648vaq9chcdvp?wait=25"
+          "href": "https://machines.example.com/api/v1/commands/cmd_0myehjww3krdj5kk7vb?wait=25"
         },
         "signal": {
-          "href": "https://machines.example.com/api/v1/commands/cmd_0myeha648vaq9chcdvp/signal"
+          "href": "https://machines.example.com/api/v1/commands/cmd_0myehjww3krdj5kk7vb/signal"
         },
         "cancel": {
-          "href": "https://machines.example.com/api/v1/commands/cmd_0myeha648vaq9chcdvp/signal"
+          "href": "https://machines.example.com/api/v1/commands/cmd_0myehjww3krdj5kk7vb/signal"
         }
       }
     }
@@ -3107,407 +3107,407 @@
       "events": [
         {
           "seq": 1,
-          "id": "evt_0myeha4aiebevxftjtd",
+          "id": "evt_0myehjv2x238gddq854",
           "type": "machine.created",
-          "subject": "mch_0myeha4ahvgg3pme9p9",
-          "scope": "mch_0myeha4ahvgg3pme9p9",
+          "subject": "mch_0myehjv2wfbx2wnufbp",
+          "scope": "mch_0myehjv2wfbx2wnufbp",
           "owner": "tester",
           "data": {
             "name": "examples",
             "fromSnapshot": null
           },
-          "at": "2027-01-02T13:49:21.594Z"
+          "at": "2027-01-02T13:56:56.216Z"
         },
         {
           "seq": 2,
-          "id": "evt_0myeha4il3gajdhpbyc",
+          "id": "evt_0myehjvatc2cb6nyvxf",
           "type": "machine.running",
-          "subject": "mch_0myeha4ahvgg3pme9p9",
-          "scope": "mch_0myeha4ahvgg3pme9p9",
+          "subject": "mch_0myehjv2wfbx2wnufbp",
+          "scope": "mch_0myehjv2wfbx2wnufbp",
           "owner": "tester",
           "data": {},
-          "at": "2027-01-02T13:49:21.885Z"
+          "at": "2027-01-02T13:56:56.501Z"
         },
         {
           "seq": 3,
-          "id": "evt_0myeha4inaswmugwcea",
+          "id": "evt_0myehjvavtdzws7qf2m",
           "type": "machine.created",
-          "subject": "mch_0myeha4imh7j4v7mhqw",
-          "scope": "mch_0myeha4imh7j4v7mhqw",
+          "subject": "mch_0myehjvauqbe8vbfhmf",
+          "scope": "mch_0myehjvauqbe8vbfhmf",
           "owner": "tester",
           "data": {
             "name": "examples-doomed",
             "fromSnapshot": null
           },
-          "at": "2027-01-02T13:49:21.886Z"
+          "at": "2027-01-02T13:56:56.502Z"
         },
         {
           "seq": 4,
-          "id": "evt_0myeha4n2we6evye4wv",
+          "id": "evt_0myehjvf7nb5ce9hj4g",
           "type": "machine.running",
-          "subject": "mch_0myeha4imh7j4v7mhqw",
-          "scope": "mch_0myeha4imh7j4v7mhqw",
+          "subject": "mch_0myehjvauqbe8vbfhmf",
+          "scope": "mch_0myehjvauqbe8vbfhmf",
           "owner": "tester",
           "data": {},
-          "at": "2027-01-02T13:49:22.046Z"
+          "at": "2027-01-02T13:56:56.659Z"
         },
         {
           "seq": 5,
-          "id": "evt_0myeha4n4arbufd955m",
+          "id": "evt_0myehjvf9ygjsk934kp",
           "type": "command.started",
-          "subject": "cmd_0myeha4n39hytdjkxaz",
-          "scope": "mch_0myeha4ahvgg3pme9p9",
+          "subject": "cmd_0myehjvf828gp3kyd28",
+          "scope": "mch_0myehjv2wfbx2wnufbp",
           "owner": "tester",
           "data": {
-            "machineId": "mch_0myeha4ahvgg3pme9p9",
+            "machineId": "mch_0myehjv2wfbx2wnufbp",
             "cmd": "perl -MIO::Socket::INET -e 'my $s = IO::Socket::INET->new(LocalAddr => \"0.0.0.0\", LocalPort => 8000, Listen => 5, ReuseAddr => 1) or die $!; while (my $c = $s->accept) { sysread $c, my $r, 4096; print $c \"HTTP/1.0 200 OK\\r\\ncontent-type: text/plain\\r\\n\\r\\nhello\\n\"; close $c }'"
           },
-          "at": "2027-01-02T13:49:22.047Z"
+          "at": "2027-01-02T13:56:56.660Z"
         },
         {
           "seq": 6,
-          "id": "evt_0myeha4n8dq9zd6u6fr",
+          "id": "evt_0myehjvfdrjj48rug3n",
           "type": "command.started",
-          "subject": "cmd_0myeha4n7ksau45f2g3",
-          "scope": "mch_0myeha4ahvgg3pme9p9",
+          "subject": "cmd_0myehjvfcmf7mqux374",
+          "scope": "mch_0myehjv2wfbx2wnufbp",
           "owner": "tester",
           "data": {
-            "machineId": "mch_0myeha4ahvgg3pme9p9",
+            "machineId": "mch_0myehjv2wfbx2wnufbp",
             "cmd": "cat"
           },
-          "at": "2027-01-02T13:49:22.051Z"
+          "at": "2027-01-02T13:56:56.664Z"
         },
         {
           "seq": 7,
-          "id": "evt_0myeha4ne25zzj6vuun",
+          "id": "evt_0myehjvfggpx6desx39",
           "type": "command.started",
-          "subject": "cmd_0myeha4ndpx95ene2gm",
-          "scope": "mch_0myeha4ahvgg3pme9p9",
+          "subject": "cmd_0myehjvffbmxr79c429",
+          "scope": "mch_0myehjv2wfbx2wnufbp",
           "owner": "tester",
           "data": {
-            "machineId": "mch_0myeha4ahvgg3pme9p9",
+            "machineId": "mch_0myehjv2wfbx2wnufbp",
             "cmd": "sleep 600"
           },
-          "at": "2027-01-02T13:49:22.057Z"
+          "at": "2027-01-02T13:56:56.667Z"
         },
         {
           "seq": 8,
-          "id": "evt_0myeha4nj3rfnypymaz",
+          "id": "evt_0myehjvfkuzmdzxenzx",
           "type": "command.started",
-          "subject": "cmd_0myeha4nit7h6khcq37",
-          "scope": "mch_0myeha4ahvgg3pme9p9",
+          "subject": "cmd_0myehjvfj76kvbh9nu6",
+          "scope": "mch_0myehjv2wfbx2wnufbp",
           "owner": "tester",
           "data": {
-            "machineId": "mch_0myeha4ahvgg3pme9p9",
+            "machineId": "mch_0myehjv2wfbx2wnufbp",
             "cmd": "echo done"
           },
-          "at": "2027-01-02T13:49:22.062Z"
+          "at": "2027-01-02T13:56:56.671Z"
         },
         {
           "seq": 9,
-          "id": "evt_0myeha4nocctxxgfguk",
+          "id": "evt_0myehjvfo7nd3m4fare",
           "type": "command.ended",
-          "subject": "cmd_0myeha4nit7h6khcq37",
-          "scope": "mch_0myeha4ahvgg3pme9p9",
+          "subject": "cmd_0myehjvfj76kvbh9nu6",
+          "scope": "mch_0myehjv2wfbx2wnufbp",
           "owner": "tester",
           "data": {
-            "machineId": "mch_0myeha4ahvgg3pme9p9",
+            "machineId": "mch_0myehjv2wfbx2wnufbp",
             "state": "exited",
             "exitCode": 0,
             "signal": null,
             "endReason": null
           },
-          "at": "2027-01-02T13:49:22.068Z"
+          "at": "2027-01-02T13:56:56.677Z"
         },
         {
           "seq": 10,
-          "id": "evt_0myeha4oyyk5kjfuum5",
+          "id": "evt_0myehjvh3g9vt6rmuk8",
           "type": "snapshot.saved",
-          "subject": "snp_0myeha4osktqjhwyjxd",
-          "scope": "mch_0myeha4ahvgg3pme9p9",
+          "subject": "snp_0myehjvgz2zwrp3qavd",
+          "scope": "mch_0myehjv2wfbx2wnufbp",
           "owner": "tester",
           "data": {
             "name": "examples-snapshot",
-            "bytes": 44174753
+            "bytes": 44961233
           },
-          "at": "2027-01-02T13:49:22.114Z"
+          "at": "2027-01-02T13:56:56.727Z"
         },
         {
           "seq": 11,
-          "id": "evt_0myeha4pyj84wevpr8j",
+          "id": "evt_0myehjvi7d7gax5h7nn",
           "type": "snapshot.saved",
-          "subject": "snp_0myeha4ptggyq4demn5",
-          "scope": "mch_0myeha4ahvgg3pme9p9",
+          "subject": "snp_0myehjvi2ggy49d9utz",
+          "scope": "mch_0myehjv2wfbx2wnufbp",
           "owner": "tester",
           "data": {
             "name": "examples-doomed-snapshot",
-            "bytes": 47582833
+            "bytes": 47713912
           },
-          "at": "2027-01-02T13:49:22.150Z"
+          "at": "2027-01-02T13:56:56.767Z"
         },
         {
           "seq": 12,
-          "id": "evt_0myeha4t3848s5378uq",
+          "id": "evt_0myehjvlvuv6wuk8btg",
           "type": "machine.created",
-          "subject": "mch_0myeha4t2sqzs73ga5t",
-          "scope": "mch_0myeha4t2sqzs73ga5t",
+          "subject": "mch_0myehjvlunxtavdscqa",
+          "scope": "mch_0myehjvlunxtavdscqa",
           "owner": "tester",
           "data": {
             "name": "build-box",
             "fromSnapshot": null
           },
-          "at": "2027-01-02T13:49:22.262Z"
+          "at": "2027-01-02T13:56:56.898Z"
         },
         {
           "seq": 13,
-          "id": "evt_0myeha4xfgbxpabjmsp",
+          "id": "evt_0myehjvq5yga2uyqvkj",
           "type": "machine.running",
-          "subject": "mch_0myeha4t2sqzs73ga5t",
-          "scope": "mch_0myeha4t2sqzs73ga5t",
+          "subject": "mch_0myehjvlunxtavdscqa",
+          "scope": "mch_0myehjvlunxtavdscqa",
           "owner": "tester",
           "data": {},
-          "at": "2027-01-02T13:49:22.419Z"
+          "at": "2027-01-02T13:56:57.053Z"
         },
         {
           "seq": 14,
-          "id": "evt_0myeha4xwhzerkdw7r5",
+          "id": "evt_0myehjvqs7eq9sgbfgq",
           "type": "machine.created",
-          "subject": "mch_0myeha4xudhbq8rhp7s",
-          "scope": "mch_0myeha4xudhbq8rhp7s",
+          "subject": "mch_0myehjvqqqvfdetmjnh",
+          "scope": "mch_0myehjvqqqvfdetmjnh",
           "owner": "tester",
           "data": {
             "name": null,
             "fromSnapshot": null
           },
-          "at": "2027-01-02T13:49:22.434Z"
+          "at": "2027-01-02T13:56:57.074Z"
         },
         {
           "seq": 15,
-          "id": "evt_0myeha4xxryy28dnmrw",
+          "id": "evt_0myehjvqtg9wzzqbg4x",
           "type": "machine.created",
-          "subject": "mch_0myeha4xvxst8y4z6dm",
-          "scope": "mch_0myeha4xvxst8y4z6dm",
+          "subject": "mch_0myehjvqrkbk24vsgpn",
+          "scope": "mch_0myehjvqrkbk24vsgpn",
           "owner": "tester",
           "data": {
             "name": null,
             "fromSnapshot": null
           },
-          "at": "2027-01-02T13:49:22.434Z"
+          "at": "2027-01-02T13:56:57.074Z"
         },
         {
           "seq": 16,
-          "id": "evt_0myeha4zqvwr32vvbwb",
+          "id": "evt_0myehjvsibshhds5smc",
           "type": "machine.running",
-          "subject": "mch_0myeha4xudhbq8rhp7s",
-          "scope": "mch_0myeha4xudhbq8rhp7s",
+          "subject": "mch_0myehjvqqqvfdetmjnh",
+          "scope": "mch_0myehjvqqqvfdetmjnh",
           "owner": "tester",
           "data": {},
-          "at": "2027-01-02T13:49:22.502Z"
+          "at": "2027-01-02T13:56:57.138Z"
         },
         {
           "seq": 17,
-          "id": "evt_0myeha4zt8uuebnavze",
+          "id": "evt_0myehjvsl2arsng5sh9",
           "type": "machine.running",
-          "subject": "mch_0myeha4xvxst8y4z6dm",
-          "scope": "mch_0myeha4xvxst8y4z6dm",
+          "subject": "mch_0myehjvqrkbk24vsgpn",
+          "scope": "mch_0myehjvqrkbk24vsgpn",
           "owner": "tester",
           "data": {},
-          "at": "2027-01-02T13:49:22.504Z"
+          "at": "2027-01-02T13:56:57.139Z"
         },
         {
           "seq": 18,
-          "id": "evt_0myeha4zwyan2pk767y",
+          "id": "evt_0myehjvsofpmd29utfr",
           "type": "machine.forked",
-          "subject": "mch_0myeha4ahvgg3pme9p9",
-          "scope": "mch_0myeha4ahvgg3pme9p9",
+          "subject": "mch_0myehjv2wfbx2wnufbp",
+          "scope": "mch_0myehjv2wfbx2wnufbp",
           "owner": "tester",
           "data": {
             "forks": [
-              "mch_0myeha4xudhbq8rhp7s",
-              "mch_0myeha4xvxst8y4z6dm"
+              "mch_0myehjvqqqvfdetmjnh",
+              "mch_0myehjvqrkbk24vsgpn"
             ],
             "failed": 0,
-            "savedMs": 9,
+            "savedMs": 14,
             "bootMs": [
-              68,
-              70
+              64,
+              65
             ]
           },
-          "at": "2027-01-02T13:49:22.504Z"
+          "at": "2027-01-02T13:56:57.139Z"
         },
         {
           "seq": 19,
-          "id": "evt_0myeha501h5nmfw3kej",
+          "id": "evt_0myehjvstbyweahvq87",
           "type": "command.started",
-          "subject": "cmd_0myeha4zzjqhvdetynk",
-          "scope": "mch_0myeha4xudhbq8rhp7s",
+          "subject": "cmd_0myehjvsrdhqt2am3cw",
+          "scope": "mch_0myehjvqqqvfdetmjnh",
           "owner": "tester",
           "data": {
-            "machineId": "mch_0myeha4xudhbq8rhp7s",
+            "machineId": "mch_0myehjvqqqvfdetmjnh",
             "cmd": "uname -m"
           },
-          "at": "2027-01-02T13:49:22.505Z"
+          "at": "2027-01-02T13:56:57.140Z"
         },
         {
           "seq": 20,
-          "id": "evt_0myeha502fygcjkjhaf",
+          "id": "evt_0myehjvsug5b29kjt4y",
           "type": "command.started",
-          "subject": "cmd_0myeha500xhwk8prc53",
-          "scope": "mch_0myeha4xvxst8y4z6dm",
+          "subject": "cmd_0myehjvssed7zaysc94",
+          "scope": "mch_0myehjvqrkbk24vsgpn",
           "owner": "tester",
           "data": {
-            "machineId": "mch_0myeha4xvxst8y4z6dm",
+            "machineId": "mch_0myehjvqrkbk24vsgpn",
             "cmd": "head -1 /etc/os-release"
           },
-          "at": "2027-01-02T13:49:22.505Z"
+          "at": "2027-01-02T13:56:57.140Z"
         },
         {
           "seq": 21,
-          "id": "evt_0myeha507dtk2tcs7u4",
+          "id": "evt_0myehjvszvrndqr2h5q",
           "type": "command.ended",
-          "subject": "cmd_0myeha500xhwk8prc53",
-          "scope": "mch_0myeha4xvxst8y4z6dm",
+          "subject": "cmd_0myehjvssed7zaysc94",
+          "scope": "mch_0myehjvqrkbk24vsgpn",
           "owner": "tester",
           "data": {
-            "machineId": "mch_0myeha4xvxst8y4z6dm",
+            "machineId": "mch_0myehjvqrkbk24vsgpn",
             "state": "exited",
             "exitCode": 0,
             "signal": null,
             "endReason": null
           },
-          "at": "2027-01-02T13:49:22.514Z"
+          "at": "2027-01-02T13:56:57.149Z"
         },
         {
           "seq": 22,
-          "id": "evt_0myeha50a2f3ucfyn25",
+          "id": "evt_0myehjvt2wcvhvcmcds",
           "type": "command.ended",
-          "subject": "cmd_0myeha4zzjqhvdetynk",
-          "scope": "mch_0myeha4xudhbq8rhp7s",
+          "subject": "cmd_0myehjvsrdhqt2am3cw",
+          "scope": "mch_0myehjvqqqvfdetmjnh",
           "owner": "tester",
           "data": {
-            "machineId": "mch_0myeha4xudhbq8rhp7s",
+            "machineId": "mch_0myehjvqqqvfdetmjnh",
             "state": "exited",
             "exitCode": 0,
             "signal": null,
             "endReason": null
           },
-          "at": "2027-01-02T13:49:22.515Z"
+          "at": "2027-01-02T13:56:57.150Z"
         },
         {
           "seq": 23,
-          "id": "evt_0myeha50eg5bmvkzkax",
+          "id": "evt_0myehjvt628uvaw6mph",
           "type": "command.started",
-          "subject": "cmd_0myeha50d264aaauuys",
-          "scope": "mch_0myeha4ahvgg3pme9p9",
+          "subject": "cmd_0myehjvt5xwxkqcvv38",
+          "scope": "mch_0myehjv2wfbx2wnufbp",
           "owner": "tester",
           "data": {
-            "machineId": "mch_0myeha4ahvgg3pme9p9",
+            "machineId": "mch_0myehjv2wfbx2wnufbp",
             "cmd": "uname -a && df -h /"
           },
-          "at": "2027-01-02T13:49:22.516Z"
+          "at": "2027-01-02T13:56:57.151Z"
         },
         {
           "seq": 24,
-          "id": "evt_0myeha50hd22tvgbx3h",
+          "id": "evt_0myehjvt9wpf55nebm7",
           "type": "command.ended",
-          "subject": "cmd_0myeha50d264aaauuys",
-          "scope": "mch_0myeha4ahvgg3pme9p9",
+          "subject": "cmd_0myehjvt5xwxkqcvv38",
+          "scope": "mch_0myehjv2wfbx2wnufbp",
           "owner": "tester",
           "data": {
-            "machineId": "mch_0myeha4ahvgg3pme9p9",
+            "machineId": "mch_0myehjv2wfbx2wnufbp",
             "state": "exited",
             "exitCode": 0,
             "signal": null,
             "endReason": null
           },
-          "at": "2027-01-02T13:49:22.525Z"
+          "at": "2027-01-02T13:56:57.160Z"
         },
         {
           "seq": 25,
-          "id": "evt_0myeha50mgagepg4ez5",
+          "id": "evt_0myehjvtf2kjy8kkm6s",
           "type": "command.started",
-          "subject": "cmd_0myeha50lgmp4f85c2m",
-          "scope": "mch_0myeha4ahvgg3pme9p9",
+          "subject": "cmd_0myehjvte7qmg8ctms2",
+          "scope": "mch_0myehjv2wfbx2wnufbp",
           "owner": "tester",
           "data": {
-            "machineId": "mch_0myeha4ahvgg3pme9p9",
-            "cmd": "exec bash -e -o pipefail /tmp/scripts/scr_0myeha50kgts8a5z42s.sh"
+            "machineId": "mch_0myehjv2wfbx2wnufbp",
+            "cmd": "exec bash -e -o pipefail /tmp/scripts/scr_0myehjvtcnxskrgnyzn.sh"
           },
-          "at": "2027-01-02T13:49:22.533Z"
+          "at": "2027-01-02T13:56:57.170Z"
         },
         {
           "seq": 26,
-          "id": "evt_0myeha50sb9yymuvseu",
+          "id": "evt_0myehjvtla9zhkzdwcv",
           "type": "command.ended",
-          "subject": "cmd_0myeha50lgmp4f85c2m",
-          "scope": "mch_0myeha4ahvgg3pme9p9",
+          "subject": "cmd_0myehjvte7qmg8ctms2",
+          "scope": "mch_0myehjv2wfbx2wnufbp",
           "owner": "tester",
           "data": {
-            "machineId": "mch_0myeha4ahvgg3pme9p9",
+            "machineId": "mch_0myehjv2wfbx2wnufbp",
             "state": "exited",
             "exitCode": 0,
             "signal": null,
             "endReason": null
           },
-          "at": "2027-01-02T13:49:22.540Z"
+          "at": "2027-01-02T13:56:57.177Z"
         },
         {
           "seq": 27,
-          "id": "evt_0myeha50w3gxfczpfk3",
+          "id": "evt_0myehjvtph3sebebmxr",
           "type": "command.ended",
-          "subject": "cmd_0myeha4n7ksau45f2g3",
-          "scope": "mch_0myeha4ahvgg3pme9p9",
+          "subject": "cmd_0myehjvfcmf7mqux374",
+          "scope": "mch_0myehjv2wfbx2wnufbp",
           "owner": "tester",
           "data": {
-            "machineId": "mch_0myeha4ahvgg3pme9p9",
+            "machineId": "mch_0myehjv2wfbx2wnufbp",
             "state": "exited",
             "exitCode": 0,
             "signal": null,
             "endReason": null
           },
-          "at": "2027-01-02T13:49:22.544Z"
+          "at": "2027-01-02T13:56:57.181Z"
         },
         {
           "seq": 28,
-          "id": "evt_0myeha50zeebb3mr7u3",
+          "id": "evt_0myehjvtsgzkj928agd",
           "type": "command.ended",
-          "subject": "cmd_0myeha4ndpx95ene2gm",
-          "scope": "mch_0myeha4ahvgg3pme9p9",
+          "subject": "cmd_0myehjvffbmxr79c429",
+          "scope": "mch_0myehjv2wfbx2wnufbp",
           "owner": "tester",
           "data": {
-            "machineId": "mch_0myeha4ahvgg3pme9p9",
+            "machineId": "mch_0myehjv2wfbx2wnufbp",
             "state": "killed",
             "exitCode": null,
             "signal": "INT",
             "endReason": "stopped with SIGINT"
           },
-          "at": "2027-01-02T13:49:22.547Z"
+          "at": "2027-01-02T13:56:57.184Z"
         },
         {
           "seq": 29,
-          "id": "evt_0myeha58ybhhwzgs9rt",
+          "id": "evt_0myehjw0ua2fcpffzrh",
           "type": "snapshot.saved",
-          "subject": "snp_0myeha58nkskmzeemt9",
-          "scope": "mch_0myeha4ahvgg3pme9p9",
+          "subject": "snp_0myehjw0mxnghx5yu4b",
+          "scope": "mch_0myehjv2wfbx2wnufbp",
           "owner": "tester",
           "data": {
             "name": "python-and-git",
-            "bytes": 80090674
+            "bytes": 80025134
           },
-          "at": "2027-01-02T13:49:22.834Z"
+          "at": "2027-01-02T13:56:57.438Z"
         },
         {
           "seq": 30,
-          "id": "evt_0myeha649pn5yryxdun",
+          "id": "evt_0myehjww4uwhwrd8amm",
           "type": "command.started",
-          "subject": "cmd_0myeha648vaq9chcdvp",
-          "scope": "mch_0myeha4ahvgg3pme9p9",
+          "subject": "cmd_0myehjww3krdj5kk7vb",
+          "scope": "mch_0myehjv2wfbx2wnufbp",
           "owner": "tester",
           "data": {
-            "machineId": "mch_0myeha4ahvgg3pme9p9",
+            "machineId": "mch_0myehjv2wfbx2wnufbp",
             "cmd": "set -e\nif [ \"$(id -u)\" != 0 ] && command -v sudo >/dev/null 2>&1; then SUDO=sudo; else SUDO=; fi\napt() { $SUDO env DEBIAN_FRONTEND=noninteractive apt-get -o DPkg::Lock::Timeout=600 \"$@\" </dev/null; }\nif [ \"$(dpkg-query -W -f='${db:Status-Status}\\n' 'python3' 2>/dev/null | grep -cx installed)\" = 1 ]; then echo \"already installed: python3\"\nelse apt install -y -q 'python3' || { apt update -q && apt install -y -q 'python3'; }; fi\necho \"ready: Python (files in ~/.apps/python; its own steps are in run.sh)\""
           },
-          "at": "2027-01-02T13:49:23.961Z"
+          "at": "2027-01-02T13:56:58.563Z"
         }
       ],
       "nextAfter": 30,
@@ -3525,42 +3525,42 @@
     "200": {
       "webhooks": [
         {
-          "id": "whk_0myeha4p1sggv6tebpu",
+          "id": "whk_0myehjvh6u89gvms25c",
           "url": "https://example.com/hooks/setup",
           "types": [],
           "active": true,
           "failures": 0,
-          "createdAt": "2027-01-02T13:49:22.116Z",
+          "createdAt": "2027-01-02T13:56:56.729Z",
           "disabledAt": null,
           "_links": {
             "self": {
-              "href": "https://machines.example.com/api/v1/webhooks/whk_0myeha4p1sggv6tebpu"
+              "href": "https://machines.example.com/api/v1/webhooks/whk_0myehjvh6u89gvms25c"
             },
             "deliveries": {
-              "href": "https://machines.example.com/api/v1/webhooks/whk_0myeha4p1sggv6tebpu/deliveries"
+              "href": "https://machines.example.com/api/v1/webhooks/whk_0myehjvh6u89gvms25c/deliveries"
             },
             "test": {
-              "href": "https://machines.example.com/api/v1/webhooks/whk_0myeha4p1sggv6tebpu/test"
+              "href": "https://machines.example.com/api/v1/webhooks/whk_0myehjvh6u89gvms25c/test"
             }
           }
         },
         {
-          "id": "whk_0myeha4p28kb653vgnd",
+          "id": "whk_0myehjvh7a3ua2sadue",
           "url": "https://example.com/hooks/gone",
           "types": [],
           "active": true,
           "failures": 0,
-          "createdAt": "2027-01-02T13:49:22.116Z",
+          "createdAt": "2027-01-02T13:56:56.729Z",
           "disabledAt": null,
           "_links": {
             "self": {
-              "href": "https://machines.example.com/api/v1/webhooks/whk_0myeha4p28kb653vgnd"
+              "href": "https://machines.example.com/api/v1/webhooks/whk_0myehjvh7a3ua2sadue"
             },
             "deliveries": {
-              "href": "https://machines.example.com/api/v1/webhooks/whk_0myeha4p28kb653vgnd/deliveries"
+              "href": "https://machines.example.com/api/v1/webhooks/whk_0myehjvh7a3ua2sadue/deliveries"
             },
             "test": {
-              "href": "https://machines.example.com/api/v1/webhooks/whk_0myeha4p28kb653vgnd/test"
+              "href": "https://machines.example.com/api/v1/webhooks/whk_0myehjvh7a3ua2sadue/test"
             }
           }
         }
@@ -3574,7 +3574,7 @@
   },
   "POST /api/v1/webhooks": {
     "201": {
-      "id": "whk_0myehapev8kreecradt",
+      "id": "whk_0myehkg6o9gyadtrmqv",
       "url": "https://example.com/hooks/machines",
       "types": [
         "machine.created",
@@ -3582,17 +3582,17 @@
       ],
       "active": true,
       "failures": 0,
-      "createdAt": "2027-01-02T13:49:48.967Z",
+      "createdAt": "2027-01-02T13:57:23.568Z",
       "disabledAt": null,
       "_links": {
         "self": {
-          "href": "https://machines.example.com/api/v1/webhooks/whk_0myehapev8kreecradt"
+          "href": "https://machines.example.com/api/v1/webhooks/whk_0myehkg6o9gyadtrmqv"
         },
         "deliveries": {
-          "href": "https://machines.example.com/api/v1/webhooks/whk_0myehapev8kreecradt/deliveries"
+          "href": "https://machines.example.com/api/v1/webhooks/whk_0myehkg6o9gyadtrmqv/deliveries"
         },
         "test": {
-          "href": "https://machines.example.com/api/v1/webhooks/whk_0myehapev8kreecradt/test"
+          "href": "https://machines.example.com/api/v1/webhooks/whk_0myehkg6o9gyadtrmqv/test"
         }
       },
       "secret": "whsec_example0000000000000000000000000000000000000"
@@ -3600,22 +3600,22 @@
   },
   "GET /api/v1/webhooks/{id}": {
     "200": {
-      "id": "whk_0myeha4p28kb653vgnd",
+      "id": "whk_0myehjvh7a3ua2sadue",
       "url": "https://example.com/hooks/gone",
       "types": [],
       "active": true,
       "failures": 0,
-      "createdAt": "2027-01-02T13:49:22.116Z",
+      "createdAt": "2027-01-02T13:56:56.729Z",
       "disabledAt": null,
       "_links": {
         "self": {
-          "href": "https://machines.example.com/api/v1/webhooks/whk_0myeha4p28kb653vgnd"
+          "href": "https://machines.example.com/api/v1/webhooks/whk_0myehjvh7a3ua2sadue"
         },
         "deliveries": {
-          "href": "https://machines.example.com/api/v1/webhooks/whk_0myeha4p28kb653vgnd/deliveries"
+          "href": "https://machines.example.com/api/v1/webhooks/whk_0myehjvh7a3ua2sadue/deliveries"
         },
         "test": {
-          "href": "https://machines.example.com/api/v1/webhooks/whk_0myeha4p28kb653vgnd/test"
+          "href": "https://machines.example.com/api/v1/webhooks/whk_0myehjvh7a3ua2sadue/test"
         }
       }
     }
@@ -3624,267 +3624,267 @@
     "200": {
       "deliveries": [
         {
-          "id": "dlv_0myeha64a773ab95aza",
-          "eventId": "evt_0myeha649pn5yryxdun",
+          "id": "dlv_0myehjww5cr8w57mf9j",
+          "eventId": "evt_0myehjww4uwhwrd8amm",
           "type": "command.started",
           "status": "pending",
           "attempt": 2,
-          "nextAt": "2027-01-02T13:49:59.642Z",
+          "nextAt": "2027-01-02T13:57:34.146Z",
           "responseStatus": 405,
           "lastError": "answered 405",
-          "createdAt": "2027-01-02T13:49:23.961Z",
+          "createdAt": "2027-01-02T13:56:58.563Z",
           "deliveredAt": null
         },
         {
-          "id": "dlv_0myeha58zz2wuesv3rv",
-          "eventId": "evt_0myeha58ybhhwzgs9rt",
+          "id": "dlv_0myehjw0v7g6njaqndd",
+          "eventId": "evt_0myehjw0ua2fcpffzrh",
           "type": "snapshot.saved",
           "status": "pending",
           "attempt": 2,
-          "nextAt": "2027-01-02T13:49:58.725Z",
-          "responseStatus": 405,
-          "lastError": "answered 405",
-          "createdAt": "2027-01-02T13:49:22.834Z",
-          "deliveredAt": null
-        },
-        {
-          "id": "dlv_0myeha5105kn74u54yu",
-          "eventId": "evt_0myeha50zeebb3mr7u3",
-          "type": "command.ended",
-          "status": "pending",
-          "attempt": 2,
-          "nextAt": "2027-01-02T13:49:58.706Z",
+          "nextAt": "2027-01-02T13:57:33.499Z",
           "responseStatus": null,
           "lastError": "fetch failed",
-          "createdAt": "2027-01-02T13:49:22.548Z",
+          "createdAt": "2027-01-02T13:56:57.438Z",
           "deliveredAt": null
         },
         {
-          "id": "dlv_0myeha50x9bkdbfv3g9",
-          "eventId": "evt_0myeha50w3gxfczpfk3",
+          "id": "dlv_0myehjvttdwdaz7vmf3",
+          "eventId": "evt_0myehjvtsgzkj928agd",
           "type": "command.ended",
           "status": "pending",
           "attempt": 2,
-          "nextAt": "2027-01-02T13:49:58.147Z",
-          "responseStatus": 405,
-          "lastError": "answered 405",
-          "createdAt": "2027-01-02T13:49:22.544Z",
-          "deliveredAt": null
-        },
-        {
-          "id": "dlv_0myeha50trfc8upmwjm",
-          "eventId": "evt_0myeha50sb9yymuvseu",
-          "type": "command.ended",
-          "status": "pending",
-          "attempt": 2,
-          "nextAt": "2027-01-02T13:49:58.235Z",
-          "responseStatus": 405,
-          "lastError": "answered 405",
-          "createdAt": "2027-01-02T13:49:22.541Z",
-          "deliveredAt": null
-        },
-        {
-          "id": "dlv_0myeha50nxersyvzwxy",
-          "eventId": "evt_0myeha50mgagepg4ez5",
-          "type": "command.started",
-          "status": "pending",
-          "attempt": 2,
-          "nextAt": "2027-01-02T13:49:58.193Z",
-          "responseStatus": 405,
-          "lastError": "answered 405",
-          "createdAt": "2027-01-02T13:49:22.533Z",
-          "deliveredAt": null
-        },
-        {
-          "id": "dlv_0myeha50idbn5g3unkc",
-          "eventId": "evt_0myeha50hd22tvgbx3h",
-          "type": "command.ended",
-          "status": "pending",
-          "attempt": 2,
-          "nextAt": "2027-01-02T13:49:58.172Z",
-          "responseStatus": 405,
-          "lastError": "answered 405",
-          "createdAt": "2027-01-02T13:49:22.526Z",
-          "deliveredAt": null
-        },
-        {
-          "id": "dlv_0myeha50fshwbbmnqf9",
-          "eventId": "evt_0myeha50eg5bmvkzkax",
-          "type": "command.started",
-          "status": "pending",
-          "attempt": 2,
-          "nextAt": "2027-01-02T13:49:58.371Z",
+          "nextAt": "2027-01-02T13:57:33.199Z",
           "responseStatus": null,
           "lastError": "fetch failed",
-          "createdAt": "2027-01-02T13:49:22.516Z",
+          "createdAt": "2027-01-02T13:56:57.184Z",
           "deliveredAt": null
         },
         {
-          "id": "dlv_0myeha50bymgnyrwg2u",
-          "eventId": "evt_0myeha50a2f3ucfyn25",
+          "id": "dlv_0myehjvtqrusuuzzqp5",
+          "eventId": "evt_0myehjvtph3sebebmxr",
           "type": "command.ended",
           "status": "pending",
           "attempt": 2,
-          "nextAt": "2027-01-02T13:49:58.188Z",
+          "nextAt": "2027-01-02T13:57:33.240Z",
           "responseStatus": 405,
           "lastError": "answered 405",
-          "createdAt": "2027-01-02T13:49:22.515Z",
+          "createdAt": "2027-01-02T13:56:57.181Z",
           "deliveredAt": null
         },
         {
-          "id": "dlv_0myeha508nmwu3m66db",
-          "eventId": "evt_0myeha507dtk2tcs7u4",
+          "id": "dlv_0myehjvtmg8drwzv99p",
+          "eventId": "evt_0myehjvtla9zhkzdwcv",
           "type": "command.ended",
           "status": "pending",
           "attempt": 2,
-          "nextAt": "2027-01-02T13:49:58.141Z",
+          "nextAt": "2027-01-02T13:57:33.111Z",
           "responseStatus": 405,
           "lastError": "answered 405",
-          "createdAt": "2027-01-02T13:49:22.514Z",
+          "createdAt": "2027-01-02T13:56:57.177Z",
           "deliveredAt": null
         },
         {
-          "id": "dlv_0myeha504bj9stmjra7",
-          "eventId": "evt_0myeha502fygcjkjhaf",
+          "id": "dlv_0myehjvtg3bgk9s3dm7",
+          "eventId": "evt_0myehjvtf2kjy8kkm6s",
           "type": "command.started",
           "status": "pending",
           "attempt": 2,
-          "nextAt": "2027-01-02T13:49:58.161Z",
+          "nextAt": "2027-01-02T13:57:33.117Z",
           "responseStatus": 405,
           "lastError": "answered 405",
-          "createdAt": "2027-01-02T13:49:22.505Z",
+          "createdAt": "2027-01-02T13:56:57.170Z",
           "deliveredAt": null
         },
         {
-          "id": "dlv_0myeha5035mzfusj53r",
-          "eventId": "evt_0myeha501h5nmfw3kej",
+          "id": "dlv_0myehjvtatztbtm786g",
+          "eventId": "evt_0myehjvt9wpf55nebm7",
+          "type": "command.ended",
+          "status": "pending",
+          "attempt": 2,
+          "nextAt": "2027-01-02T13:57:33.113Z",
+          "responseStatus": 405,
+          "lastError": "answered 405",
+          "createdAt": "2027-01-02T13:56:57.160Z",
+          "deliveredAt": null
+        },
+        {
+          "id": "dlv_0myehjvt7z44a3n98aa",
+          "eventId": "evt_0myehjvt628uvaw6mph",
           "type": "command.started",
           "status": "pending",
           "attempt": 2,
-          "nextAt": "2027-01-02T13:49:58.233Z",
+          "nextAt": "2027-01-02T13:57:33.107Z",
           "responseStatus": 405,
           "lastError": "answered 405",
-          "createdAt": "2027-01-02T13:49:22.505Z",
+          "createdAt": "2027-01-02T13:56:57.151Z",
           "deliveredAt": null
         },
         {
-          "id": "dlv_0myeha4zxtye8akrhwz",
-          "eventId": "evt_0myeha4zwyan2pk767y",
+          "id": "dlv_0myehjvt3e9tsbpmv8b",
+          "eventId": "evt_0myehjvt2wcvhvcmcds",
+          "type": "command.ended",
+          "status": "pending",
+          "attempt": 2,
+          "nextAt": "2027-01-02T13:57:32.946Z",
+          "responseStatus": 405,
+          "lastError": "answered 405",
+          "createdAt": "2027-01-02T13:56:57.150Z",
+          "deliveredAt": null
+        },
+        {
+          "id": "dlv_0myehjvt0zdw6xasfgd",
+          "eventId": "evt_0myehjvszvrndqr2h5q",
+          "type": "command.ended",
+          "status": "pending",
+          "attempt": 2,
+          "nextAt": "2027-01-02T13:57:32.975Z",
+          "responseStatus": 405,
+          "lastError": "answered 405",
+          "createdAt": "2027-01-02T13:56:57.150Z",
+          "deliveredAt": null
+        },
+        {
+          "id": "dlv_0myehjvsw6v3st5fck3",
+          "eventId": "evt_0myehjvsug5b29kjt4y",
+          "type": "command.started",
+          "status": "pending",
+          "attempt": 2,
+          "nextAt": "2027-01-02T13:57:32.945Z",
+          "responseStatus": 405,
+          "lastError": "answered 405",
+          "createdAt": "2027-01-02T13:56:57.140Z",
+          "deliveredAt": null
+        },
+        {
+          "id": "dlv_0myehjvsvn6pt4ba28q",
+          "eventId": "evt_0myehjvstbyweahvq87",
+          "type": "command.started",
+          "status": "pending",
+          "attempt": 2,
+          "nextAt": "2027-01-02T13:57:32.891Z",
+          "responseStatus": 405,
+          "lastError": "answered 405",
+          "createdAt": "2027-01-02T13:56:57.140Z",
+          "deliveredAt": null
+        },
+        {
+          "id": "dlv_0myehjvspph7qp3eyee",
+          "eventId": "evt_0myehjvsofpmd29utfr",
           "type": "machine.forked",
           "status": "pending",
           "attempt": 2,
-          "nextAt": "2027-01-02T13:49:58.140Z",
+          "nextAt": "2027-01-02T13:57:32.963Z",
           "responseStatus": 405,
           "lastError": "answered 405",
-          "createdAt": "2027-01-02T13:49:22.504Z",
+          "createdAt": "2027-01-02T13:56:57.139Z",
           "deliveredAt": null
         },
         {
-          "id": "dlv_0myeha4zuuxt3asqtdh",
-          "eventId": "evt_0myeha4zt8uuebnavze",
+          "id": "dlv_0myehjvsmmpkvwtsxxf",
+          "eventId": "evt_0myehjvsl2arsng5sh9",
           "type": "machine.running",
           "status": "pending",
           "attempt": 2,
-          "nextAt": "2027-01-02T13:49:58.153Z",
+          "nextAt": "2027-01-02T13:57:32.944Z",
           "responseStatus": 405,
           "lastError": "answered 405",
-          "createdAt": "2027-01-02T13:49:22.504Z",
+          "createdAt": "2027-01-02T13:56:57.139Z",
           "deliveredAt": null
         },
         {
-          "id": "dlv_0myeha4zrj8we3uys9w",
-          "eventId": "evt_0myeha4zqvwr32vvbwb",
+          "id": "dlv_0myehjvsjn3ypdds5z6",
+          "eventId": "evt_0myehjvsibshhds5smc",
           "type": "machine.running",
           "status": "pending",
           "attempt": 2,
-          "nextAt": "2027-01-02T13:49:58.139Z",
+          "nextAt": "2027-01-02T13:57:32.962Z",
           "responseStatus": 405,
           "lastError": "answered 405",
-          "createdAt": "2027-01-02T13:49:22.502Z",
+          "createdAt": "2027-01-02T13:56:57.138Z",
           "deliveredAt": null
         },
         {
-          "id": "dlv_0myeha4xzf2s2yj7jv2",
-          "eventId": "evt_0myeha4xxryy28dnmrw",
+          "id": "dlv_0myehjvqv3pfq4kbrsv",
+          "eventId": "evt_0myehjvqtg9wzzqbg4x",
           "type": "machine.created",
           "status": "pending",
           "attempt": 2,
-          "nextAt": "2027-01-02T13:49:58.147Z",
+          "nextAt": "2027-01-02T13:57:32.866Z",
           "responseStatus": 405,
           "lastError": "answered 405",
-          "createdAt": "2027-01-02T13:49:22.435Z",
+          "createdAt": "2027-01-02T13:56:57.075Z",
           "deliveredAt": null
         },
         {
-          "id": "dlv_0myeha4xyt3fkt26sd7",
-          "eventId": "evt_0myeha4xwhzerkdw7r5",
+          "id": "dlv_0myehjvqutpdbkewx9k",
+          "eventId": "evt_0myehjvqs7eq9sgbfgq",
           "type": "machine.created",
           "status": "pending",
           "attempt": 2,
-          "nextAt": "2027-01-02T13:49:58.228Z",
+          "nextAt": "2027-01-02T13:57:32.912Z",
           "responseStatus": 405,
           "lastError": "answered 405",
-          "createdAt": "2027-01-02T13:49:22.435Z",
+          "createdAt": "2027-01-02T13:56:57.075Z",
           "deliveredAt": null
         },
         {
-          "id": "dlv_0myeha4xg7dvz5mchhq",
-          "eventId": "evt_0myeha4xfgbxpabjmsp",
+          "id": "dlv_0myehjvq6jwbngavqu4",
+          "eventId": "evt_0myehjvq5yga2uyqvkj",
           "type": "machine.running",
           "status": "pending",
           "attempt": 2,
-          "nextAt": "2027-01-02T13:49:58.005Z",
+          "nextAt": "2027-01-02T13:57:32.649Z",
           "responseStatus": 405,
           "lastError": "answered 405",
-          "createdAt": "2027-01-02T13:49:22.419Z",
+          "createdAt": "2027-01-02T13:56:57.054Z",
           "deliveredAt": null
         },
         {
-          "id": "dlv_0myeha4t48yj8rtbsu9",
-          "eventId": "evt_0myeha4t3848s5378uq",
+          "id": "dlv_0myehjvlweu2rxru3h9",
+          "eventId": "evt_0myehjvlvuv6wuk8btg",
           "type": "machine.created",
           "status": "pending",
           "attempt": 2,
-          "nextAt": "2027-01-02T13:49:57.851Z",
+          "nextAt": "2027-01-02T13:57:32.487Z",
           "responseStatus": 405,
           "lastError": "answered 405",
-          "createdAt": "2027-01-02T13:49:22.263Z",
+          "createdAt": "2027-01-02T13:56:56.898Z",
           "deliveredAt": null
         },
         {
-          "id": "dlv_0myeha4pzhb64nbmbmv",
-          "eventId": "evt_0myeha4pyj84wevpr8j",
+          "id": "dlv_0myehjvi8gy9p3e7k7n",
+          "eventId": "evt_0myehjvi7d7gax5h7nn",
           "type": "snapshot.saved",
           "status": "pending",
           "attempt": 2,
-          "nextAt": "2027-01-02T13:49:57.861Z",
+          "nextAt": "2027-01-02T13:57:32.463Z",
           "responseStatus": 405,
           "lastError": "answered 405",
-          "createdAt": "2027-01-02T13:49:22.151Z",
+          "createdAt": "2027-01-02T13:56:56.768Z",
           "deliveredAt": null
         }
       ],
       "_links": {
         "self": {
-          "href": "https://machines.example.com/api/v1/webhooks/whk_0myeha4p1sggv6tebpu/deliveries"
+          "href": "https://machines.example.com/api/v1/webhooks/whk_0myehjvh6u89gvms25c/deliveries"
         },
         "webhook": {
-          "href": "https://machines.example.com/api/v1/webhooks/whk_0myeha4p1sggv6tebpu"
+          "href": "https://machines.example.com/api/v1/webhooks/whk_0myehjvh6u89gvms25c"
         }
       }
     }
   },
   "POST /api/v1/webhooks/{id}/test": {
     "202": {
-      "id": "dlv_0myehapeybetnhe7dcu",
-      "eventId": "evt_0myehapexsp9d7xch5c",
+      "id": "dlv_0myehkg6r9kbwgvayr9",
+      "eventId": "evt_0myehkg6qjswuvvw6ft",
       "type": "webhook.test",
       "status": "pending",
       "attempt": 0,
-      "nextAt": "2027-01-02T13:49:48.969Z",
+      "nextAt": "2027-01-02T13:57:23.570Z",
       "responseStatus": null,
       "lastError": null,
-      "createdAt": "2027-01-02T13:49:48.969Z",
+      "createdAt": "2027-01-02T13:57:23.570Z",
       "deliveredAt": null
     }
   },
@@ -3898,10 +3898,10 @@
       "denied": [],
       "_links": {
         "self": {
-          "href": "https://machines.example.com/api/v1/machines/mch_0myeha4ahvgg3pme9p9/network"
+          "href": "https://machines.example.com/api/v1/machines/mch_0myehjv2wfbx2wnufbp/network"
         },
         "machine": {
-          "href": "https://machines.example.com/api/v1/machines/mch_0myeha4ahvgg3pme9p9"
+          "href": "https://machines.example.com/api/v1/machines/mch_0myehjv2wfbx2wnufbp"
         }
       }
     }
@@ -3973,7 +3973,7 @@
       "current": "0.9.2",
       "latest": {
         "version": "1.0.0",
-        "checkedAt": "2027-01-02T13:49:48.971Z",
+        "checkedAt": "2027-01-02T13:57:23.572Z",
         "notes": "https://github.com/escalay/loaner/releases/tag/v1.0.0"
       },
       "newer": true,
@@ -4008,7 +4008,7 @@
       "current": "0.9.2",
       "latest": {
         "version": "1.0.0",
-        "checkedAt": "2027-01-02T13:49:48.971Z",
+        "checkedAt": "2027-01-02T13:57:23.572Z",
         "notes": "https://github.com/escalay/loaner/releases/tag/v1.0.0"
       },
       "newer": true,
@@ -4044,37 +4044,6 @@
       "_embedded": {
         "deployments": [
           {
-            "name": "examples-linked",
-            "kind": "preview",
-            "status": "waiting",
-            "step": "upload",
-            "error": null,
-            "framework": null,
-            "url": null,
-            "machine": null,
-            "port": null,
-            "source": "an upload",
-            "env": [],
-            "ttlMinutes": 120,
-            "memoryMiB": 2048,
-            "createdAt": "2027-01-02T13:49:22.153Z",
-            "updatedAt": "2027-01-02T13:49:22.153Z",
-            "_links": {
-              "self": {
-                "href": "https://machines.example.com/api/v1/deployments/examples-linked"
-              },
-              "upload": {
-                "href": "https://machines.example.com/api/v1/deployments/examples-linked/archive"
-              },
-              "logs": {
-                "href": "https://machines.example.com/api/v1/deployments/examples-linked/logs"
-              },
-              "list": {
-                "href": "https://machines.example.com/api/v1/deployments"
-              }
-            }
-          },
-          {
             "name": "examples-site",
             "kind": "preview",
             "status": "waiting",
@@ -4088,8 +4057,8 @@
             "env": [],
             "ttlMinutes": 120,
             "memoryMiB": 2048,
-            "createdAt": "2027-01-02T13:49:22.152Z",
-            "updatedAt": "2027-01-02T13:49:22.152Z",
+            "createdAt": "2027-01-02T13:56:56.769Z",
+            "updatedAt": "2027-01-02T13:56:56.769Z",
             "_links": {
               "self": {
                 "href": "https://machines.example.com/api/v1/deployments/examples-site"
@@ -4099,6 +4068,37 @@
               },
               "logs": {
                 "href": "https://machines.example.com/api/v1/deployments/examples-site/logs"
+              },
+              "list": {
+                "href": "https://machines.example.com/api/v1/deployments"
+              }
+            }
+          },
+          {
+            "name": "examples-linked",
+            "kind": "preview",
+            "status": "waiting",
+            "step": "upload",
+            "error": null,
+            "framework": null,
+            "url": null,
+            "machine": null,
+            "port": null,
+            "source": "an upload",
+            "env": [],
+            "ttlMinutes": 120,
+            "memoryMiB": 2048,
+            "createdAt": "2027-01-02T13:56:56.769Z",
+            "updatedAt": "2027-01-02T13:56:56.769Z",
+            "_links": {
+              "self": {
+                "href": "https://machines.example.com/api/v1/deployments/examples-linked"
+              },
+              "upload": {
+                "href": "https://machines.example.com/api/v1/deployments/examples-linked/archive"
+              },
+              "logs": {
+                "href": "https://machines.example.com/api/v1/deployments/examples-linked/logs"
               },
               "list": {
                 "href": "https://machines.example.com/api/v1/deployments"
@@ -4131,8 +4131,8 @@
       ],
       "ttlMinutes": 120,
       "memoryMiB": 2048,
-      "createdAt": "2027-01-02T13:49:48.973Z",
-      "updatedAt": "2027-01-02T13:49:48.973Z",
+      "createdAt": "2027-01-02T13:57:23.574Z",
+      "updatedAt": "2027-01-02T13:57:23.574Z",
       "_links": {
         "self": {
           "href": "https://machines.example.com/api/v1/deployments/docs-site"
@@ -4148,9 +4148,9 @@
         }
       },
       "upload": {
-        "url": "https://machines.example.com/api/v1/uploads/c8wtzd9zbqbkzqfwwzypcwm3ug4vatma",
-        "expiresAt": "2027-01-02T14:49:48.973Z",
-        "send": "npx -y loaner-sdk deploy <folder> --upload 'https://machines.example.com/api/v1/uploads/c8wtzd9zbqbkzqfwwzypcwm3ug4vatma'   (or: tar -czf - --exclude=node_modules --exclude=.git --exclude='.env*' -C <folder> . | curl -fsS -T - -H 'content-type: application/gzip' 'https://machines.example.com/api/v1/uploads/c8wtzd9zbqbkzqfwwzypcwm3ug4vatma')"
+        "url": "https://machines.example.com/api/v1/uploads/gy5n3gnsdatmuwzmbx9phdhasbktt76h",
+        "expiresAt": "2027-01-02T14:57:23.574Z",
+        "send": "npx -y loaner-sdk deploy <folder> --upload 'https://machines.example.com/api/v1/uploads/gy5n3gnsdatmuwzmbx9phdhasbktt76h'   (or: tar -czf - --exclude=node_modules --exclude=.git --exclude='.env*' -C <folder> . | curl -fsS -T - -H 'content-type: application/gzip' 'https://machines.example.com/api/v1/uploads/gy5n3gnsdatmuwzmbx9phdhasbktt76h')"
       }
     },
     "202": {
@@ -4167,8 +4167,8 @@
       "env": [],
       "ttlMinutes": 120,
       "memoryMiB": 2048,
-      "createdAt": "2027-01-02T13:49:49.212Z",
-      "updatedAt": "2027-01-02T13:49:49.212Z",
+      "createdAt": "2027-01-02T13:57:23.816Z",
+      "updatedAt": "2027-01-02T13:57:23.816Z",
       "_links": {
         "self": {
           "href": "https://machines.example.com/api/v1/deployments/examples-from-git"
@@ -4200,8 +4200,8 @@
       "env": [],
       "ttlMinutes": 120,
       "memoryMiB": 2048,
-      "createdAt": "2027-01-02T13:49:22.152Z",
-      "updatedAt": "2027-01-02T13:49:48.974Z",
+      "createdAt": "2027-01-02T13:56:56.769Z",
+      "updatedAt": "2027-01-02T13:57:23.574Z",
       "_links": {
         "self": {
           "href": "https://machines.example.com/api/v1/deployments/examples-site"
@@ -4236,8 +4236,8 @@
       "env": [],
       "ttlMinutes": 120,
       "memoryMiB": 2048,
-      "createdAt": "2027-01-02T13:49:22.153Z",
-      "updatedAt": "2027-01-02T13:49:22.153Z",
+      "createdAt": "2027-01-02T13:56:56.769Z",
+      "updatedAt": "2027-01-02T13:56:56.769Z",
       "_links": {
         "self": {
           "href": "https://machines.example.com/api/v1/deployments/examples-linked"
@@ -4269,8 +4269,8 @@
       "env": [],
       "ttlMinutes": 120,
       "memoryMiB": 2048,
-      "createdAt": "2027-01-02T13:49:22.153Z",
-      "updatedAt": "2027-01-02T13:49:48.975Z",
+      "createdAt": "2027-01-02T13:56:56.769Z",
+      "updatedAt": "2027-01-02T13:57:23.575Z",
       "_links": {
         "self": {
           "href": "https://machines.example.com/api/v1/deployments/examples-linked"
@@ -4305,8 +4305,8 @@
       "env": [],
       "ttlMinutes": 120,
       "memoryMiB": 2048,
-      "createdAt": "2027-01-02T13:49:22.152Z",
-      "updatedAt": "2027-01-02T13:49:48.974Z",
+      "createdAt": "2027-01-02T13:56:56.769Z",
+      "updatedAt": "2027-01-02T13:57:23.575Z",
       "_links": {
         "self": {
           "href": "https://machines.example.com/api/v1/deployments/examples-site"
@@ -4337,6 +4337,46 @@
       }
     }
   },
+  "GET /api/v1/artifact-guide": {
+    "200": {
+      "topic": "design",
+      "text": "# Design a page\n\nDecide what the reader should know or do in the first five seconds, and give that most of the first screen. A page is\ndone when removing anything would lose something.\n\n## Start from what it is\n\n| Page | First screen |\n|---|---|\n| report or dashboard | the finding as the title, its key figures with their change, the chart that shows it |\n| proposal or document | the conclusion and what the reader must decide, then why |\n| tool, calculator, board, game | the thing itself, ready to use, with sensible values in it |\n| explainer | the mechanism working, its parts labelled in place |\n| invitation, landing page, personal page | one strong picture or object from the subject's own world |\n\n## The theme: a loan slip\n\n`/_loaner/theme-1.css` styles plain HTML, in light and dark and down to a phone. Use it for work pages: reports,\ndashboards, documents, tools. Write elements, not styles:\n\n| Want | Write |\n|---|---|\n| the green head with a torn edge | `<header>` straight in `<body>`: `h1`, a `p`, and a `.stamp` or `.actions` on the right |\n| a date or word that settles something | `<div class=\"stamp\"><small>Due</small>14 Nov</div>`, once on a page |\n| key figures | `.tiles` of `<div><span class=\"figure\">71%</span><span>label</span><small>change</small></div>`; one may be `.strong` |\n| facts on ruled lines | `<dl><div><dt>Owner</dt><dd>Tool desk</dd></div></dl>` |\n| a wide column beside a narrow one | `.split` (one column on a phone); `.columns` for equal ones |\n| a table | `<table>` inside `.scroll`; numbers in `.number` cells |\n| bars | `<ul class=\"bars\"><li style=\"--value:71\"><span>Cargo</span><strong>71%</strong></li></ul>` |\n| a state | `<span class=\"status good\">Returned</span>` (`good`, `warn`, `bad`), always with its word |\n| a board | `.board` of sections, each holding `<article>` cards |\n| section links on a long page | `<nav>` between the header and `<main>` |\n| buttons | `<button>`; `.plain` for every one but the main one; links as buttons take `.button` |\n\nPut the content in `<main>` as `<section>`s with an `h2`. Your own CSS goes in a `<style>` after the link and uses the\ntheme's colours: `--ground`, `--tile`, `--ink`, `--quiet`, `--line`, `--accent`, `--stamp`, `--chart-1` to `--chart-5`.\n\n**When not to use it:** a brand, a named mood or a subject with its own world (a wedding, a game, a café) gets its\nown colours, type and layout. Take them from the subject: its materials, its signs, its print. Pick one idea and\ncarry it through.\n\n## Holds for every page\n\n- Headings say the point (\"Loans rose every week but one\"), not the topic (\"Loans\"). Sentence case.\n- Body text 16 px or more, lines under 70 characters, contrast 4.5:1 or better in light and in dark.\n- Nothing wider than a 360 px screen: wrap rows, put wide tables in `.scroll`, never fix a width in pixels.\n- Controls at least 44 px tall, labelled, with visible focus. Motion short, and off under `prefers-reduced-motion`.\n- Build dialogs with `<dialog>`. Bring back what someone typed after a reload if losing it would hurt.\n- Text from data, files or people goes in with `textContent`, or escaped: never straight into `innerHTML`.\n- Leave out: filler sections, numbers said twice, icons beside every heading, gradients and shadows that carry nothing.\n- Look at it before you call it done, at phone width and in dark, if you have a browser.\n",
+      "topics": [
+        {
+          "topic": "publish",
+          "about": "publish a page, change it, go back; what a page can load"
+        },
+        {
+          "topic": "design",
+          "about": "the first screen, the theme and its classes, rules for every page"
+        },
+        {
+          "topic": "charts",
+          "about": "which chart, its colours, how to draw it"
+        },
+        {
+          "topic": "diagrams",
+          "about": "when to draw one and how, as inline SVG"
+        },
+        {
+          "topic": "starter-dashboard",
+          "about": "a whole page: figures, a line, bars, a table"
+        },
+        {
+          "topic": "starter-document",
+          "about": "a whole page: a decision, facts, a diagram, questions"
+        }
+      ],
+      "_links": {
+        "self": {
+          "href": "https://machines.example.com/api/v1/artifact-guide"
+        },
+        "artifacts": {
+          "href": "https://machines.example.com/api/v1/artifacts"
+        }
+      }
+    }
+  },
   "GET /api/v1/artifacts": {
     "200": {
       "count": 5,
@@ -4348,21 +4388,21 @@
       "_embedded": {
         "artifacts": [
           {
-            "name": "ck5gkmrp3w527rw7frmpzunx",
+            "name": "2vn94n9ng3mz29vsdnj767v5",
             "title": "Doomed",
-            "url": "https://ck5gkmrp3w527rw7frmpzunx.machines.example.com",
+            "url": "https://2vn94n9ng3mz29vsdnj767v5.machines.example.com",
             "version": 1,
-            "createdAt": "2027-01-02T13:49:22.169Z",
-            "updatedAt": "2027-01-02T13:49:22.169Z",
+            "createdAt": "2027-01-02T13:56:56.787Z",
+            "updatedAt": "2027-01-02T13:56:56.787Z",
             "_links": {
               "self": {
-                "href": "https://machines.example.com/api/v1/artifacts/ck5gkmrp3w527rw7frmpzunx"
+                "href": "https://machines.example.com/api/v1/artifacts/2vn94n9ng3mz29vsdnj767v5"
               },
               "file": {
-                "href": "https://machines.example.com/api/v1/artifacts/ck5gkmrp3w527rw7frmpzunx/file"
+                "href": "https://machines.example.com/api/v1/artifacts/2vn94n9ng3mz29vsdnj767v5/file"
               },
               "versions": {
-                "href": "https://machines.example.com/api/v1/artifacts/ck5gkmrp3w527rw7frmpzunx/versions"
+                "href": "https://machines.example.com/api/v1/artifacts/2vn94n9ng3mz29vsdnj767v5/versions"
               },
               "list": {
                 "href": "https://machines.example.com/api/v1/artifacts"
@@ -4370,21 +4410,21 @@
             }
           },
           {
-            "name": "u9zj9nur2hckmuqhd76ejes4",
+            "name": "k473ehgbue6tty2vepd6yykw",
             "title": "Restored",
-            "url": "https://u9zj9nur2hckmuqhd76ejes4.machines.example.com",
+            "url": "https://k473ehgbue6tty2vepd6yykw.machines.example.com",
             "version": 1,
-            "createdAt": "2027-01-02T13:49:22.168Z",
-            "updatedAt": "2027-01-02T13:49:22.168Z",
+            "createdAt": "2027-01-02T13:56:56.786Z",
+            "updatedAt": "2027-01-02T13:56:56.786Z",
             "_links": {
               "self": {
-                "href": "https://machines.example.com/api/v1/artifacts/u9zj9nur2hckmuqhd76ejes4"
+                "href": "https://machines.example.com/api/v1/artifacts/k473ehgbue6tty2vepd6yykw"
               },
               "file": {
-                "href": "https://machines.example.com/api/v1/artifacts/u9zj9nur2hckmuqhd76ejes4/file"
+                "href": "https://machines.example.com/api/v1/artifacts/k473ehgbue6tty2vepd6yykw/file"
               },
               "versions": {
-                "href": "https://machines.example.com/api/v1/artifacts/u9zj9nur2hckmuqhd76ejes4/versions"
+                "href": "https://machines.example.com/api/v1/artifacts/k473ehgbue6tty2vepd6yykw/versions"
               },
               "list": {
                 "href": "https://machines.example.com/api/v1/artifacts"
@@ -4392,21 +4432,21 @@
             }
           },
           {
-            "name": "cwbfk6f26xdqaxnbju8u2cqd",
+            "name": "4qgc5vj5nrbsa4cqxx3qp3wp",
             "title": "Republished",
-            "url": "https://cwbfk6f26xdqaxnbju8u2cqd.machines.example.com",
+            "url": "https://4qgc5vj5nrbsa4cqxx3qp3wp.machines.example.com",
             "version": 1,
-            "createdAt": "2027-01-02T13:49:22.167Z",
-            "updatedAt": "2027-01-02T13:49:22.167Z",
+            "createdAt": "2027-01-02T13:56:56.785Z",
+            "updatedAt": "2027-01-02T13:56:56.785Z",
             "_links": {
               "self": {
-                "href": "https://machines.example.com/api/v1/artifacts/cwbfk6f26xdqaxnbju8u2cqd"
+                "href": "https://machines.example.com/api/v1/artifacts/4qgc5vj5nrbsa4cqxx3qp3wp"
               },
               "file": {
-                "href": "https://machines.example.com/api/v1/artifacts/cwbfk6f26xdqaxnbju8u2cqd/file"
+                "href": "https://machines.example.com/api/v1/artifacts/4qgc5vj5nrbsa4cqxx3qp3wp/file"
               },
               "versions": {
-                "href": "https://machines.example.com/api/v1/artifacts/cwbfk6f26xdqaxnbju8u2cqd/versions"
+                "href": "https://machines.example.com/api/v1/artifacts/4qgc5vj5nrbsa4cqxx3qp3wp/versions"
               },
               "list": {
                 "href": "https://machines.example.com/api/v1/artifacts"
@@ -4414,21 +4454,21 @@
             }
           },
           {
-            "name": "7e25nvhrdnv5xb7xagpufumu",
+            "name": "w76gt9d83qrhqv343tnzx5d8",
             "title": "Edited",
-            "url": "https://7e25nvhrdnv5xb7xagpufumu.machines.example.com",
+            "url": "https://w76gt9d83qrhqv343tnzx5d8.machines.example.com",
             "version": 1,
-            "createdAt": "2027-01-02T13:49:22.166Z",
-            "updatedAt": "2027-01-02T13:49:22.166Z",
+            "createdAt": "2027-01-02T13:56:56.784Z",
+            "updatedAt": "2027-01-02T13:56:56.784Z",
             "_links": {
               "self": {
-                "href": "https://machines.example.com/api/v1/artifacts/7e25nvhrdnv5xb7xagpufumu"
+                "href": "https://machines.example.com/api/v1/artifacts/w76gt9d83qrhqv343tnzx5d8"
               },
               "file": {
-                "href": "https://machines.example.com/api/v1/artifacts/7e25nvhrdnv5xb7xagpufumu/file"
+                "href": "https://machines.example.com/api/v1/artifacts/w76gt9d83qrhqv343tnzx5d8/file"
               },
               "versions": {
-                "href": "https://machines.example.com/api/v1/artifacts/7e25nvhrdnv5xb7xagpufumu/versions"
+                "href": "https://machines.example.com/api/v1/artifacts/w76gt9d83qrhqv343tnzx5d8/versions"
               },
               "list": {
                 "href": "https://machines.example.com/api/v1/artifacts"
@@ -4436,21 +4476,21 @@
             }
           },
           {
-            "name": "kfggqe7yn4gbhf8ugd5hs2uw",
+            "name": "km2qzafryjp52neehq7fzzu7",
             "title": "Team lunch",
-            "url": "https://kfggqe7yn4gbhf8ugd5hs2uw.machines.example.com",
+            "url": "https://km2qzafryjp52neehq7fzzu7.machines.example.com",
             "version": 1,
-            "createdAt": "2027-01-02T13:49:22.165Z",
-            "updatedAt": "2027-01-02T13:49:22.165Z",
+            "createdAt": "2027-01-02T13:56:56.782Z",
+            "updatedAt": "2027-01-02T13:56:56.782Z",
             "_links": {
               "self": {
-                "href": "https://machines.example.com/api/v1/artifacts/kfggqe7yn4gbhf8ugd5hs2uw"
+                "href": "https://machines.example.com/api/v1/artifacts/km2qzafryjp52neehq7fzzu7"
               },
               "file": {
-                "href": "https://machines.example.com/api/v1/artifacts/kfggqe7yn4gbhf8ugd5hs2uw/file"
+                "href": "https://machines.example.com/api/v1/artifacts/km2qzafryjp52neehq7fzzu7/file"
               },
               "versions": {
-                "href": "https://machines.example.com/api/v1/artifacts/kfggqe7yn4gbhf8ugd5hs2uw/versions"
+                "href": "https://machines.example.com/api/v1/artifacts/km2qzafryjp52neehq7fzzu7/versions"
               },
               "list": {
                 "href": "https://machines.example.com/api/v1/artifacts"
@@ -4463,21 +4503,21 @@
   },
   "POST /api/v1/artifacts": {
     "201": {
-      "name": "b8bu8uf68xhyeyq9874j7rst",
+      "name": "dqnp28szwgua26prszmyr3bw",
       "title": "Team lunch",
-      "url": "https://b8bu8uf68xhyeyq9874j7rst.machines.example.com",
+      "url": "https://dqnp28szwgua26prszmyr3bw.machines.example.com",
       "version": 1,
-      "createdAt": "2027-01-02T13:49:48.979Z",
-      "updatedAt": "2027-01-02T13:49:48.979Z",
+      "createdAt": "2027-01-02T13:57:23.579Z",
+      "updatedAt": "2027-01-02T13:57:23.579Z",
       "_links": {
         "self": {
-          "href": "https://machines.example.com/api/v1/artifacts/b8bu8uf68xhyeyq9874j7rst"
+          "href": "https://machines.example.com/api/v1/artifacts/dqnp28szwgua26prszmyr3bw"
         },
         "file": {
-          "href": "https://machines.example.com/api/v1/artifacts/b8bu8uf68xhyeyq9874j7rst/file"
+          "href": "https://machines.example.com/api/v1/artifacts/dqnp28szwgua26prszmyr3bw/file"
         },
         "versions": {
-          "href": "https://machines.example.com/api/v1/artifacts/b8bu8uf68xhyeyq9874j7rst/versions"
+          "href": "https://machines.example.com/api/v1/artifacts/dqnp28szwgua26prszmyr3bw/versions"
         },
         "list": {
           "href": "https://machines.example.com/api/v1/artifacts"
@@ -4502,21 +4542,21 @@
   },
   "GET /api/v1/artifacts/{name}": {
     "200": {
-      "name": "ck5gkmrp3w527rw7frmpzunx",
+      "name": "2vn94n9ng3mz29vsdnj767v5",
       "title": "Doomed",
-      "url": "https://ck5gkmrp3w527rw7frmpzunx.machines.example.com",
+      "url": "https://2vn94n9ng3mz29vsdnj767v5.machines.example.com",
       "version": 1,
-      "createdAt": "2027-01-02T13:49:22.169Z",
-      "updatedAt": "2027-01-02T13:49:22.169Z",
+      "createdAt": "2027-01-02T13:56:56.787Z",
+      "updatedAt": "2027-01-02T13:56:56.787Z",
       "_links": {
         "self": {
-          "href": "https://machines.example.com/api/v1/artifacts/ck5gkmrp3w527rw7frmpzunx"
+          "href": "https://machines.example.com/api/v1/artifacts/2vn94n9ng3mz29vsdnj767v5"
         },
         "file": {
-          "href": "https://machines.example.com/api/v1/artifacts/ck5gkmrp3w527rw7frmpzunx/file"
+          "href": "https://machines.example.com/api/v1/artifacts/2vn94n9ng3mz29vsdnj767v5/file"
         },
         "versions": {
-          "href": "https://machines.example.com/api/v1/artifacts/ck5gkmrp3w527rw7frmpzunx/versions"
+          "href": "https://machines.example.com/api/v1/artifacts/2vn94n9ng3mz29vsdnj767v5/versions"
         },
         "list": {
           "href": "https://machines.example.com/api/v1/artifacts"
@@ -4546,36 +4586,36 @@
           "publishedBy": "tester",
           "files": 1,
           "bytes": 45,
-          "createdAt": "2027-01-02T13:49:22.167Z"
+          "createdAt": "2027-01-02T13:56:56.785Z"
         }
       ],
       "_links": {
         "self": {
-          "href": "https://machines.example.com/api/v1/artifacts/cwbfk6f26xdqaxnbju8u2cqd/versions"
+          "href": "https://machines.example.com/api/v1/artifacts/4qgc5vj5nrbsa4cqxx3qp3wp/versions"
         },
         "artifact": {
-          "href": "https://machines.example.com/api/v1/artifacts/cwbfk6f26xdqaxnbju8u2cqd"
+          "href": "https://machines.example.com/api/v1/artifacts/4qgc5vj5nrbsa4cqxx3qp3wp"
         }
       }
     }
   },
   "POST /api/v1/artifacts/{name}/versions": {
     "201": {
-      "name": "cwbfk6f26xdqaxnbju8u2cqd",
+      "name": "4qgc5vj5nrbsa4cqxx3qp3wp",
       "title": "Republished",
-      "url": "https://cwbfk6f26xdqaxnbju8u2cqd.machines.example.com",
+      "url": "https://4qgc5vj5nrbsa4cqxx3qp3wp.machines.example.com",
       "version": 2,
-      "createdAt": "2027-01-02T13:49:22.167Z",
-      "updatedAt": "2027-01-02T13:49:48.981Z",
+      "createdAt": "2027-01-02T13:56:56.785Z",
+      "updatedAt": "2027-01-02T13:57:23.582Z",
       "_links": {
         "self": {
-          "href": "https://machines.example.com/api/v1/artifacts/cwbfk6f26xdqaxnbju8u2cqd"
+          "href": "https://machines.example.com/api/v1/artifacts/4qgc5vj5nrbsa4cqxx3qp3wp"
         },
         "file": {
-          "href": "https://machines.example.com/api/v1/artifacts/cwbfk6f26xdqaxnbju8u2cqd/file"
+          "href": "https://machines.example.com/api/v1/artifacts/4qgc5vj5nrbsa4cqxx3qp3wp/file"
         },
         "versions": {
-          "href": "https://machines.example.com/api/v1/artifacts/cwbfk6f26xdqaxnbju8u2cqd/versions"
+          "href": "https://machines.example.com/api/v1/artifacts/4qgc5vj5nrbsa4cqxx3qp3wp/versions"
         },
         "list": {
           "href": "https://machines.example.com/api/v1/artifacts"
@@ -4602,21 +4642,21 @@
   },
   "POST /api/v1/artifacts/{name}/edits": {
     "201": {
-      "name": "7e25nvhrdnv5xb7xagpufumu",
+      "name": "w76gt9d83qrhqv343tnzx5d8",
       "title": "Edited",
-      "url": "https://7e25nvhrdnv5xb7xagpufumu.machines.example.com",
+      "url": "https://w76gt9d83qrhqv343tnzx5d8.machines.example.com",
       "version": 2,
-      "createdAt": "2027-01-02T13:49:22.166Z",
-      "updatedAt": "2027-01-02T13:49:48.983Z",
+      "createdAt": "2027-01-02T13:56:56.784Z",
+      "updatedAt": "2027-01-02T13:57:23.583Z",
       "_links": {
         "self": {
-          "href": "https://machines.example.com/api/v1/artifacts/7e25nvhrdnv5xb7xagpufumu"
+          "href": "https://machines.example.com/api/v1/artifacts/w76gt9d83qrhqv343tnzx5d8"
         },
         "file": {
-          "href": "https://machines.example.com/api/v1/artifacts/7e25nvhrdnv5xb7xagpufumu/file"
+          "href": "https://machines.example.com/api/v1/artifacts/w76gt9d83qrhqv343tnzx5d8/file"
         },
         "versions": {
-          "href": "https://machines.example.com/api/v1/artifacts/7e25nvhrdnv5xb7xagpufumu/versions"
+          "href": "https://machines.example.com/api/v1/artifacts/w76gt9d83qrhqv343tnzx5d8/versions"
         },
         "list": {
           "href": "https://machines.example.com/api/v1/artifacts"
@@ -4643,7 +4683,7 @@
   },
   "GET /api/v1/artifacts/{name}/file": {
     "200": {
-      "name": "kfggqe7yn4gbhf8ugd5hs2uw",
+      "name": "km2qzafryjp52neehq7fzzu7",
       "version": 1,
       "liveVersion": 1,
       "path": "index.html",
@@ -4655,31 +4695,31 @@
       "nextOffset": null,
       "_links": {
         "self": {
-          "href": "https://machines.example.com/api/v1/artifacts/kfggqe7yn4gbhf8ugd5hs2uw/file"
+          "href": "https://machines.example.com/api/v1/artifacts/km2qzafryjp52neehq7fzzu7/file"
         },
         "artifact": {
-          "href": "https://machines.example.com/api/v1/artifacts/kfggqe7yn4gbhf8ugd5hs2uw"
+          "href": "https://machines.example.com/api/v1/artifacts/km2qzafryjp52neehq7fzzu7"
         }
       }
     }
   },
   "POST /api/v1/artifacts/{name}/restore": {
     "201": {
-      "name": "u9zj9nur2hckmuqhd76ejes4",
+      "name": "k473ehgbue6tty2vepd6yykw",
       "title": "Restored",
-      "url": "https://u9zj9nur2hckmuqhd76ejes4.machines.example.com",
+      "url": "https://k473ehgbue6tty2vepd6yykw.machines.example.com",
       "version": 2,
-      "createdAt": "2027-01-02T13:49:22.168Z",
-      "updatedAt": "2027-01-02T13:49:48.984Z",
+      "createdAt": "2027-01-02T13:56:56.786Z",
+      "updatedAt": "2027-01-02T13:57:23.585Z",
       "_links": {
         "self": {
-          "href": "https://machines.example.com/api/v1/artifacts/u9zj9nur2hckmuqhd76ejes4"
+          "href": "https://machines.example.com/api/v1/artifacts/k473ehgbue6tty2vepd6yykw"
         },
         "file": {
-          "href": "https://machines.example.com/api/v1/artifacts/u9zj9nur2hckmuqhd76ejes4/file"
+          "href": "https://machines.example.com/api/v1/artifacts/k473ehgbue6tty2vepd6yykw/file"
         },
         "versions": {
-          "href": "https://machines.example.com/api/v1/artifacts/u9zj9nur2hckmuqhd76ejes4/versions"
+          "href": "https://machines.example.com/api/v1/artifacts/k473ehgbue6tty2vepd6yykw/versions"
         },
         "list": {
           "href": "https://machines.example.com/api/v1/artifacts"
@@ -4700,7 +4740,7 @@
   },
   "DELETE /api/v1/machines/{id}": {
     "200": {
-      "id": "mch_0myeha4imh7j4v7mhqw",
+      "id": "mch_0myehjvauqbe8vbfhmf",
       "name": "examples-doomed",
       "status": "stopped",
       "distro": "debian",
@@ -4714,9 +4754,9 @@
         "team": "search",
         "stage": "review"
       },
-      "createdAt": "2027-01-02T13:49:21.886Z",
-      "lastActiveAt": "2027-01-02T13:49:22.424Z",
-      "endedAt": "2027-01-02T13:49:49.201Z",
+      "createdAt": "2027-01-02T13:56:56.502Z",
+      "lastActiveAt": "2027-01-02T13:56:57.059Z",
+      "endedAt": "2027-01-02T13:57:23.802Z",
       "stopReason": "requested",
       "endReason": "deleted",
       "network": {
@@ -4745,7 +4785,7 @@
       "expiresInSeconds": null,
       "_links": {
         "self": {
-          "href": "https://machines.example.com/api/v1/machines/mch_0myeha4imh7j4v7mhqw"
+          "href": "https://machines.example.com/api/v1/machines/mch_0myehjvauqbe8vbfhmf"
         },
         "list": {
           "href": "https://machines.example.com/api/v1/machines"

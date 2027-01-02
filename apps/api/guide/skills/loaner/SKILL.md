@@ -24,6 +24,9 @@ at the deployment's address. Everything it offers is listed in `/llms.txt`.
 | do many steps or a bulk job (every file, every package) in one go | [bulk-work-with-a-script](references/bulk-work-with-a-script.md) |
 | limit what a machine may reach, or find out why a download failed | [network-rules](references/network-rules.md) |
 
+A page with no server or build (a report, a dashboard, a write-up, a small tool) needs no machine: publish_artifact puts it
+online at once. Its playbooks are in the loaner-artifacts skill, and artifact_guide answers them over MCP.
+
 ## Rules
 
 - A `202` or "still running" is not an error: the command goes on in the background. Follow it with get_command

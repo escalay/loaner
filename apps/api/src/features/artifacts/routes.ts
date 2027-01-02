@@ -2,9 +2,12 @@
 import { createRoute, z } from '@hono/zod-openapi'
 import { cursorQuery, HAL_JSON, limitQuery, LinksSchema, pageSchema, problemResponses } from '../../kit/index.js'
 import { isShareName } from '../ports/share.js'
+import { TOPICS } from './guide.js'
 import { INDEX, MAX_FILE_BYTES, MAX_FILES, MAX_VERSION_BYTES } from './files.js'
 
 export const PATH = '/api/v1/artifacts'
+/** Beside the artifacts, not under them, where it would take a name. */
+export const GUIDE_PATH = '/api/v1/artifact-guide'
 export const TAG = 'Artifacts'
 const MIB = 1024 * 1024
 
@@ -88,6 +91,34 @@ const body = <Schema extends z.ZodTypeAny>(schema: Schema) => ({
 })
 
 export const routes = {
+  guide: createRoute({
+    method: 'get',
+    path: GUIDE_PATH,
+    operationId: 'getArtifactGuide',
+    tags: [TAG],
+    summary: 'How to make a good artifact',
+    description:
+      'One topic of the guide: publishing, design and the theme, charts, diagrams, or a whole page to start from. With no topic, where to start and the list of topics.',
+    request: {
+      query: z.object({
+        topic: z.enum(TOPICS).optional().openapi({ description: 'The topic to read.', example: 'design' }),
+      }),
+    },
+    responses: {
+      200: ok(
+        'The topic.',
+        z
+          .object({
+            topic: z.enum(TOPICS).nullable(),
+            text: z.string().openapi({ description: 'Markdown, or the HTML of a starter page.' }),
+            topics: z.array(z.object({ topic: z.enum(TOPICS), about: z.string() })),
+            _links: LinksSchema,
+          })
+          .openapi('ArtifactGuide', { description: 'One topic of the guide to artifacts.' }),
+      ),
+      ...problemResponses(400, 401),
+    },
+  }),
   create: createRoute({
     method: 'post',
     path: PATH,

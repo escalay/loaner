@@ -4,7 +4,7 @@
  * source, not a run of it, so these are warnings and never a refusal.
  */
 import type { ArtifactFile } from './schema.js'
-import { CONTENT_POLICY, fileAt } from './serve.js'
+import { CONTENT_POLICY, opens } from './serve.js'
 
 const DIRECTIVES = Object.fromEntries(
   CONTENT_POLICY.split('; ').map((line) => {
@@ -75,7 +75,7 @@ export const warningsFor = (path: string, source: string, files: ArtifactFile[])
                 : 'publish it as a file of the artifact and use its relative path.'
             }`,
           ]
-    return fileAt(files, decodeURIComponent(url.pathname))
+    return opens(files, decodeURIComponent(url.pathname))
       ? []
       : [`The ${what} "${target}" isn't one of its files: publish it too.`]
   })

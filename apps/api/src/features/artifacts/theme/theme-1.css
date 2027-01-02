@@ -1,0 +1,679 @@
+/* Loaner's theme for artifacts, version 1: a loan slip. Flat tiles, hairline rows, figures that line up, one green for
+   the thing to press, and a red stamp for the date that matters. Write plain HTML; the classes are listed in
+   artifact_guide "design". This file's names never change: a different look is theme-2.css. */
+@import url('https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..700&display=swap');
+
+:root {
+  color-scheme: light dark;
+  --ground: light-dark(#ffffff, #101713);
+  --tile: light-dark(#eff3f0, #18221c);
+  --tile-strong: light-dark(#e1e8e3, #223028);
+  --ink: light-dark(#14201a, #e8efe9);
+  --quiet: light-dark(#54645a, #a3b5a9);
+  --line: light-dark(#d2dbd5, #2e3d34);
+  --accent: light-dark(#2f6b4a, #86cfa5);
+  --on-accent: light-dark(#ffffff, #0d1a12);
+  --stamp: light-dark(#a93226, #f2938a);
+  --good: light-dark(#1f7a4d, #5cb584);
+  --warn: light-dark(#8a5a00, #e0aa4a);
+  --bad: light-dark(#a93226, #f2938a);
+  --chart-1: light-dark(#1f7a4d, #4fa377);
+  --chart-2: light-dark(#c47f0e, #c98a1f);
+  --chart-3: light-dark(#3a78c2, #4f8fd6);
+  --chart-4: light-dark(#c04a3a, #d9604f);
+  --chart-5: light-dark(#8a63bd, #a07cd6);
+  --gap: clamp(16px, 4vw, 40px);
+  --font: 'Archivo', 'Helvetica Neue', Arial, sans-serif;
+  --mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+}
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  min-width: 0;
+}
+html {
+  scroll-padding-top: 72px;
+  -webkit-text-size-adjust: 100%;
+}
+body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--ink);
+  font: 400 16px/1.55 var(--font);
+  font-variant-numeric: tabular-nums;
+  overflow-x: clip;
+}
+
+/* Blocks sit on one column as wide as the page allows; prose keeps to a readable line. */
+body > :where(header, main, footer, section, nav) {
+  padding-inline: max(var(--gap), calc((100% - 1160px) / 2));
+}
+main {
+  padding-block: var(--gap) calc(var(--gap) * 2);
+}
+:where(p, ul, ol, dl, figure, blockquote, pre, table) {
+  margin: 0;
+}
+:where(main, section, article, figure, div, td, dd, details)
+  > *
+  + :where(p, ul, ol, dl, figure, blockquote, pre, table, form, div, svg, h3) {
+  margin-top: 18px;
+}
+:where(h1, h2, h3) + * {
+  margin-top: 14px;
+}
+main > * + section {
+  margin-top: calc(var(--gap) * 1.5);
+}
+figcaption {
+  margin-top: 10px;
+}
+:where(p, li, blockquote) {
+  max-width: 68ch;
+  text-wrap: pretty;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  text-wrap: balance;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+h1 {
+  font-size: clamp(32px, 6vw, 52px);
+  line-height: 1.04;
+  font-stretch: 88%;
+}
+h2 {
+  font-size: clamp(22px, 3vw, 28px);
+  line-height: 1.15;
+  font-stretch: 92%;
+}
+h3 {
+  font-size: 18px;
+  line-height: 1.3;
+}
+small,
+.quiet,
+figcaption,
+caption {
+  color: var(--quiet);
+}
+small,
+figcaption,
+caption {
+  font-size: 14px;
+}
+a {
+  color: var(--accent);
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+a:hover {
+  text-decoration-thickness: 2px;
+}
+hr {
+  border: 0;
+  border-top: 1px solid var(--line);
+  margin-block: var(--gap);
+}
+img,
+svg,
+video {
+  max-width: 100%;
+  height: auto;
+  display: block;
+}
+mark {
+  background: color-mix(in oklab, var(--chart-2) 28%, transparent);
+  color: inherit;
+}
+blockquote {
+  padding-left: 20px;
+  font-size: 20px;
+  line-height: 1.4;
+}
+code,
+pre,
+kbd {
+  font-family: var(--mono);
+  font-size: 0.9em;
+}
+code {
+  background: var(--tile);
+  padding: 1px 5px;
+  overflow-wrap: anywhere;
+}
+pre {
+  background: var(--tile);
+  padding: 16px;
+  overflow-x: auto;
+}
+pre code {
+  background: none;
+  padding: 0;
+}
+
+/* The slip's head: the title on green, torn off along its lower edge. */
+body > header {
+  --tear: 7px;
+  position: relative;
+  background: light-dark(#2f6b4a, #1d4530);
+  color: #ffffff;
+  padding-block: clamp(28px, 5vw, 56px) calc(clamp(24px, 4vw, 44px) + var(--tear));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px var(--gap);
+  align-items: end;
+  -webkit-mask: radial-gradient(circle at 50% 100%, #0000 var(--tear), #000 calc(var(--tear) + 0.5px)) 50% 100% /
+    calc(var(--tear) * 3) 100% repeat-x;
+  mask: radial-gradient(circle at 50% 100%, #0000 var(--tear), #000 calc(var(--tear) + 0.5px)) 50% 100% /
+    calc(var(--tear) * 3) 100% repeat-x;
+}
+body > header > :where(h1, p, nav) {
+  grid-column: 1;
+}
+body > header :where(p, small, .quiet) {
+  color: #dcebe2;
+}
+body > header p {
+  font-size: 18px;
+  max-width: 60ch;
+}
+body > header a:not(.button) {
+  color: inherit;
+}
+body > header > :where(.stamp, .actions) {
+  grid-column: 2;
+  grid-row: 1 / span 3;
+  align-self: center;
+}
+body > header .button,
+body > header button {
+  background: #ffffff;
+  color: #1c4630;
+}
+
+/* A date or a word that settles something: due, signed, returned. */
+.stamp {
+  display: inline-grid;
+  justify-items: center;
+  padding: 8px 14px;
+  border: 2px solid currentColor;
+  outline: 1px solid currentColor;
+  outline-offset: 2px;
+  color: var(--stamp);
+  font-weight: 700;
+  font-stretch: 82%;
+  font-size: 20px;
+  line-height: 1.15;
+  rotate: -3deg;
+}
+.stamp small {
+  color: inherit;
+  font-weight: 500;
+  font-size: 13px;
+}
+body > header .stamp {
+  color: #ffffff;
+  margin-right: 6px;
+}
+
+/* Facts: a label and its value on one ruled line. */
+dl {
+  border-top: 1px solid var(--line);
+}
+dl > div {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 5fr);
+  gap: 4px 20px;
+  padding-block: 11px;
+  border-bottom: 1px solid var(--line);
+}
+dt {
+  color: var(--quiet);
+}
+dd {
+  margin: 0;
+}
+
+/* Tiles share one tone and a one pixel gap. The figure leads, its label under it. */
+/* They fill their last row whatever their number. */
+.tiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1px;
+}
+.tiles > * {
+  flex: 1 1 150px;
+  background: var(--tile);
+  padding: 20px;
+  margin: 0;
+  display: grid;
+  align-content: start;
+  gap: 4px;
+}
+.tiles > .strong {
+  background: light-dark(#1c4630, #24563b);
+  color: #ffffff;
+}
+.tiles > .strong :where(small, .quiet, p) {
+  color: #dcebe2;
+}
+.figure {
+  font-size: clamp(30px, 4.5vw, 44px);
+  line-height: 1.05;
+  font-weight: 600;
+  font-stretch: 84%;
+  letter-spacing: -0.02em;
+}
+
+/* Two columns that become one on a phone: the wide one first. */
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 4fr);
+  gap: var(--gap);
+  align-items: start;
+}
+.split > * {
+  margin-top: 0;
+}
+.columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: var(--gap);
+}
+.columns > * {
+  margin-top: 0;
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+.row > .end {
+  margin-left: auto;
+}
+.scroll {
+  overflow-x: auto;
+}
+/* A diagram keeps its words readable: it scrolls on a phone and stops growing on a wide screen. */
+.scroll > svg {
+  min-width: 600px;
+  max-width: 760px;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+caption {
+  text-align: left;
+  padding-bottom: 8px;
+}
+th {
+  text-align: left;
+  font-weight: 500;
+  color: var(--quiet);
+  font-size: 14px;
+  vertical-align: bottom;
+}
+th,
+td {
+  padding: 11px 16px 11px 0;
+  border-bottom: 1px solid var(--line);
+}
+th:last-child,
+td:last-child {
+  padding-right: 0;
+}
+thead th {
+  border-bottom-color: var(--ink);
+}
+tbody th {
+  color: var(--ink);
+  font-size: inherit;
+  vertical-align: baseline;
+}
+td {
+  vertical-align: baseline;
+}
+.number {
+  text-align: right;
+  white-space: nowrap;
+}
+.number:not(:last-child) {
+  padding-right: 32px;
+}
+tbody tr:hover {
+  background: color-mix(in oklab, var(--tile) 60%, transparent);
+}
+
+/* Bars made of rows: set --value from 0 to 100 on each. */
+.bars {
+  display: grid;
+  gap: 12px;
+  list-style: none;
+  padding: 0;
+}
+.bars > li {
+  display: grid;
+  grid-template-columns: minmax(84px, 2fr) minmax(0, 7fr) auto;
+  gap: 14px;
+  align-items: center;
+  max-width: none;
+}
+.bars > li::before {
+  content: '';
+  order: 1;
+  height: 18px;
+  width: calc(var(--value) * 1%);
+  min-width: 2px;
+  background: var(--color, var(--chart-1));
+}
+.bars > li > :last-child {
+  order: 2;
+}
+
+button,
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 18px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font: 600 16px/1.2 var(--font);
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color 150ms ease-out,
+    scale 120ms ease-out;
+}
+button:hover,
+.button:hover {
+  background: color-mix(in oklab, var(--accent) 86%, var(--ink));
+}
+button:active,
+.button:active {
+  scale: 0.98;
+}
+button.plain,
+.button.plain {
+  background: var(--tile-strong);
+  color: var(--ink);
+}
+button.plain:hover,
+.button.plain:hover {
+  background: color-mix(in oklab, var(--tile-strong) 88%, var(--ink));
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+label {
+  display: grid;
+  gap: 6px;
+  font-weight: 500;
+}
+label:has(> :is([type='checkbox'], [type='radio'])) {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 400;
+}
+input,
+select,
+textarea {
+  width: 100%;
+  min-height: 44px;
+  padding: 9px 12px;
+  border: 1px solid color-mix(in oklab, var(--quiet) 75%, var(--ground));
+  border-radius: 6px;
+  background: var(--ground);
+  color: var(--ink);
+  font: 400 16px/1.4 var(--font);
+}
+textarea {
+  min-height: 96px;
+  resize: vertical;
+}
+:is([type='checkbox'], [type='radio']) {
+  width: 20px;
+  min-height: 20px;
+  height: 20px;
+  flex: none;
+  accent-color: var(--accent);
+}
+[type='range'] {
+  padding: 0;
+  border: 0;
+  accent-color: var(--accent);
+}
+progress {
+  width: 100%;
+  height: 10px;
+  accent-color: var(--accent);
+}
+form {
+  display: grid;
+  gap: 16px;
+  max-width: 560px;
+}
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+body > header :focus-visible {
+  outline-color: #ffffff;
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+.status::before {
+  content: '';
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--quiet);
+}
+.status.good::before {
+  background: var(--good);
+}
+.status.warn::before {
+  background: var(--warn);
+}
+.status.bad::before {
+  background: var(--bad);
+}
+.note {
+  background: var(--tile);
+  padding: 16px 20px;
+  max-width: none;
+}
+
+/* A board: lanes side by side, scrolling sideways when they don't fit. */
+.board {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(250px, 1fr);
+  gap: 1px;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+}
+.board > * {
+  background: var(--tile);
+  padding: 16px;
+  margin: 0;
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  scroll-snap-align: start;
+}
+.board article {
+  background: var(--ground);
+  padding: 12px 14px;
+  display: grid;
+  gap: 4px;
+}
+
+details {
+  border-bottom: 1px solid var(--line);
+}
+details:first-of-type {
+  border-top: 1px solid var(--line);
+}
+summary {
+  padding-block: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+details > :not(summary) {
+  margin-bottom: 16px;
+}
+
+dialog {
+  border: 0;
+  border-radius: 10px;
+  padding: 24px;
+  width: min(520px, calc(100vw - 32px));
+  background: var(--ground);
+  color: var(--ink);
+  box-shadow: 0 24px 64px rgb(0 0 0 / 0.28);
+}
+dialog::backdrop {
+  background: rgb(10 20 14 / 0.5);
+}
+
+/* A long page's section links. */
+main > nav,
+body > nav {
+  display: flex;
+  gap: 20px;
+  overflow-x: auto;
+  padding-block: 10px;
+  border-bottom: 1px solid var(--line);
+  background: var(--ground);
+}
+main > nav a,
+body > nav a {
+  flex: none;
+  color: var(--ink);
+  text-decoration: none;
+  padding-block: 6px;
+}
+main > nav a:hover,
+body > nav a:hover {
+  color: var(--accent);
+  text-decoration: underline;
+}
+@media (min-width: 900px) {
+  body > nav {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+  }
+}
+
+body > footer {
+  padding-block: 24px 40px;
+  border-top: 1px solid var(--line);
+  color: var(--quiet);
+  font-size: 14px;
+}
+
+/* Charts drawn as inline SVG take their colours from the page. */
+svg text {
+  font-family: var(--font);
+  fill: var(--quiet);
+  font-size: 13px;
+}
+svg .axis {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+svg .line {
+  fill: none;
+  stroke: var(--chart-1);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+/* What a container spaces itself takes no margin of its own. */
+:is(.tiles, .split, .columns, .row, .board, .bars, form, label, .stamp, dl > div, body > header) > * {
+  margin-top: 0;
+}
+:is(.tiles > *, .board > *, .board article) > * {
+  margin-top: 0;
+}
+
+@media (max-width: 760px) {
+  .split {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px;
+  }
+  .number:not(:last-child) {
+    padding-right: 12px;
+  }
+  body > header {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  body > header > :where(.stamp, .actions) {
+    grid-column: 1;
+    grid-row: auto;
+    justify-self: start;
+    margin-top: 8px;
+    margin-left: 4px;
+  }
+  table {
+    font-size: 15px;
+  }
+  th,
+  td {
+    padding-right: 10px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+@media print {
+  :root {
+    color-scheme: light;
+  }
+  body > header {
+    -webkit-mask: none;
+    mask: none;
+    print-color-adjust: exact;
+  }
+  body > nav,
+  button {
+    display: none;
+  }
+}

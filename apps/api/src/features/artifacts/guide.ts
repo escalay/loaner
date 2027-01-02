@@ -1,0 +1,40 @@
+/**
+ * What artifact_guide answers: the loaner-artifacts skill's playbooks, one topic at a time, and whole pages to start
+ * from. The same text the skill ships, for an agent that reached Loaner over MCP alone.
+ */
+import { readFileSync } from 'node:fs'
+import { GUIDE_FILES } from '../../guide.gen.js'
+
+const SKILL = 'skills/loaner-artifacts'
+const starter = (name: string) => readFileSync(new URL(`./starters/${name}.html`, import.meta.url), 'utf8')
+
+export const THEME = '/_loaner/theme-1.css'
+export const themeCss = () => readFileSync(new URL('./theme/theme-1.css', import.meta.url), 'utf8')
+
+/** Each topic: what it is for, and its text. */
+export const GUIDE_TOPICS = {
+  publish: { about: 'publish a page, change it, go back; what a page can load', file: 'references/publish-a-page.md' },
+  design: {
+    about: 'the first screen, the theme and its classes, rules for every page',
+    file: 'references/design-a-page.md',
+  },
+  charts: { about: 'which chart, its colours, how to draw it', file: 'references/draw-a-chart.md' },
+  diagrams: { about: 'when to draw one and how, as inline SVG', file: 'references/draw-a-diagram.md' },
+  'starter-dashboard': { about: 'a whole page: figures, a line, bars, a table', starter: 'dashboard' },
+  'starter-document': { about: 'a whole page: a decision, facts, a diagram, questions', starter: 'document' },
+} as const
+export type GuideTopic = keyof typeof GUIDE_TOPICS
+export const TOPICS = Object.keys(GUIDE_TOPICS) as [GuideTopic, ...GuideTopic[]]
+
+const fileText = (path: string) => {
+  const text = (GUIDE_FILES as Record<string, string>)[`${SKILL}/${path}`]
+  if (text === undefined) throw new Error(`The guide has no ${SKILL}/${path}: run pnpm guide`)
+  return text
+}
+
+/** One topic's text, or the start page when none is named. */
+export const guideText = (topic?: GuideTopic) => {
+  if (!topic) return fileText('SKILL.md').replace(/^---[\s\S]*?\n---\n+/, '')
+  const found = GUIDE_TOPICS[topic]
+  return 'starter' in found ? starter(found.starter) : fileText(found.file)
+}

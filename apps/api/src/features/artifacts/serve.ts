@@ -5,6 +5,7 @@
  */
 import type { PortHosts } from '../ports/share.js'
 import { INDEX, RESERVED_PATH } from './files.js'
+import { THEME, themeCss } from './guide.js'
 import type { ArtifactFile } from './schema.js'
 import type { Artifacts } from './store.js'
 
@@ -44,6 +45,11 @@ export const fileAt = (files: ArtifactFile[], path: string) => {
     .find(Boolean)
 }
 
+/** What Loaner itself serves on every artifact's host, by path. */
+const OWN_FILES = new Map([[THEME, themeCss()]])
+/** Whether a path opens something: one of the artifact's files, or one of Loaner's own. */
+export const opens = (files: ArtifactFile[], path: string) => OWN_FILES.has(path) || Boolean(fileAt(files, path))
+
 /** A path as it was typed, or undefined when it isn't valid. */
 const decoded = (path: string) => {
   try {
@@ -75,6 +81,11 @@ export const artifactServer =
     if (request.method !== 'GET' && request.method !== 'HEAD')
       return answer(405, 'An artifact is read with GET.', { allow: 'GET, HEAD' })
     const path = decoded(url.pathname)
+    const own = path === undefined ? undefined : OWN_FILES.get(path)
+    if (own !== undefined)
+      return new Response(request.method === 'HEAD' ? null : own, {
+        headers: { ...HEADERS, 'content-type': 'text/css; charset=utf-8', 'cache-control': 'public, max-age=3600' },
+      })
     if (path === undefined || path.startsWith(`/${RESERVED_PATH}/`)) return answer(404, 'Nothing is here.')
     const file = fileAt(await artifacts.filesOf(row.name, row.version), path)
     if (!file) return answer(404, 'This artifact has no such file.')

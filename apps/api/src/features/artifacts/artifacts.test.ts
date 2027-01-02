@@ -171,6 +171,30 @@ describe('an artifact', () => {
   })
 })
 
+describe('the guide', () => {
+  it('answers every topic, and its starter pages publish with no warnings', async () => {
+    const { topics } = (await api('/api/v1/artifact-guide')).body
+    for (const { topic } of topics) {
+      const { status, body } = await api(`/api/v1/artifact-guide?topic=${topic}`)
+      expect([topic, status, body.text.length > 500]).toEqual([topic, 200, true])
+      if (!topic.startsWith('starter-')) continue
+      const made = await publish({ path: 'index.html', content: body.text })
+      expect([topic, made.warnings]).toEqual([topic, []])
+    }
+  })
+
+  it('names only classes and colours the theme has', async () => {
+    const { url } = await publish(index('Themed'))
+    const css = await (await visit(url, '/_loaner/theme-1.css')).text()
+    const { text } = (await api('/api/v1/artifact-guide?topic=design')).body
+    const named = [
+      ...[...text.matchAll(/`(\.[a-z]+)`/g)].map(([, name]) => name),
+      ...[...text.matchAll(/`(--[a-z0-9-]+)`/g)].map(([, name]) => `${name}:`),
+    ].filter((name) => name !== '.actions')
+    expect(named.filter((name) => !css.includes(name))).toEqual([])
+  })
+})
+
 describe('the warnings a publish gives', () => {
   const files = [
     { path: 'index.html', sha256: '', bytes: 0, type: '' },
