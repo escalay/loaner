@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.10.0](https://github.com/escalay/loaner/compare/v0.9.2...v0.10.0) (2027-01-02)
+
+
+### Features
+
+* artifacts, and a password on any url ([#115](https://github.com/escalay/loaner/issues/115)) ([8335890](https://github.com/escalay/loaner/commit/83358900c2ad5d815e464e710fcf5ce2019adc7c))
+
 ## [0.9.2](https://github.com/escalay/loaner/compare/v0.9.1...v0.9.2) (2026-12-31)
 
 
