@@ -54,5 +54,7 @@ were running are marked lost. Wasm machines run inside the server, so an update 
 - A newer version that never came up leaves its copy behind; the version that starts next puts it back first, and
   keeps what the failed one left as `backups/failed-<version>.sqlite`.
 
+For a copy off this server, see [backups.md](backups.md).
+
 The updater and its contract with an app are [escalay/selfhost-kit](https://github.com/escalay/selfhost-kit)'s.
 `LOANER_UPDATER=0` in `.env` runs Loaner without it.
