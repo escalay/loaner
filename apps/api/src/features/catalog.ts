@@ -15,6 +15,11 @@ export const CATALOG = defineFeatures({
     title: 'Usage report',
     description: 'One anonymous report a day to Loaner’s makers: counts in ranges, never names (docs/telemetry.md).',
   },
+  artifacts: {
+    title: 'Artifacts',
+    description: 'Pages online at a URL of their own the moment they are published, with every version kept.',
+    default: false,
+  },
   // kit:catalog
 })
 

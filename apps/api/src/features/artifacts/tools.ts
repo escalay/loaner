@@ -1,0 +1,200 @@
+/** The artifacts MCP tools: each one call to a route. */
+import { z } from '@hono/zod-openapi'
+import { mcpTool, type McpTool } from '../../kit/mcp/index.js'
+import { numbered } from '../files/edit.js'
+import type { ArtifactSchema, EditedSchema, PublishedSchema, routes } from './routes.js'
+import { PATH } from './routes.js'
+
+type Artifact = z.infer<typeof ArtifactSchema>
+type Published = z.infer<typeof PublishedSchema>
+type Edited = z.infer<typeof EditedSchema>
+
+const name = z.string().describe('The artifact’s name (list_artifacts shows them).')
+const baseVersion = z
+  .number()
+  .int()
+  .min(1)
+  .describe('The version you are changing, from your last publish, read_artifact or get_artifact.')
+const label = z.string().optional().describe('What changed, in a few words.')
+const at = (artifact: string, rest = '') => `${PATH}/${encodeURIComponent(artifact)}${rest}`
+
+const line = (a: Artifact) => `${a.name} · ${a.title} · version ${a.version} · ${a.url}`
+const published = (a: Published) =>
+  [
+    `"${a.title}" is online at ${a.url} (name ${a.name}, version ${a.version}, ${a.files.length} ${a.files.length === 1 ? 'file' : 'files'}).`,
+    ...(a.warnings.length ? ['Fix before you share it:', ...a.warnings.map((warning) => `- ${warning}`)] : []),
+    `To change it: edit_artifact or publish_artifact with name "${a.name}" and baseVersion ${a.version}.`,
+  ].join('\n')
+
+export const tools: McpTool[] = [
+  mcpTool({
+    name: 'publish_artifact',
+    title: 'Publish an artifact',
+    description:
+      'Puts a web page online at once at a URL of its own, and publishes new versions of it: a report, dashboard, tracker, document, tool, game or any page made to be looked at or used. No machine and no build. New: files with an index.html (complete HTML; styles, scripts, images and data may be more files, loaded by relative path). A new version: name and baseVersion with only the files that changed. The answer has the URL, the version, and warnings about anything that would quietly fail. For an app with a server or a build step use deploy_app.',
+    input: z.object({
+      files: z
+        .array(
+          z.object({
+            path: z.string().describe('e.g. index.html, css/site.css, data/sales.csv.'),
+            content: z.string().describe('The whole file as text, or base64 with encoding "base64".'),
+            encoding: z.enum(['utf8', 'base64']).optional(),
+          }),
+        )
+        .describe('The files to publish.'),
+      name: z
+        .string()
+        .optional()
+        .describe(
+          'With baseVersion: the artifact to change. Without: a name to have in the URL, which people can guess; leave it out for a random, private one.',
+        ),
+      baseVersion: baseVersion.optional().describe('Only for a new version of an artifact: the version you changed.'),
+      title: z.string().optional().describe('Default: the page’s <title>.'),
+      label,
+      remove: z.array(z.string()).optional().describe('New version only: paths to drop.'),
+      replace: z.boolean().optional().describe('New version only: keep nothing but the files sent here.'),
+    }),
+    annotations: { openWorldHint: false },
+    cli: {
+      name: 'artifact publish',
+      examples: [
+        {
+          run: `artifact publish --files '[{"path":"index.html","content":"<h1>Hello</h1>"}]'`,
+          about: 'A page online at once',
+        },
+      ],
+    },
+    call: ({ name: artifact, baseVersion: base, remove, replace, ...rest }) =>
+      artifact !== undefined && base !== undefined
+        ? { method: 'POST', path: at(artifact, '/versions'), body: { ...rest, baseVersion: base, remove, replace } }
+        : { method: 'POST', path: PATH, body: { ...rest, name: artifact } },
+    summarize: published,
+  }),
+  mcpTool({
+    name: 'edit_artifact',
+    title: 'Change part of an artifact',
+    description:
+      'Replaces exact pieces of text in one file of an artifact and publishes the result as one new version, without sending the whole page again. Each oldText must be in the file once (add surrounding text to make it unique, or set replaceAll); if one isn’t, nothing is published.',
+    input: z.object({
+      name,
+      baseVersion,
+      edits: z
+        .array(
+          z.object({
+            oldText: z.string().describe('The text as it is in the file now.'),
+            newText: z.string().describe('What takes its place; empty removes it.'),
+            replaceAll: z.boolean().optional(),
+          }),
+        )
+        .describe('Applied in order.'),
+      path: z.string().optional().describe('The file (index.html by default).'),
+      label,
+    }),
+    annotations: { openWorldHint: false },
+    cli: {
+      name: 'artifact edit',
+      examples: [
+        {
+          run: `artifact edit <name> --base-version 3 --edits '[{"oldText":"Draft","newText":"Final"}]'`,
+          about: 'One word changed',
+        },
+      ],
+    },
+    call: ({ name: artifact, ...rest }) => ({ method: 'POST', path: at(artifact, '/edits'), body: rest }),
+    summarize: (a: Edited) =>
+      [published(a), ...a.snippets.map((snippet) => numbered(snippet.text, snippet.startLine))].join('\n\n'),
+  }),
+  mcpTool({
+    name: 'read_artifact',
+    title: 'Read an artifact’s file',
+    description:
+      'The source of one file of an artifact, with the version it is from: read it before you change an artifact you didn’t just publish. Long files come in parts (offset, limit). get_artifact lists its files.',
+    input: z.object({
+      name,
+      path: z.string().optional().describe('The file (index.html by default).'),
+      version: z.number().int().min(1).optional().describe('An earlier version (the live one by default).'),
+      offset: z.number().int().min(1).optional().describe('The first line to read.'),
+      limit: z.number().int().min(1).optional().describe('At most this many lines.'),
+    }),
+    annotations: { readOnlyHint: true, openWorldHint: false },
+    cli: { name: 'artifact read', examples: [{ run: 'artifact read <name>', about: 'Its page’s source' }] },
+    call: ({ name: artifact, ...query }) => ({ path: at(artifact, '/file'), query }),
+    summarize: (f: z.infer<(typeof routes.read)['responses'][200]['content']['application/hal+json']['schema']>) =>
+      [
+        `${f.path} of ${f.name}, version ${f.version}${f.version === f.liveVersion ? ' (live: send it as baseVersion)' : ` (the live one is ${f.liveVersion})`}, ${f.bytes} bytes${f.encoding === 'base64' ? ', as base64' : ''}${f.nextOffset ? `. Read on with offset ${f.nextOffset} (${f.totalLines} lines)` : ''}:`,
+        f.content,
+      ].join('\n'),
+  }),
+  mcpTool({
+    name: 'get_artifact',
+    title: 'An artifact',
+    description: 'Its URL, live version, files and warnings, without the files’ content.',
+    input: z.object({ name }),
+    annotations: { readOnlyHint: true, openWorldHint: false },
+    cli: { name: 'artifact view', examples: [{ run: 'artifact view <name>', about: 'Its URL, version and files' }] },
+    call: ({ name: artifact }) => ({ path: at(artifact) }),
+    summarize: (a: Published) =>
+      [
+        line(a),
+        ...a.files.map((file) => `- ${file.path} (${file.bytes} bytes)`),
+        ...a.warnings.map((one) => `! ${one}`),
+      ].join('\n'),
+  }),
+  mcpTool({
+    name: 'list_artifacts',
+    title: 'Artifacts',
+    description: 'Your artifacts with their titles, versions and URLs, the newest first.',
+    input: z.object({
+      limit: z.number().int().min(1).max(100).optional().describe('At most this many (default 50).'),
+      cursor: z.string().optional().describe('Where the next page starts.'),
+    }),
+    annotations: { readOnlyHint: true, openWorldHint: false },
+    cli: { name: 'artifact list', examples: [{ run: 'artifact list', about: 'Everything published' }] },
+    call: (query) => ({ path: PATH, query }),
+    summarize: (page: { _embedded: { artifacts: Artifact[] } }) =>
+      page._embedded.artifacts.map(line).join('\n') || 'No artifacts yet. publish_artifact makes one.',
+  }),
+  mcpTool({
+    name: 'list_artifact_versions',
+    title: 'An artifact’s versions',
+    description: 'Every version kept of an artifact, with what changed and when. restore_artifact goes back to one.',
+    input: z.object({ name }),
+    annotations: { readOnlyHint: true, openWorldHint: false },
+    cli: {
+      name: 'artifact versions',
+      examples: [{ run: 'artifact versions <name>', about: 'What changed, and when' }],
+    },
+    call: ({ name: artifact }) => ({ path: at(artifact, '/versions') }),
+    summarize: (r: { versions: { version: number; live: boolean; label: string | null; createdAt: string }[] }) =>
+      r.versions
+        .map(
+          (v) =>
+            `${v.version}${v.live ? ' (live)' : ''} · ${v.createdAt.slice(0, 16)}${v.label ? ` · ${v.label}` : ''}`,
+        )
+        .join('\n'),
+  }),
+  mcpTool({
+    name: 'restore_artifact',
+    title: 'Go back to an earlier version',
+    description:
+      'Publishes an earlier version’s files again as a new version, at the same URL. Nothing published since is lost.',
+    input: z.object({ name, baseVersion, version: z.number().int().min(1).describe('The version to go back to.') }),
+    annotations: { openWorldHint: false },
+    cli: {
+      name: 'artifact restore',
+      examples: [{ run: 'artifact restore <name> --base-version 5 --version 3', about: 'Back to version 3' }],
+    },
+    call: ({ name: artifact, ...rest }) => ({ method: 'POST', path: at(artifact, '/restore'), body: rest }),
+    summarize: published,
+  }),
+  mcpTool({
+    name: 'delete_artifact',
+    title: 'Delete an artifact',
+    description: 'Deletes an artifact with every version, for good; its URL stops working. Only when the user asks.',
+    input: z.object({ name }),
+    annotations: { destructiveHint: true, idempotentHint: true, openWorldHint: false },
+    cli: { name: 'artifact delete', examples: [{ run: 'artifact delete <name> --yes', about: 'Delete it for good' }] },
+    call: ({ name: artifact }) => ({ method: 'DELETE', path: at(artifact) }),
+    summarize: () => 'Deleted: its URL answers 404 now.',
+  }),
+]

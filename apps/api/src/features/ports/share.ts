@@ -257,13 +257,25 @@ export const registerSharing = async (
  * authority for a name nobody shared. With no domain set, the host must sit under `publicHost`.
  */
 export const tlsAsk =
-  ({ db, hosts, publicHost }: { db: Db; hosts: PortHosts; publicHost?: string }) =>
+  ({
+    db,
+    hosts,
+    publicHost,
+    alsoServed,
+  }: {
+    db: Db
+    hosts: PortHosts
+    publicHost?: string
+    /** Whether something other than a port answers at this name (an artifact). */
+    alsoServed?: (slug: string) => Promise<boolean>
+  }) =>
   async (request: Request): Promise<Response | undefined> => {
     const url = new URL(request.url)
     if (url.pathname !== TLS_ASK) return undefined
     const slug = hosts.slugOf(url.searchParams.get('domain') ?? '', publicHost ?? '')
     const [row] = slug ? await db.select().from(sharedPorts).where(eq(sharedPorts.slug, slug)) : []
-    return new Response(null, { status: row ? 200 : 404 })
+    const served = Boolean(row) || Boolean(slug && (await alsoServed?.(slug)))
+    return new Response(null, { status: served ? 200 : 404 })
   }
 
 /**

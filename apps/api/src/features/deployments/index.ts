@@ -26,6 +26,7 @@ import { isShareName, portHosts, shareAs, shareUrl, unshareName } from '../ports
 import { commandsRepo } from '../commands/repo.js'
 import { templatesRepo } from '../templates/repo.js'
 import type { Feature } from '../index.js'
+import { artifactsRepo } from '../artifacts/repo.js'
 import { runPipeline } from './pipeline.js'
 import { superviseDeployments } from './supervisor.js'
 import { deploymentsRepo } from './repo.js'
@@ -583,7 +584,7 @@ export const feature: Feature = {
           detail: `memoryMiB ${input.memoryMiB} is more than this server gives a machine (${maxMemoryMiB}).`,
         })
       const existing = await repo.get(input.name)
-      if (existing && !parts.access.canSee(c, existing.owner))
+      if ((existing && !parts.access.canSee(c, existing.owner)) || (await artifactsRepo(db).get(input.name)))
         throw new ProblemError('conflict', { detail: `"${input.name}" is taken. Pick another name.` })
       if (input.machine) {
         const source = await parts.machines.row(input.machine.id)

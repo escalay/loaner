@@ -57,6 +57,8 @@ import { createAccess, type Access } from './features/access/access.js'
 import { createNetwork } from './features/network/network.js'
 import { machineByName as byName } from './features/machines/named.js'
 import { createWebhooks, timerJobs, type DeliveryJob, type Webhooks } from './kit/webhooks/index.js'
+import { createArtifacts, type Artifacts } from './features/artifacts/store.js'
+import { artifactServer } from './features/artifacts/serve.js'
 import { snapshotStore, type SnapshotStore } from './features/snapshots/store.js'
 // kit:imports (a part's imports, `kit add <part> --wire`; each marker below is where it writes)
 
@@ -128,6 +130,8 @@ export type Env = {
    * `{slug}-ports.example.com` (its DNS and certificate need `*-ports.example.com`). Wins over PORTS_DOMAIN.
    */
   PORTS_HOST?: string
+  /** How many versions of each artifact are kept (default 50). */
+  ARTIFACT_VERSIONS?: string
 }
 
 /** This API's own ID, kept in its state folder from its first start: what it claims a docker namespace with. */
@@ -170,6 +174,7 @@ export type Parts = {
   commands: Runner
   snapshots: SnapshotStore
   updates: Updates
+  artifacts: Artifacts
 }
 
 // kit:module
@@ -332,6 +337,11 @@ export const createApp = async ({
     commands: createRunner({ repo: commandsRepo(db), pool: machines, logsDir: join(stateDir, 'commands') }),
     snapshots: snapshotStore(db, join(stateDir, 'snapshots')),
     updates: createUpdates({ env, stateDir, current: VERSION }),
+    artifacts: createArtifacts({
+      db,
+      dir: join(stateDir, 'artifacts'),
+      ...(env.ARTIFACT_VERSIONS ? { keepVersions: Math.max(1, Number(env.ARTIFACT_VERSIONS)) } : {}),
+    }),
   }
   // Keys made through the API (mk_…), beside the deployment's own; a made key reaches only its own machines (access)
   await registerKeys(app, { db, fixedKeys, keyPrefix: 'mk' })
@@ -382,12 +392,27 @@ export const createApp = async ({
   // A shared port's host is answered before the API: its URL is the secret, its visitors hold no key. So is the check a
   // proxy makes before it asks for a certificate for one
   const hosts = portHosts({ template: env.PORTS_HOST, domain: env.PORTS_DOMAIN })
-  const askTls = tlsAsk({ db, hosts, publicHost: env.PUBLIC_HOST })
+  const artifactsOn = () => flags.isOn('artifacts', {})
+  const askTls = tlsAsk({
+    db,
+    hosts,
+    publicHost: env.PUBLIC_HOST,
+    alsoServed: async (name) => Boolean(await parts.artifacts.get(name)) && (await artifactsOn()),
+  })
+  const serveArtifact = artifactServer({
+    artifacts: parts.artifacts,
+    hosts,
+    publicHost: env.PUBLIC_HOST,
+    isOn: artifactsOn,
+  })
   const servePort = sharedPortServer({ db, pool: machines, hosts, publicHost: env.PUBLIC_HOST })
   const machineByName = byName(machines.named)
   const api = app.fetch.bind(app)
   app.fetch = async (request, ...rest) =>
-    (await askTls(request)) ?? (await servePort(request)) ?? api(await machineByName(request), ...rest)
+    (await askTls(request)) ??
+    (await serveArtifact(request)) ??
+    (await servePort(request)) ??
+    api(await machineByName(request), ...rest)
   // The server sends the usage report once a day (src/server.ts); this says whether it went and why not
   return Object.assign(app, { sendUsage: () => usage.sendDaily(db, telemetryEnv(env)) })
 }

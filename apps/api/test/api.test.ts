@@ -91,6 +91,7 @@ describe('the API', () => {
           id: string
         }
       ).id
+    await request('/api/features/artifacts', { method: 'PATCH', body: JSON.stringify({ on: true }) })
     const keySamples = {
       who_am_i: {},
       list_keys: {},

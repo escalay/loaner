@@ -119,6 +119,16 @@ describe('the OpenAPI examples', () => {
       upload: true,
     })
     const token = linked.upload.url.split('/').at(-1)!
+    await call('PATCH', '/api/features/artifacts', { on: true })
+    const artifact = async (title: string) =>
+      (
+        await call<{ name: string }>('POST', '/api/v1/artifacts', {
+          files: [{ path: 'index.html', content: `<title>${title}</title><h1>Team lunch</h1>` }],
+        })
+      ).name
+    const [lunch, edited, republished, restored, doomedArtifact] = await Promise.all(
+      ['Team lunch', 'Edited', 'Republished', 'Restored', 'Doomed'].map(artifact),
+    )
 
     updaterRuns()
     const answers: Record<string, Record<string, unknown>> = {}
@@ -141,6 +151,11 @@ describe('the OpenAPI examples', () => {
         '/api/v1/deployments/{name}/archive': { name: 'examples-site' },
         '/api/v1/deployments/{name}/logs': { name: 'examples-site' },
         '/api/v1/uploads/{token}': { token },
+        '/api/v1/artifacts/{name}': { name: doomedArtifact! },
+        '/api/v1/artifacts/{name}/file': { name: lunch! },
+        '/api/v1/artifacts/{name}/edits': { name: edited! },
+        '/api/v1/artifacts/{name}/versions': { name: republished! },
+        '/api/v1/artifacts/{name}/restore': { name: restored! },
       },
       bodies: {
         'PUT /api/v1/machines/{id}/archive': { type: 'application/gzip', body: await archiveOf(machine.id) },

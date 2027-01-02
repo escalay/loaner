@@ -243,6 +243,364 @@
       "destructive": false
     },
     {
+      "name": "artifact delete",
+      "tool": "delete_artifact",
+      "route": "DELETE /api/v1/artifacts/{name}",
+      "summary": "Delete an artifact",
+      "description": "Deletes an artifact with every version, for good; its URL stops working. Only when the user asks. Part of the feature Artifacts (`artifacts`), which an owner can switch off: then it answers 403 feature_disabled.",
+      "positional": [
+        "name"
+      ],
+      "flags": [
+        {
+          "name": "name",
+          "key": "name",
+          "type": "string",
+          "multiple": false,
+          "description": "The artifact’s name (list_artifacts shows them).",
+          "required": true
+        }
+      ],
+      "examples": [
+        {
+          "run": "artifact delete <name> --yes",
+          "about": "Delete it for good"
+        }
+      ],
+      "readOnly": false,
+      "destructive": true
+    },
+    {
+      "name": "artifact edit",
+      "tool": "edit_artifact",
+      "route": "POST /api/v1/artifacts/{name}/edits",
+      "summary": "Change part of an artifact",
+      "description": "Replaces exact pieces of text in one file of an artifact and publishes the result as one new version, without sending the whole page again. Each oldText must be in the file once (add surrounding text to make it unique, or set replaceAll); if one isn’t, nothing is published. Part of the feature Artifacts (`artifacts`), which an owner can switch off: then it answers 403 feature_disabled.",
+      "positional": [
+        "name"
+      ],
+      "flags": [
+        {
+          "name": "name",
+          "key": "name",
+          "type": "string",
+          "multiple": false,
+          "description": "The artifact’s name (list_artifacts shows them).",
+          "required": true
+        },
+        {
+          "name": "base-version",
+          "key": "baseVersion",
+          "type": "integer",
+          "multiple": false,
+          "description": "The version you are changing, from your last publish, read_artifact or get_artifact.",
+          "required": true
+        },
+        {
+          "name": "edits",
+          "key": "edits",
+          "type": "object",
+          "multiple": true,
+          "description": "Applied in order.",
+          "required": true
+        },
+        {
+          "name": "path",
+          "key": "path",
+          "type": "string",
+          "multiple": false,
+          "description": "The file (index.html by default).",
+          "required": false
+        },
+        {
+          "name": "label",
+          "key": "label",
+          "type": "string",
+          "multiple": false,
+          "description": "What changed, in a few words.",
+          "required": false
+        }
+      ],
+      "examples": [
+        {
+          "run": "artifact edit <name> --base-version 3 --edits '[{\"oldText\":\"Draft\",\"newText\":\"Final\"}]'",
+          "about": "One word changed"
+        }
+      ],
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "artifact list",
+      "tool": "list_artifacts",
+      "route": "GET /api/v1/artifacts",
+      "summary": "Artifacts",
+      "description": "Your artifacts with their titles, versions and URLs, the newest first. Part of the feature Artifacts (`artifacts`), which an owner can switch off: then it answers 403 feature_disabled.",
+      "positional": [],
+      "flags": [
+        {
+          "name": "limit",
+          "key": "limit",
+          "type": "integer",
+          "multiple": false,
+          "description": "At most this many (default 50).",
+          "required": false
+        },
+        {
+          "name": "cursor",
+          "key": "cursor",
+          "type": "string",
+          "multiple": false,
+          "description": "Where the next page starts.",
+          "required": false
+        }
+      ],
+      "examples": [
+        {
+          "run": "artifact list",
+          "about": "Everything published"
+        }
+      ],
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "artifact publish",
+      "tool": "publish_artifact",
+      "route": "POST /api/v1/artifacts/{name}/versions",
+      "summary": "Publish an artifact",
+      "description": "Puts a web page online at once at a URL of its own, and publishes new versions of it: a report, dashboard, tracker, document, tool, game or any page made to be looked at or used. No machine and no build. New: files with an index.html (complete HTML; styles, scripts, images and data may be more files, loaded by relative path). A new version: name and baseVersion with only the files that changed. The answer has the URL, the version, and warnings about anything that would quietly fail. For an app with a server or a build step use deploy_app. Part of the feature Artifacts (`artifacts`), which an owner can switch off: then it answers 403 feature_disabled.",
+      "positional": [
+        "name"
+      ],
+      "flags": [
+        {
+          "name": "files",
+          "key": "files",
+          "type": "object",
+          "multiple": true,
+          "description": "The files to publish.",
+          "required": true
+        },
+        {
+          "name": "name",
+          "key": "name",
+          "type": "string",
+          "multiple": false,
+          "description": "With baseVersion: the artifact to change. Without: a name to have in the URL, which people can guess; leave it out for a random, private one.",
+          "required": false
+        },
+        {
+          "name": "base-version",
+          "key": "baseVersion",
+          "type": "integer",
+          "multiple": false,
+          "description": "Only for a new version of an artifact: the version you changed.",
+          "required": false
+        },
+        {
+          "name": "title",
+          "key": "title",
+          "type": "string",
+          "multiple": false,
+          "description": "Default: the page’s <title>.",
+          "required": false
+        },
+        {
+          "name": "label",
+          "key": "label",
+          "type": "string",
+          "multiple": false,
+          "description": "What changed, in a few words.",
+          "required": false
+        },
+        {
+          "name": "remove",
+          "key": "remove",
+          "type": "string",
+          "multiple": true,
+          "description": "New version only: paths to drop.",
+          "required": false
+        },
+        {
+          "name": "replace",
+          "key": "replace",
+          "type": "boolean",
+          "multiple": false,
+          "description": "New version only: keep nothing but the files sent here.",
+          "required": false
+        }
+      ],
+      "examples": [
+        {
+          "run": "artifact publish --files '[{\"path\":\"index.html\",\"content\":\"<h1>Hello</h1>\"}]'",
+          "about": "A page online at once"
+        }
+      ],
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "artifact read",
+      "tool": "read_artifact",
+      "route": "GET /api/v1/artifacts/{name}/file",
+      "summary": "Read an artifact’s file",
+      "description": "The source of one file of an artifact, with the version it is from: read it before you change an artifact you didn’t just publish. Long files come in parts (offset, limit). get_artifact lists its files. Part of the feature Artifacts (`artifacts`), which an owner can switch off: then it answers 403 feature_disabled.",
+      "positional": [
+        "name"
+      ],
+      "flags": [
+        {
+          "name": "name",
+          "key": "name",
+          "type": "string",
+          "multiple": false,
+          "description": "The artifact’s name (list_artifacts shows them).",
+          "required": true
+        },
+        {
+          "name": "path",
+          "key": "path",
+          "type": "string",
+          "multiple": false,
+          "description": "The file (index.html by default).",
+          "required": false
+        },
+        {
+          "name": "version",
+          "key": "version",
+          "type": "integer",
+          "multiple": false,
+          "description": "An earlier version (the live one by default).",
+          "required": false
+        },
+        {
+          "name": "offset",
+          "key": "offset",
+          "type": "integer",
+          "multiple": false,
+          "description": "The first line to read.",
+          "required": false
+        },
+        {
+          "name": "limit",
+          "key": "limit",
+          "type": "integer",
+          "multiple": false,
+          "description": "At most this many lines.",
+          "required": false
+        }
+      ],
+      "examples": [
+        {
+          "run": "artifact read <name>",
+          "about": "Its page’s source"
+        }
+      ],
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "artifact restore",
+      "tool": "restore_artifact",
+      "route": "POST /api/v1/artifacts/{name}/restore",
+      "summary": "Go back to an earlier version",
+      "description": "Publishes an earlier version’s files again as a new version, at the same URL. Nothing published since is lost. Part of the feature Artifacts (`artifacts`), which an owner can switch off: then it answers 403 feature_disabled.",
+      "positional": [
+        "name"
+      ],
+      "flags": [
+        {
+          "name": "name",
+          "key": "name",
+          "type": "string",
+          "multiple": false,
+          "description": "The artifact’s name (list_artifacts shows them).",
+          "required": true
+        },
+        {
+          "name": "base-version",
+          "key": "baseVersion",
+          "type": "integer",
+          "multiple": false,
+          "description": "The version you are changing, from your last publish, read_artifact or get_artifact.",
+          "required": true
+        },
+        {
+          "name": "version",
+          "key": "version",
+          "type": "integer",
+          "multiple": false,
+          "description": "The version to go back to.",
+          "required": true
+        }
+      ],
+      "examples": [
+        {
+          "run": "artifact restore <name> --base-version 5 --version 3",
+          "about": "Back to version 3"
+        }
+      ],
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "artifact versions",
+      "tool": "list_artifact_versions",
+      "route": "GET /api/v1/artifacts/{name}/versions",
+      "summary": "An artifact’s versions",
+      "description": "Every version kept of an artifact, with what changed and when. restore_artifact goes back to one. Part of the feature Artifacts (`artifacts`), which an owner can switch off: then it answers 403 feature_disabled.",
+      "positional": [
+        "name"
+      ],
+      "flags": [
+        {
+          "name": "name",
+          "key": "name",
+          "type": "string",
+          "multiple": false,
+          "description": "The artifact’s name (list_artifacts shows them).",
+          "required": true
+        }
+      ],
+      "examples": [
+        {
+          "run": "artifact versions <name>",
+          "about": "What changed, and when"
+        }
+      ],
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "artifact view",
+      "tool": "get_artifact",
+      "route": "GET /api/v1/artifacts/{name}",
+      "summary": "An artifact",
+      "description": "Its URL, live version, files and warnings, without the files’ content. Part of the feature Artifacts (`artifacts`), which an owner can switch off: then it answers 403 feature_disabled.",
+      "positional": [
+        "name"
+      ],
+      "flags": [
+        {
+          "name": "name",
+          "key": "name",
+          "type": "string",
+          "multiple": false,
+          "description": "The artifact’s name (list_artifacts shows them).",
+          "required": true
+        }
+      ],
+      "examples": [
+        {
+          "run": "artifact view <name>",
+          "about": "Its URL, version and files"
+        }
+      ],
+      "readOnly": true,
+      "destructive": false
+    },
+    {
       "name": "auth status",
       "tool": "who_am_i",
       "route": "GET /api/me",
