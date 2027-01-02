@@ -9,6 +9,8 @@ const SKILL = 'skills/loaner-artifacts'
 const starter = (name: string) => readFileSync(new URL(`./starters/${name}.html`, import.meta.url), 'utf8')
 
 export const THEME = '/_loaner/theme-1.css'
+export const RUNTIME = '/_loaner/loaner-1.js'
+export const runtimeJs = () => readFileSync(new URL('./runtime/loaner-1.js', import.meta.url), 'utf8')
 export const themeCss = () => readFileSync(new URL('./theme/theme-1.css', import.meta.url), 'utf8')
 
 /** Each topic: what it is for, and its text. */
@@ -20,8 +22,12 @@ export const GUIDE_TOPICS = {
   },
   charts: { about: 'which chart, its colours, how to draw it', file: 'references/draw-a-chart.md' },
   diagrams: { about: 'when to draw one and how, as inline SVG', file: 'references/draw-a-diagram.md' },
+  data: { about: 'a database for what people do on the page; its calls and rules', file: 'references/save-data.md' },
+  people: { about: 'inviting someone to write, personal links', file: 'references/invite-people.md' },
   'starter-dashboard': { about: 'a whole page: figures, a line, bars, a table', starter: 'dashboard' },
   'starter-document': { about: 'a whole page: a decision, facts, a diagram, questions', starter: 'document' },
+  'starter-tracker': { about: 'a whole page: a board people change together', starter: 'tracker' },
+  'starter-poll': { about: 'a whole page: one vote each, counted live', starter: 'poll' },
 } as const
 export type GuideTopic = keyof typeof GUIDE_TOPICS
 export const TOPICS = Object.keys(GUIDE_TOPICS) as [GuideTopic, ...GuideTopic[]]

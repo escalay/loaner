@@ -41,6 +41,8 @@ export const createArtifacts = ({
   keepVersions?: number
 }) => {
   const repo = artifactsRepo(db)
+  const listeners = new Map<string, Set<(version: number) => void>>()
+
   const inTurn = oneAtATime()
   const blobPath = (sha256: string) => join(dir, sha256.slice(0, 2), sha256)
 
@@ -93,6 +95,8 @@ export const createArtifacts = ({
       createdAt: at,
     })
     await repo.update(row.name, next)
+    for (const listener of listeners.get(row.name) ?? []) listener(next.version)
+
     const old = (await repo.versions(row.name)).slice(keepVersions)
     if (old.length) {
       await repo.removeVersions(
@@ -113,6 +117,15 @@ export const createArtifacts = ({
     versions: repo.versions,
     filesOf,
     read,
+    /** Hears each new version's number, until the returned function is called. */
+    listen: (name: string, listener: (version: number) => void) => {
+      const all = listeners.get(name) ?? new Set()
+      listeners.set(name, all.add(listener))
+      return () => {
+        all.delete(listener)
+        if (!all.size && listeners.get(name) === all) listeners.delete(name)
+      }
+    },
 
     create: ({
       name,

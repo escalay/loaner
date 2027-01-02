@@ -59,6 +59,12 @@ import { machineByName as byName } from './features/machines/named.js'
 import { createWebhooks, timerJobs, type DeliveryJob, type Webhooks } from './kit/webhooks/index.js'
 import { createArtifacts, type Artifacts } from './features/artifacts/store.js'
 import { artifactServer } from './features/artifacts/serve.js'
+import { createPeople, type People } from './features/artifacts/people.js'
+import { UPLOADS_PATH as ARTIFACT_UPLOADS } from './features/artifacts/routes.js'
+import { createDataEndpoint } from './features/data/endpoint.js'
+import { rulesRepo, type RulesRepo } from './features/data/schema.js'
+import { createDataStore, type DataStore } from './features/data/store.js'
+import { appDataServer } from './features/data/app.js'
 import { snapshotStore, type SnapshotStore } from './features/snapshots/store.js'
 // kit:imports (a part's imports, `kit add <part> --wire`; each marker below is where it writes)
 
@@ -132,6 +138,13 @@ export type Env = {
   PORTS_HOST?: string
   /** How many versions of each artifact are kept (default 50). */
   ARTIFACT_VERSIONS?: string
+  /** The most one artifact's or app's database may hold, in MiB (default 100). */
+  DATA_MAX_MIB?: string
+  /**
+   * Where a deployed app's server reaches this API for its data, when that isn't `https://<PUBLIC_HOST>`: a local run, or
+   * a box whose public name its own machines can't reach.
+   */
+  DATA_ORIGIN?: string
 }
 
 /** This API's own ID, kept in its state folder from its first start: what it claims a docker namespace with. */
@@ -175,6 +188,9 @@ export type Parts = {
   snapshots: SnapshotStore
   updates: Updates
   artifacts: Artifacts
+  people: People
+  data: DataStore
+  dataRules: RulesRepo
 }
 
 // kit:module
@@ -268,7 +284,7 @@ export const createApp = async ({
       storedKeys: storedKeysOf(db),
       access,
       // An upload link is its own key (features/deployments)
-      open: [APPROVE_PATH, `${UPLOADS}/*`, ...(open ? ['/api/*', '/mcp'] : [])],
+      open: [APPROVE_PATH, `${UPLOADS}/*`, `${ARTIFACT_UPLOADS}/*`, ...(open ? ['/api/*', '/mcp'] : [])],
     },
     oauth,
     // brand/ (`npx @escalay/kit brand` renders it): the favicon and icons, and the name MCP, the docs and the guide show
@@ -337,6 +353,12 @@ export const createApp = async ({
     commands: createRunner({ repo: commandsRepo(db), pool: machines, logsDir: join(stateDir, 'commands') }),
     snapshots: snapshotStore(db, join(stateDir, 'snapshots')),
     updates: createUpdates({ env, stateDir, current: VERSION }),
+    people: createPeople(db),
+    data: createDataStore({
+      dir: join(stateDir, 'data'),
+      ...(env.DATA_MAX_MIB ? { maxBytes: Number(env.DATA_MAX_MIB) * 1024 * 1024 } : {}),
+    }),
+    dataRules: rulesRepo(db),
     artifacts: createArtifacts({
       db,
       dir: join(stateDir, 'artifacts'),
@@ -399,8 +421,13 @@ export const createApp = async ({
     publicHost: env.PUBLIC_HOST,
     alsoServed: async (name) => Boolean(await parts.artifacts.get(name)) && (await artifactsOn()),
   })
+  const dataCalls = createDataEndpoint(parts.data)
+  const serveAppData = appDataServer({ db, data: dataCalls, isOn: artifactsOn })
   const serveArtifact = artifactServer({
     artifacts: parts.artifacts,
+    people: parts.people,
+    data: dataCalls,
+    rules: parts.dataRules,
     hosts,
     publicHost: env.PUBLIC_HOST,
     isOn: artifactsOn,
@@ -412,6 +439,7 @@ export const createApp = async ({
     (await askTls(request)) ??
     (await serveArtifact(request)) ??
     (await servePort(request)) ??
+    (await serveAppData(request)) ??
     api(await machineByName(request), ...rest)
   // The server sends the usage report once a day (src/server.ts); this says whether it went and why not
   return Object.assign(app, { sendUsage: () => usage.sendDaily(db, telemetryEnv(env)) })

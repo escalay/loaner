@@ -92,6 +92,66 @@
       "destructive": false
     },
     {
+      "name": "publish",
+      "job": "publish",
+      "summary": "Put a folder of files online at once, with no build",
+      "description": "Packs a folder with an index.html at its top (inside a git repository what git keeps; hidden files never) and publishes it as an artifact: a page at a URL of its own, served as it is. Prints the URL. With --name, publishes a new version of that artifact at the same URL. For an app with a server or a build step, use loaner deploy.",
+      "positional": [
+        "folder"
+      ],
+      "flags": [
+        {
+          "name": "folder",
+          "key": "folder",
+          "type": "string",
+          "description": "The folder, with an index.html.",
+          "required": false,
+          "multiple": false,
+          "default": "."
+        },
+        {
+          "name": "name",
+          "key": "name",
+          "type": "string",
+          "description": "The artifact to publish to, or a name for a new one (default: a random one).",
+          "required": false,
+          "multiple": false
+        },
+        {
+          "name": "title",
+          "key": "title",
+          "type": "string",
+          "description": "Its title (default: the page’s <title>).",
+          "required": false,
+          "multiple": false
+        },
+        {
+          "name": "upload",
+          "key": "upload",
+          "type": "string",
+          "description": "A link made elsewhere (upload_artifact, an agent): sends the folder there, with no sign-in.",
+          "required": false,
+          "multiple": false
+        }
+      ],
+      "examples": [
+        {
+          "run": "publish ./site",
+          "about": "A new page; prints its URL"
+        },
+        {
+          "run": "publish ./site --name team-lunch",
+          "about": "A new version at the same URL"
+        },
+        {
+          "run": "publish ./site --upload 'https://loaner.example.com/api/v1/artifact-uploads/…'",
+          "about": "To a link, signed out"
+        }
+      ],
+      "readOnly": false,
+      "destructive": false
+    },
+    {
       "name": "logs",
       "job": "logs",
       "summary": "Read a deployment’s build and app logs, or follow its app",
@@ -247,7 +307,7 @@
       "tool": "delete_artifact",
       "route": "DELETE /api/v1/artifacts/{name}",
       "summary": "Delete an artifact",
-      "description": "Deletes an artifact with every version, for good; its URL stops working. Only when the user asks. Part of the feature Artifacts (`artifacts`), which an owner can switch off: then it answers 403 feature_disabled.",
+      "description": "Deletes an artifact with every version, its database and its people, for good; its URL stops working. Only when the user asks. Part of the feature Artifacts (`artifacts`), which an owner can switch off: then it answers 403 feature_disabled.",
       "positional": [
         "name"
       ],
@@ -335,7 +395,7 @@
       "tool": "artifact_guide",
       "route": "GET /api/v1/artifact-guide",
       "summary": "How to make a good artifact",
-      "description": "Read before you write your first artifact: publish (what a page can load, versions), design (the built-in theme and its classes), charts, diagrams, or a whole working page to start from (starter-dashboard, starter-document). With no topic: where to start. Part of the feature Artifacts (`artifacts`), which an owner can switch off: then it answers 403 feature_disabled.",
+      "description": "Read before you write your first artifact: publish (what a page can load, versions), design (the built-in theme and its classes), charts, diagrams, data (a database for pages people fill in), people (inviting them), or a whole working page to start from (starter-dashboard, starter-document, starter-tracker, starter-poll). With no topic: where to start. Part of the feature Artifacts (`artifacts`), which an owner can switch off: then it answers 403 feature_disabled.",
       "positional": [],
       "flags": [
         {
@@ -348,8 +408,12 @@
             "design",
             "charts",
             "diagrams",
+            "data",
+            "people",
             "starter-dashboard",
-            "starter-document"
+            "starter-document",
+            "starter-tracker",
+            "starter-poll"
           ],
           "description": "What to read.",
           "required": false
@@ -362,6 +426,99 @@
         }
       ],
       "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "artifact invite",
+      "tool": "invite_to_artifact",
+      "route": "POST /api/v1/artifacts/{artifact}/people",
+      "summary": "Invite someone to an artifact",
+      "description": "Lets a person write to an artifact’s database, under a name: answers their personal link, shown once, which works on all their devices until they are taken off. Give it to the user to send. Anyone with the plain URL can already look. Part of the feature Artifacts (`artifacts`), which an owner can switch off: then it answers 403 feature_disabled.",
+      "positional": [
+        "artifact"
+      ],
+      "flags": [
+        {
+          "name": "artifact",
+          "key": "artifact",
+          "type": "string",
+          "multiple": false,
+          "description": "The artifact’s name (list_artifacts shows them).",
+          "required": true
+        },
+        {
+          "name": "name",
+          "key": "name",
+          "type": "string",
+          "multiple": false,
+          "description": "What the page calls them, e.g. Ana.",
+          "required": true
+        },
+        {
+          "name": "level",
+          "key": "level",
+          "type": "string",
+          "multiple": false,
+          "enum": [
+            "write",
+            "admin"
+          ],
+          "description": "write (the default), or admin for a co-owner.",
+          "required": false
+        }
+      ],
+      "examples": [
+        {
+          "run": "artifact invite team-lunch --name Ana",
+          "about": "Her link"
+        }
+      ],
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "artifact link",
+      "tool": "artifact_link",
+      "route": "POST /api/v1/artifacts/{artifact}/people/{person}/links",
+      "summary": "A personal link",
+      "description": "A new personal link, for the user themselves (the default: it opens their artifact as its owner, so they can write and tidy up in it) or for someone invited who lost theirs. Part of the feature Artifacts (`artifacts`), which an owner can switch off: then it answers 403 feature_disabled.",
+      "positional": [
+        "artifact",
+        "person"
+      ],
+      "flags": [
+        {
+          "name": "artifact",
+          "key": "artifact",
+          "type": "string",
+          "multiple": false,
+          "description": "The artifact’s name (list_artifacts shows them).",
+          "required": true
+        },
+        {
+          "name": "person",
+          "key": "person",
+          "type": "string",
+          "multiple": false,
+          "description": "Their id from list_artifact_people; leave out for the user.",
+          "required": false
+        },
+        {
+          "name": "end-others",
+          "key": "endOthers",
+          "type": "boolean",
+          "multiple": false,
+          "description": "Also stop every link they had, when one got into the wrong hands.",
+          "required": false
+        }
+      ],
+      "examples": [
+        {
+          "run": "artifact link team-lunch",
+          "about": "Open it as its owner"
+        }
+      ],
+      "readOnly": false,
       "destructive": false
     },
     {
@@ -393,6 +550,34 @@
         {
           "run": "artifact list",
           "about": "Everything published"
+        }
+      ],
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "artifact people",
+      "tool": "list_artifact_people",
+      "route": "GET /api/v1/artifacts/{artifact}/people",
+      "summary": "The people of an artifact",
+      "description": "Who was invited, their ids in its data, and when each last opened it. Part of the feature Artifacts (`artifacts`), which an owner can switch off: then it answers 403 feature_disabled.",
+      "positional": [
+        "artifact"
+      ],
+      "flags": [
+        {
+          "name": "artifact",
+          "key": "artifact",
+          "type": "string",
+          "multiple": false,
+          "description": "The artifact’s name (list_artifacts shows them).",
+          "required": true
+        }
+      ],
+      "examples": [
+        {
+          "run": "artifact people team-lunch",
+          "about": "Who is invited"
         }
       ],
       "readOnly": true,
@@ -573,6 +758,77 @@
         {
           "run": "artifact restore <name> --base-version 5 --version 3",
           "about": "Back to version 3"
+        }
+      ],
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "artifact uninvite",
+      "tool": "remove_from_artifact",
+      "route": "DELETE /api/v1/artifacts/{artifact}/people/{person}",
+      "summary": "Take someone off an artifact",
+      "description": "Stops a person’s links at once. What they wrote stays, under their name. Part of the feature Artifacts (`artifacts`), which an owner can switch off: then it answers 403 feature_disabled.",
+      "positional": [
+        "artifact",
+        "person"
+      ],
+      "flags": [
+        {
+          "name": "artifact",
+          "key": "artifact",
+          "type": "string",
+          "multiple": false,
+          "description": "The artifact’s name (list_artifacts shows them).",
+          "required": true
+        },
+        {
+          "name": "person",
+          "key": "person",
+          "type": "string",
+          "multiple": false,
+          "description": "Their id from list_artifact_people.",
+          "required": true
+        }
+      ],
+      "examples": [
+        {
+          "run": "artifact uninvite team-lunch --person <id> --yes",
+          "about": "Stop their links"
+        }
+      ],
+      "readOnly": false,
+      "destructive": true
+    },
+    {
+      "name": "artifact upload",
+      "tool": "upload_artifact",
+      "route": "POST /api/v1/artifact-uploads",
+      "summary": "Publish a folder",
+      "description": "For a page whose files are on the computer you or the user work on (a built site, pictures, a big dataset): answers one command that publishes a folder with an index.html at its top, with no key. Run it where the folder is; run it again after a change, for an hour. For a page you are writing yourself, publish_artifact. Part of the feature Artifacts (`artifacts`), which an owner can switch off: then it answers 403 feature_disabled.",
+      "positional": [],
+      "flags": [
+        {
+          "name": "name",
+          "key": "name",
+          "type": "string",
+          "multiple": false,
+          "description": "An artifact of yours to publish to, or a name for a new one.",
+          "required": false
+        },
+        {
+          "name": "title",
+          "key": "title",
+          "type": "string",
+          "multiple": false,
+          "description": "Default: the page’s <title>.",
+          "required": false
+        }
+      ],
+      "examples": [
+        {
+          "run": "artifact upload",
+          "about": "A link and the command that uses it"
         }
       ],
       "readOnly": false,
@@ -1066,6 +1322,285 @@
       "destructive": false
     },
     {
+      "name": "db get",
+      "tool": "db_get",
+      "route": "GET /api/v1/data/{name}/document",
+      "summary": "Read a document",
+      "description": "One document by its path, with its version. Part of the feature Artifacts (`artifacts`), which an owner can switch off: then it answers 403 feature_disabled.",
+      "positional": [
+        "name"
+      ],
+      "flags": [
+        {
+          "name": "name",
+          "key": "name",
+          "type": "string",
+          "multiple": false,
+          "description": "The artifact’s name, or a deployment’s that was deployed with data: true.",
+          "required": true
+        },
+        {
+          "name": "path",
+          "key": "path",
+          "type": "string",
+          "multiple": false,
+          "description": "collection/id, e.g. tasks/t1.",
+          "required": true
+        },
+        {
+          "name": "as",
+          "key": "as",
+          "type": "string",
+          "multiple": false,
+          "enum": [
+            "view",
+            "write",
+            "admin"
+          ],
+          "description": "Answer as a visitor (view) or an invited person (write) would be, to check the rules.",
+          "required": false
+        }
+      ],
+      "examples": [
+        {
+          "run": "db get team-lunch --path votes/v1",
+          "about": "One document"
+        }
+      ],
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "db info",
+      "tool": "db_info",
+      "route": "GET /api/v1/data/{name}",
+      "summary": "A database",
+      "description": "What an artifact’s database holds: its collections, size, rules, your own id in it, and the days it can go back to. Part of the feature Artifacts (`artifacts`), which an owner can switch off: then it answers 403 feature_disabled.",
+      "positional": [
+        "name"
+      ],
+      "flags": [
+        {
+          "name": "name",
+          "key": "name",
+          "type": "string",
+          "multiple": false,
+          "description": "The artifact’s name, or a deployment’s that was deployed with data: true.",
+          "required": true
+        }
+      ],
+      "examples": [
+        {
+          "run": "db info team-lunch",
+          "about": "Its collections and rules"
+        }
+      ],
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "db query",
+      "tool": "db_query",
+      "route": "POST /api/v1/data/{name}/query",
+      "summary": "Find documents",
+      "description": "The documents of one collection in an artifact’s database (or a deployed app’s), filtered and sorted, each with its version. What people entered on a page is here. db_info lists the collections. Part of the feature Artifacts (`artifacts`), which an owner can switch off: then it answers 403 feature_disabled.",
+      "positional": [
+        "name"
+      ],
+      "flags": [
+        {
+          "name": "name",
+          "key": "name",
+          "type": "string",
+          "multiple": false,
+          "description": "The artifact’s name, or a deployment’s that was deployed with data: true.",
+          "required": true
+        },
+        {
+          "name": "collection",
+          "key": "collection",
+          "type": "string",
+          "multiple": false,
+          "description": "e.g. tasks.",
+          "required": true
+        },
+        {
+          "name": "where",
+          "key": "where",
+          "type": "object",
+          "multiple": true,
+          "description": "Filters on top-level fields; all must hold.",
+          "required": false
+        },
+        {
+          "name": "order-by",
+          "key": "orderBy",
+          "type": "object",
+          "multiple": false,
+          "description": "A top-level field to sort by.",
+          "required": false
+        },
+        {
+          "name": "limit",
+          "key": "limit",
+          "type": "integer",
+          "multiple": false,
+          "description": "At most this many (100).",
+          "required": false
+        },
+        {
+          "name": "after",
+          "key": "after",
+          "type": "string",
+          "multiple": false,
+          "description": "The next of the page before.",
+          "required": false
+        },
+        {
+          "name": "as",
+          "key": "as",
+          "type": "string",
+          "multiple": false,
+          "enum": [
+            "view",
+            "write",
+            "admin"
+          ],
+          "description": "Answer as a visitor (view) or an invited person (write) would be, to check the rules.",
+          "required": false
+        }
+      ],
+      "examples": [
+        {
+          "run": "db query team-lunch --collection votes",
+          "about": "Every vote"
+        }
+      ],
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "db restore",
+      "tool": "db_restore",
+      "route": "POST /api/v1/data/{name}/restore",
+      "summary": "Go back to a day",
+      "description": "Puts a database back to how it was before a day’s first change (db_info lists the days). Everything written since is gone, so only when the user asks. Part of the feature Artifacts (`artifacts`), which an owner can switch off: then it answers 403 feature_disabled.",
+      "positional": [
+        "name"
+      ],
+      "flags": [
+        {
+          "name": "name",
+          "key": "name",
+          "type": "string",
+          "multiple": false,
+          "description": "The artifact’s name, or a deployment’s that was deployed with data: true.",
+          "required": true
+        },
+        {
+          "name": "day",
+          "key": "day",
+          "type": "string",
+          "multiple": false,
+          "description": "e.g. 2027-01-31.",
+          "required": true
+        }
+      ],
+      "examples": [
+        {
+          "run": "db restore team-lunch --day 2027-01-31 --yes",
+          "about": "As it was that morning"
+        }
+      ],
+      "readOnly": false,
+      "destructive": true
+    },
+    {
+      "name": "db set-rules",
+      "tool": "db_set_rules",
+      "route": "PUT /api/v1/data/{name}/rules",
+      "summary": "Who may read and write what",
+      "description": "Replaces the rules of an artifact’s database. Levels: view (anyone with the URL), write (invited), admin (owners). Everyone reads, each changes only their own: [{\"path\":\"votes\",\"read\":\"view\",\"write\":\"admin\"},{\"path\":\"votes/{self}\",\"write\":\"write\"}], with pages writing votes/<the person’s id>. write \"self\" on the first rule keeps even the owner from changing an entry. [] goes back to the default: anyone reads, invited people write. Check with db_query and as. Part of the feature Artifacts (`artifacts`), which an owner can switch off: then it answers 403 feature_disabled.",
+      "positional": [
+        "name"
+      ],
+      "flags": [
+        {
+          "name": "name",
+          "key": "name",
+          "type": "string",
+          "multiple": false,
+          "description": "The artifact’s name, or a deployment’s that was deployed with data: true.",
+          "required": true
+        },
+        {
+          "name": "rules",
+          "key": "rules",
+          "type": "object",
+          "multiple": true,
+          "description": "All the rules.",
+          "required": true
+        }
+      ],
+      "examples": [
+        {
+          "run": "db set-rules team-lunch --rules '[{\"path\":\"options\",\"write\":\"admin\"}]'",
+          "about": "Only owners change options"
+        }
+      ],
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "db write",
+      "tool": "db_write",
+      "route": "POST /api/v1/data/{name}/write",
+      "summary": "Write documents",
+      "description": "Writes up to 50 changes to an artifact’s database, all or none; pages that are open show them at once, with nothing to publish. set writes a whole document, create only a new one, merge and update some fields ({\"__delete__\": true} takes one out), delete removes it. To change a document that exists, pass ifVersion, the version you read. Give new documents random ids, never names or emails. Part of the feature Artifacts (`artifacts`), which an owner can switch off: then it answers 403 feature_disabled.",
+      "positional": [
+        "name"
+      ],
+      "flags": [
+        {
+          "name": "name",
+          "key": "name",
+          "type": "string",
+          "multiple": false,
+          "description": "The artifact’s name, or a deployment’s that was deployed with data: true.",
+          "required": true
+        },
+        {
+          "name": "ops",
+          "key": "ops",
+          "type": "object",
+          "multiple": true,
+          "description": "The changes, in order.",
+          "required": true
+        },
+        {
+          "name": "as",
+          "key": "as",
+          "type": "string",
+          "multiple": false,
+          "enum": [
+            "view",
+            "write",
+            "admin"
+          ],
+          "description": "Answer as a visitor (view) or an invited person (write) would be, to check the rules.",
+          "required": false
+        }
+      ],
+      "examples": [
+        {
+          "run": "db write team-lunch --ops '[{\"op\":\"set\",\"path\":\"options/o1\",\"data\":{\"title\":\"Soup\"}}]'",
+          "about": "One document"
+        }
+      ],
+      "readOnly": false,
+      "destructive": true
+    },
+    {
       "name": "deployment create",
       "tool": "deploy_app",
       "route": "POST /api/v1/deployments",
@@ -1130,6 +1665,14 @@
           "required": false
         },
         {
+          "name": "data",
+          "key": "data",
+          "type": "boolean",
+          "multiple": false,
+          "description": "true gives its server a small database that outlives every deploy (files it writes don’t): dataClient() from loaner-sdk/data. db_query and db_write reach it by the deployment’s name.",
+          "required": false
+        },
+        {
           "name": "kind",
           "key": "kind",
           "type": "string",
@@ -1168,7 +1711,7 @@
       "tool": "delete_deployment",
       "route": "DELETE /api/v1/deployments/{name}",
       "summary": "Take a deployment down",
-      "description": "Stops its machine (its URL answers 404 from then on) and forgets it.",
+      "description": "Stops its machine (its URL answers 404 from then on) and forgets it, its database included.",
       "positional": [
         "name"
       ],

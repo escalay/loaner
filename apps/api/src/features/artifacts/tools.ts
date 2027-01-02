@@ -4,11 +4,19 @@ import { mcpTool, type McpTool } from '../../kit/mcp/index.js'
 import { numbered } from '../files/edit.js'
 import type { ArtifactSchema, EditedSchema, PublishedSchema, routes } from './routes.js'
 import { TOPICS } from './guide.js'
-import { GUIDE_PATH, PATH } from './routes.js'
+import { GUIDE_PATH, PATH, UPLOADS_PATH } from './routes.js'
 
 type Artifact = z.infer<typeof ArtifactSchema>
 type Published = z.infer<typeof PublishedSchema>
 type Edited = z.infer<typeof EditedSchema>
+interface Invited {
+  id: string
+  name: string
+  level: string
+  owner: boolean
+  seenAt: string | null
+  link: string
+}
 
 const name = z.string().describe('The artifact’s name (list_artifacts shows them).')
 const baseVersion = z
@@ -32,7 +40,7 @@ export const tools: McpTool[] = [
     name: 'artifact_guide',
     title: 'How to make a good artifact',
     description:
-      'Read before you write your first artifact: publish (what a page can load, versions), design (the built-in theme and its classes), charts, diagrams, or a whole working page to start from (starter-dashboard, starter-document). With no topic: where to start.',
+      'Read before you write your first artifact: publish (what a page can load, versions), design (the built-in theme and its classes), charts, diagrams, data (a database for pages people fill in), people (inviting them), or a whole working page to start from (starter-dashboard, starter-document, starter-tracker, starter-poll). With no topic: where to start.',
     input: z.object({ topic: z.enum(TOPICS).optional().describe('What to read.') }),
     annotations: { readOnlyHint: true, openWorldHint: false },
     cli: {
@@ -208,11 +216,94 @@ export const tools: McpTool[] = [
   mcpTool({
     name: 'delete_artifact',
     title: 'Delete an artifact',
-    description: 'Deletes an artifact with every version, for good; its URL stops working. Only when the user asks.',
+    description:
+      'Deletes an artifact with every version, its database and its people, for good; its URL stops working. Only when the user asks.',
     input: z.object({ name }),
     annotations: { destructiveHint: true, idempotentHint: true, openWorldHint: false },
     cli: { name: 'artifact delete', examples: [{ run: 'artifact delete <name> --yes', about: 'Delete it for good' }] },
     call: ({ name: artifact }) => ({ method: 'DELETE', path: at(artifact) }),
     summarize: () => 'Deleted: its URL answers 404 now.',
+  }),
+  mcpTool({
+    name: 'upload_artifact',
+    title: 'Publish a folder',
+    description:
+      'For a page whose files are on the computer you or the user work on (a built site, pictures, a big dataset): answers one command that publishes a folder with an index.html at its top, with no key. Run it where the folder is; run it again after a change, for an hour. For a page you are writing yourself, publish_artifact.',
+    input: z.object({
+      name: z.string().optional().describe('An artifact of yours to publish to, or a name for a new one.'),
+      title: z.string().optional().describe('Default: the page’s <title>.'),
+    }),
+    annotations: { openWorldHint: false },
+    cli: {
+      name: 'artifact upload',
+      examples: [{ run: 'artifact upload', about: 'A link and the command that uses it' }],
+    },
+    call: (body) => ({ method: 'POST', path: UPLOADS_PATH, body }),
+    summarize: (upload: { send: string; expiresAt: string }) =>
+      `Run this where the folder is (it works until ${upload.expiresAt.slice(11, 16)} UTC and prints the URL):\n${upload.send}`,
+  }),
+  mcpTool({
+    name: 'invite_to_artifact',
+    title: 'Invite someone to an artifact',
+    description:
+      'Lets a person write to an artifact’s database, under a name: answers their personal link, shown once, which works on all their devices until they are taken off. Give it to the user to send. Anyone with the plain URL can already look.',
+    input: z.object({
+      artifact: name,
+      name: z.string().describe('What the page calls them, e.g. Ana.'),
+      level: z.enum(['write', 'admin']).optional().describe('write (the default), or admin for a co-owner.'),
+    }),
+    annotations: { openWorldHint: false },
+    cli: { name: 'artifact invite', examples: [{ run: 'artifact invite team-lunch --name Ana', about: 'Her link' }] },
+    call: ({ artifact, ...rest }) => ({ method: 'POST', path: at(artifact, '/people'), body: rest }),
+    summarize: (p: Invited) => `${p.name}’s link (only for them, shown once): ${p.link}`,
+  }),
+  mcpTool({
+    name: 'artifact_link',
+    title: 'A personal link',
+    description:
+      'A new personal link, for the user themselves (the default: it opens their artifact as its owner, so they can write and tidy up in it) or for someone invited who lost theirs.',
+    input: z.object({
+      artifact: name,
+      person: z.string().optional().describe('Their id from list_artifact_people; leave out for the user.'),
+      endOthers: z.boolean().optional().describe('Also stop every link they had, when one got into the wrong hands.'),
+    }),
+    annotations: { openWorldHint: false },
+    cli: { name: 'artifact link', examples: [{ run: 'artifact link team-lunch', about: 'Open it as its owner' }] },
+    call: ({ artifact, person, endOthers }) => ({
+      method: 'POST',
+      path: at(artifact, `/people/${encodeURIComponent(person ?? 'me')}/links`),
+      body: endOthers === undefined ? {} : { endOthers },
+    }),
+    summarize: (p: Invited) =>
+      `${p.owner ? 'The owner’s link, for the user alone' : `${p.name}’s link, only for them`} (shown once): ${p.link}`,
+  }),
+  mcpTool({
+    name: 'list_artifact_people',
+    title: 'The people of an artifact',
+    description: 'Who was invited, their ids in its data, and when each last opened it.',
+    input: z.object({ artifact: name }),
+    annotations: { readOnlyHint: true, openWorldHint: false },
+    cli: { name: 'artifact people', examples: [{ run: 'artifact people team-lunch', about: 'Who is invited' }] },
+    call: ({ artifact }) => ({ path: at(artifact, '/people') }),
+    summarize: (r: { people: Omit<Invited, 'link'>[] }) =>
+      r.people
+        .map(
+          (p) =>
+            `${p.id} · ${p.name} · ${p.owner ? 'owner' : p.level} · ${p.seenAt ? `last seen ${p.seenAt.slice(0, 16)}` : 'not opened yet'}`,
+        )
+        .join('\n'),
+  }),
+  mcpTool({
+    name: 'remove_from_artifact',
+    title: 'Take someone off an artifact',
+    description: 'Stops a person’s links at once. What they wrote stays, under their name.',
+    input: z.object({ artifact: name, person: z.string().describe('Their id from list_artifact_people.') }),
+    annotations: { destructiveHint: true, idempotentHint: true, openWorldHint: false },
+    cli: {
+      name: 'artifact uninvite',
+      examples: [{ run: 'artifact uninvite team-lunch --person <id> --yes', about: 'Stop their links' }],
+    },
+    call: ({ artifact, person }) => ({ method: 'DELETE', path: at(artifact, `/people/${encodeURIComponent(person)}`) }),
+    summarize: () => 'Taken off: their links don’t work any more.',
   }),
 ]

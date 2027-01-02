@@ -17,8 +17,8 @@ export const CATALOG = defineFeatures({
   },
   artifacts: {
     title: 'Artifacts',
-    description: 'Pages online at a URL of their own the moment they are published, with every version kept.',
-    default: false,
+    description:
+      'Pages online at a URL of their own the moment they are published, their people and data, and the databases of deployed apps.',
   },
   // kit:catalog
 })

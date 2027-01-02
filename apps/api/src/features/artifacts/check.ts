@@ -3,6 +3,7 @@
  * blocks, a file it names that isn't there, or a browser call that does nothing on an artifact. A reading of the
  * source, not a run of it, so these are warnings and never a refusal.
  */
+import { RUNTIME } from './guide.js'
 import type { ArtifactFile } from './schema.js'
 import { CONTENT_POLICY, opens } from './serve.js'
 
@@ -48,6 +49,10 @@ const usesOf = (html: string): Use[] =>
   })
 
 const SILENT: [RegExp, string][] = [
+  [
+    /\bclaude\s*\.\s*use\b/,
+    `calls claude.use, which isn't here: load ${RUNTIME} and call loaner.use, with the same db and user calls.`,
+  ],
   [/\bnavigator\.serviceWorker\b/, 'registers a service worker, which would keep showing old versions: leave it out.'],
   [
     /\b(?:fetch|EventSource|WebSocket)\(\s*['"`](?:https?|wss?):\/\//,
@@ -80,7 +85,11 @@ export const warningsFor = (path: string, source: string, files: ArtifactFile[])
       : [`The ${what} "${target}" isn't one of its files: publish it too.`]
   })
   const silent = SILENT.filter(([pattern]) => pattern.test(html)).map(([, says]) => `It ${says}`)
+  const usesRuntime = /\bloaner\s*(\?\.|\.)\s*use\b/.test(html) && !html.includes(RUNTIME)
   const missing = [
+    usesRuntime
+      ? `It calls loaner.use without loading it: add <script src="${RUNTIME}"></script> before that script.`
+      : undefined,
     /<meta[^>]+name\s*=\s*["']?viewport/i.test(html)
       ? undefined
       : 'It has no viewport meta, so phones show it zoomed out: add <meta name="viewport" content="width=device-width, initial-scale=1">.',

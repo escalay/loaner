@@ -29,6 +29,7 @@ import { feature as templates } from './templates/index.js'
 import { feature as updates } from './updates/index.js'
 import { feature as deployments } from './deployments/index.js'
 import { feature as artifacts } from './artifacts/index.js'
+import { feature as data } from './data/index.js'
 // kit:imports
 
 export type Feature = {
@@ -68,5 +69,6 @@ export const FEATURES: Feature[] = [
   updates,
   deployments,
   artifacts,
+  data,
   // kit:features
 ]

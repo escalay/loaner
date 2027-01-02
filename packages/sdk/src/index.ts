@@ -343,6 +343,8 @@ export interface DeploymentOptions {
   /** Environment for its build and start; PORT and HOST are set for it. */
   env?: Record<string, string>
   ttlMinutes?: number
+  /** A database for its server that outlives every deploy: `dataClient()` from `loaner-sdk/data`. */
+  data?: boolean
   /** Its machine's memory, for a build that needs more than the server's default (2048). */
   memoryMiB?: number
 }
@@ -363,6 +365,115 @@ export class DeploymentFailed extends Error {
   constructor(readonly card: DeploymentCard) {
     super(`${card.name} failed at ${card.step ?? 'an unknown step'}: ${card.error ?? ''}`)
     this.name = 'DeploymentFailed'
+  }
+}
+
+/** A page online at a URL of its own. */
+export interface ArtifactCard {
+  name: string
+  title: string
+  url: string
+  /** The live version: pass it as `baseVersion` to change the artifact. */
+  version: number
+  createdAt: string
+  updatedAt: string
+  [field: string]: unknown
+}
+export interface PublishedArtifact extends ArtifactCard {
+  files: { path: string; bytes: number; type: string }[]
+  /** What would quietly fail once it is open. */
+  warnings: string[]
+}
+/** A file's path, and its text or bytes. */
+export type ArtifactFiles = Record<string, string | Uint8Array>
+export interface ArtifactPerson {
+  id: string
+  name: string
+  level: 'write' | 'admin'
+  owner: boolean
+  seenAt: string | null
+  /** Opens the artifact as them; only in the answer that made it. */
+  link?: string
+}
+export interface StoredDocument<Data = Record<string, unknown>> {
+  id: string
+  path: string
+  data: Data
+  /** Pass it as `ifVersion` to change this document. */
+  version: number
+  updatedAt: string
+}
+
+const ARTIFACTS = '/api/v1/artifacts'
+
+const filesFor = (files: ArtifactFiles) =>
+  Object.entries(files).map(([path, content]) =>
+    typeof content === 'string'
+      ? { path, content }
+      : { path, content: Buffer.from(content).toString('base64'), encoding: 'base64' },
+  )
+
+const artifactsOf = (http: Http) => {
+  const at = (name: string, rest = '') => `${ARTIFACTS}/${quote(name)}${rest}`
+  const dataAt = (name: string, rest = '') => `/api/v1/data/${quote(name)}${rest}`
+  return {
+    /** Puts a page online: `files` holds an index.html. With no name its URL is random. */
+    publish: (files: ArtifactFiles, options: { name?: string; title?: string; label?: string } = {}) =>
+      http<PublishedArtifact>('POST', ARTIFACTS, { body: { ...options, files: filesFor(files) } }),
+    /** Publishes changed files as the next version; the others stay unless `replace`. */
+    update: (
+      name: string,
+      files: ArtifactFiles,
+      options: { baseVersion: number; remove?: string[]; replace?: boolean; title?: string; label?: string },
+    ) => http<PublishedArtifact>('POST', at(name, '/versions'), { body: { ...options, files: filesFor(files) } }),
+    /** Publishes a folder on this computer (Node only), whole, as a new artifact or as `name`'s next version. */
+    publishFolder: async (folder: string, options: { name?: string; title?: string } = {}) => {
+      const { packFolder } = await import('./pack.js')
+      const data = await packFolder(folder)
+      const { url } = await http<{ url: string }>('POST', '/api/v1/artifact-uploads', { body: options })
+      return http<PublishedArtifact>('PUT', new URL(url).pathname, { bytes: { data, type: 'application/gzip' } })
+    },
+    get: (name: string) => http<PublishedArtifact>('GET', at(name)),
+    list: async () =>
+      (await http<{ _embedded: { artifacts: ArtifactCard[] } }>('GET', ARTIFACTS, { query: { limit: 100 } }))._embedded
+        .artifacts,
+    /** Publishes an earlier version's files again, as a new version. */
+    restore: (name: string, versions: { baseVersion: number; version: number }) =>
+      http<PublishedArtifact>('POST', at(name, '/restore'), { body: versions }),
+    /** Deletes it with every version, its database and its people. */
+    delete: (name: string) => http('DELETE', at(name)),
+    /** Lets someone write, and answers their personal `link`, once. */
+    invite: (name: string, person: string, level: 'write' | 'admin' = 'write') =>
+      http<ArtifactPerson & { link: string }>('POST', at(name, '/people'), { body: { name: person, level } }),
+    /** Another personal link: your own, or someone's by their id. */
+    link: (name: string, person = 'me') =>
+      http<ArtifactPerson & { link: string }>('POST', at(name, `/people/${quote(person)}/links`), { body: {} }),
+    people: async (name: string) => (await http<{ people: ArtifactPerson[] }>('GET', at(name, '/people'))).people,
+    uninvite: (name: string, person: string) => http('DELETE', at(name, `/people/${quote(person)}`)),
+    /** What people saved on it, for its owner. */
+    data: (name: string) => ({
+      query: async <Data = Record<string, unknown>>(query: {
+        collection: string
+        where?: { field: string; op: string; value: unknown }[]
+        orderBy?: { field: string; direction?: 'asc' | 'desc' }
+        limit?: number
+        after?: string
+      }) =>
+        http<{ documents: StoredDocument<Data>[]; next: string | null }>('POST', dataAt(name, '/query'), { body: query }),
+      /** All or none; a document that exists needs `ifVersion`. */
+      write: async (
+        ops: {
+          op: 'set' | 'create' | 'merge' | 'update' | 'delete'
+          path: string
+          data?: Record<string, unknown>
+          ifVersion?: number
+        }[],
+      ) =>
+        (await http<{ written: { path: string; version: number | null }[] }>('POST', dataAt(name, '/write'), { body: { ops } }))
+          .written,
+      setRules: (rules: { path: string; read?: string; write?: string }[]) =>
+        http('PUT', dataAt(name, '/rules'), { body: { rules } }),
+    }),
   }
 }
 
@@ -453,6 +564,8 @@ export const loanerClient = (options: ClientOptions) => {
     },
     /** Apps put online in one call: built, started and kept at a URL of their name. */
     deployments: deploymentsOf(http),
+    /** Pages online at once, with no machine: versions, people and a small database each. */
+    artifacts: artifactsOf(http),
     templates: {
       /** Builds a template from an image or a Dockerfile, and waits until it is ready (or throws why it failed). */
       create: async (template: {

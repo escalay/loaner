@@ -44,7 +44,11 @@ deploy, check, then report.
    - **Its environment:** look in `.env.example`, `.env.sample`, the README and `process.env.` uses. Pass every
      value it needs in `env` (build and start both get them). Use values the user gave you or ones you can see;
      ask only for secrets you can't find, all in one question. Never put a secret in a file you deploy.
-   - **What it needs that Loaner doesn't host** (a database, a queue): it must reach one on the internet, by a URL
+   - **What it must keep:** files it writes are gone at its next deploy. An app you are writing, or may change, can keep
+     what it stores in a small document database with `data: true`: `dataClient()` from `loaner-sdk/data` (the
+     loaner-artifacts skill's save-data playbook has its calls). `db_query` and `db_write` reach it by the
+     deployment's name, and deleting the deployment deletes it.
+   - **What it needs that Loaner doesn't host** (PostgreSQL, a queue): it must reach one on the internet, by a URL
      in `env`. Say so if there is none.
 3. **Name it and pick its kind.** The name is in its URL (`<name>-…`), so make it short and clear: the repository's
    or package's name, lowercase with dashes, 3 to 40 characters. `kind` "app" keeps it online until

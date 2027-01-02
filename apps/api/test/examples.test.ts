@@ -6,7 +6,8 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterAll, describe, expect, it } from 'vitest'
+import { afterAll, describe, expect, it, vi } from 'vitest'
+import { packFolder } from '../../../packages/sdk/src/pack.js'
 import type { Driver } from '../src/drivers/index.js'
 import { unkernelDriver } from '../src/drivers/unkernel/driver.js'
 import { createApp, VERSION } from '../src/app.js'
@@ -119,7 +120,6 @@ describe('the OpenAPI examples', () => {
       upload: true,
     })
     const token = linked.upload.url.split('/').at(-1)!
-    await call('PATCH', '/api/features/artifacts', { on: true })
     const artifact = async (title: string) =>
       (
         await call<{ name: string }>('POST', '/api/v1/artifacts', {
@@ -129,6 +129,20 @@ describe('the OpenAPI examples', () => {
     const [lunch, edited, republished, restored, doomedArtifact] = await Promise.all(
       ['Team lunch', 'Edited', 'Republished', 'Restored', 'Doomed'].map(artifact),
     )
+
+    const doomedPerson = await call<{ id: string }>('POST', `/api/v1/artifacts/${lunch}/people`, { name: 'Ben' })
+    const uploading = await call<{ url: string }>('POST', '/api/v1/artifact-uploads', {})
+    const site = mkdtempSync(join(tmpdir(), 'examples-site-'))
+    writeFileSync(join(site, 'index.html'), '<title>Team lunch</title>')
+    // The day the example restores, and something for the others to read
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2027-01-02T12:00:00Z') })
+    await call('POST', `/api/v1/data/${lunch}/write`, {
+      ops: [
+        { op: 'set', path: 'tasks/t1', data: { title: 'Call the bank', done: false } },
+        { op: 'set', path: 'votes/v1', data: { place: 'soup' } },
+      ],
+    })
+    vi.useRealTimers()
 
     updaterRuns()
     const answers: Record<string, Record<string, unknown>> = {}
@@ -153,11 +167,22 @@ describe('the OpenAPI examples', () => {
         '/api/v1/uploads/{token}': { token },
         '/api/v1/artifacts/{name}': { name: doomedArtifact! },
         '/api/v1/artifacts/{name}/file': { name: lunch! },
+        '/api/v1/artifacts/{name}/people': { name: lunch! },
+        '/api/v1/artifacts/{name}/people/{person}': { name: lunch!, person: doomedPerson.id },
+        '/api/v1/artifacts/{name}/people/{person}/links': { name: lunch!, person: 'me' },
+        '/api/v1/artifact-uploads/{token}': { token: uploading.url.split('/').at(-1)! },
+        '/api/v1/data/{name}': { name: lunch! },
+        '/api/v1/data/{name}/document': { name: lunch! },
+        '/api/v1/data/{name}/query': { name: lunch! },
+        '/api/v1/data/{name}/write': { name: lunch! },
+        '/api/v1/data/{name}/rules': { name: lunch! },
+        '/api/v1/data/{name}/restore': { name: lunch! },
         '/api/v1/artifacts/{name}/edits': { name: edited! },
         '/api/v1/artifacts/{name}/versions': { name: republished! },
         '/api/v1/artifacts/{name}/restore': { name: restored! },
       },
       bodies: {
+        'PUT /api/v1/artifact-uploads/{token}': { type: 'application/gzip', body: await packFolder(site) },
         'PUT /api/v1/machines/{id}/archive': { type: 'application/gzip', body: await archiveOf(machine.id) },
         'PUT /api/v1/deployments/{name}/archive': { type: 'application/gzip', body: await archiveOf(machine.id) },
         'PUT /api/v1/uploads/{token}': { type: 'application/gzip', body: await archiveOf(machine.id) },
@@ -211,6 +236,21 @@ describe('the OpenAPI examples', () => {
     // A key and a webhook's secret are shown once: the example shows the shape, never a value anyone made
     const shownOnce = answers['POST /api/keys']?.[201] as { key?: string } | undefined
     if (shownOnce?.key) shownOnce.key = 'mk_example'.padEnd(shownOnce.key.length, '0')
+    for (const operation of [
+      'POST /api/v1/artifacts/{name}/people',
+      'POST /api/v1/artifacts/{name}/people/{person}/links',
+    ]) {
+      const shown = answers[operation]?.[201] as { link?: string } | undefined
+      if (shown?.link) shown.link = shown.link.replace(/[a-z0-9]{40}$/, 'example'.padEnd(40, '0'))
+    }
+    const sent = answers['POST /api/v1/artifact-uploads']?.[201] as { url: string; send: string } | undefined
+    if (sent) {
+      const token = sent.url.split('/').at(-1)!
+      Object.assign(sent, {
+        url: sent.url.replace(token, 'example'.padEnd(40, '0')),
+        send: sent.send.replaceAll(token, 'example'.padEnd(40, '0')),
+      })
+    }
     const hook = answers['POST /api/v1/webhooks']?.[201] as { secret?: string } | undefined
     if (hook?.secret) hook.secret = 'whsec_example'.padEnd(hook.secret.length, '0')
     writeFileSync(

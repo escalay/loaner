@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Repair desk</title>
+    <link rel="stylesheet" href="/_loaner/theme-1.css" />
+  </head>
+  <body>
+    <header>
+      <h1>Repair desk</h1>
+      <p id="summary">Loading the jobs…</p>
+      <div class="actions"><button id="new" hidden>Add a job</button></div>
+    </header>
+    <main>
+      <p class="note" id="note" hidden></p>
+      <div class="board" id="board" aria-label="Jobs by state"></div>
+    </main>
+    <footer>Jobs are saved for everyone, and change here as soon as someone changes one.</footer>
+
+    <dialog id="editor" aria-labelledby="editor-title">
+      <form method="dialog" id="job">
+        <h2 id="editor-title">Add a job</h2>
+        <label>What needs doing<input id="title" required maxlength="120" autocomplete="off" /></label>
+        <label>Who takes it<select id="who"></select></label>
+        <label>Due<input id="due" type="date" /></label>
+        <p class="status bad" id="problem" role="alert" hidden></p>
+        <div class="row">
+          <button id="save">Save</button>
+          <button class="plain" type="button" id="cancel">Cancel</button>
+          <button class="plain end" type="button" id="remove" hidden>Delete</button>
+        </div>
+      </form>
+    </dialog>
+
+    <script src="/_loaner/loaner-1.js"></script>
+    <script>
+      {
+        const STATES = [
+          ['todo', 'To do'],
+          ['doing', 'In repair'],
+          ['done', 'Done'],
+        ]
+        const $ = (id) => document.getElementById(id)
+        let jobs = [],
+          names = {},
+          canWrite = false,
+          db,
+          user,
+          editing = null
+
+        /** An element with text and attributes: text from people is never read as HTML. */
+        const el = (tag, { text, ...attributes } = {}, children = []) => {
+          const made = Object.assign(document.createElement(tag), attributes)
+          if (text !== undefined) made.textContent = text
+          made.append(...children)
+          return made
+        }
+        const say = (text) => {
+          $('note').textContent = text
+          $('note').hidden = !text
+        }
+        const today = () => {
+          const d = new Date()
+          return [
+            d.getFullYear(),
+            String(d.getMonth() + 1).padStart(2, '0'),
+            String(d.getDate()).padStart(2, '0'),
+          ].join('-')
+        }
+        const day = (date) =>
+          new Date(`${date}T12:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })
+
+        const attempt = async (work) => {
+          try {
+            await work()
+            say('')
+          } catch (error) {
+            say(`Not saved: ${error.message}`)
+          }
+        }
+
+        const card = (doc) => {
+          const job = doc.data(),
+            at = STATES.findIndex(([key]) => key === job.state)
+          const late = job.due && job.state !== 'done' && job.due < today()
+          const facts = [names[job.who], job.due && `due ${day(job.due)}`].filter(Boolean).join(', ')
+          const move = (to, text) =>
+            el('button', {
+              className: 'plain',
+              text,
+              onclick: () => attempt(() => db.doc(doc.path).update({ state: STATES[to][0] })),
+            })
+          return el('article', {}, [
+            el('strong', { text: job.title }),
+            ...(late
+              ? [el('span', { className: 'status bad', text: `Late, ${facts}` })]
+              : facts
+                ? [el('small', { text: facts })]
+                : []),
+            ...(canWrite
+              ? [
+                  el('div', { className: 'row' }, [
+                    ...(at > 0 ? [move(at - 1, 'Back')] : []),
+                    ...(at < STATES.length - 1 ? [move(at + 1, at ? 'Done' : 'Start')] : []),
+                    el('button', {
+                      className: 'plain',
+                      text: 'Edit',
+                      ariaLabel: `Edit ${job.title}`,
+                      onclick: () => edit(doc),
+                    }),
+                  ]),
+                ]
+              : []),
+          ])
+        }
+
+        const draw = () => {
+          const open = jobs.filter((doc) => doc.data().state !== 'done').length
+          $('summary').textContent = jobs.length ? `${open} open, ${jobs.length - open} done` : 'No jobs yet'
+          $('board').replaceChildren(
+            ...STATES.map(([key, title]) => {
+              const here = jobs.filter((doc) => doc.data().state === key)
+              return el('section', {}, [
+                el('h3', { text: `${title} (${here.length})` }),
+                ...(here.length ? here.map(card) : [el('small', { text: 'Nothing here' })]),
+              ])
+            }),
+          )
+        }
+
+        const edit = async (doc) => {
+          editing = doc
+          const job = doc?.data() ?? {}
+          const people = await user.people()
+          $('who').replaceChildren(
+            el('option', { value: '', text: 'Nobody yet' }),
+            ...people.map(({ id, name }) => el('option', { value: id, text: name })),
+          )
+          $('editor-title').textContent = doc ? 'Change the job' : 'Add a job'
+          $('title').value = job.title ?? ''
+          $('who').value = job.who ?? ''
+          $('due').value = job.due ?? ''
+          $('remove').hidden = !doc
+          $('problem').hidden = true
+          $('editor').showModal()
+        }
+
+        $('new').onclick = () => edit(null)
+        $('cancel').onclick = () => $('editor').close()
+        $('job').onsubmit = async (event) => {
+          event.preventDefault()
+          const job = { title: $('title').value.trim(), who: $('who').value, due: $('due').value }
+          $('save').disabled = true
+          try {
+            // ifVersion: if someone else changed it since this opened, it is refused instead of lost
+            if (editing) await db.doc(editing.path).update(job, { ifVersion: editing.version })
+            else await db.collection('jobs').add({ ...job, state: 'todo', at: Date.now() })
+            $('editor').close()
+          } catch (error) {
+            $('problem').textContent =
+              error.code === 'conflict'
+                ? 'Someone changed this job meanwhile. Close this and open it again.'
+                : error.message
+            $('problem').hidden = false
+          }
+          $('save').disabled = false
+        }
+        $('remove').onclick = () => {
+          $('editor').close()
+          attempt(() => db.doc(editing.path).delete())
+        }
+
+        const start = async () => {
+          db = await loaner.use('db')
+          user = await loaner.use('user')
+          const slow = setTimeout(() => say('The jobs can’t be reached yet. Still trying.'), 10000)
+          db.collection('jobs')
+            .orderBy('at')
+            .onSnapshot(
+              async (snapshot) => {
+                clearTimeout(slow)
+                jobs = snapshot.docs
+                const found = await user.profiles(jobs.map((doc) => doc.data().who))
+                names = Object.fromEntries(Object.values(found).map(({ id, name }) => [id, name]))
+                draw()
+              },
+              (error) => say(error.message),
+            )
+          canWrite = await user.can('data.write')
+          $('new').hidden = !canWrite
+          if (!canWrite) say('You can look. To add or change jobs, open this page with your personal link.')
+          if (jobs.length) draw()
+        }
+        start()
+      }
+    </script>
+  </body>
+</html>

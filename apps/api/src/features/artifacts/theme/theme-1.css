@@ -621,6 +621,14 @@ svg .line {
   stroke-linecap: round;
 }
 
+/* Something hidden leaves no gap behind. */
+[hidden] {
+  display: none !important;
+}
+main > [hidden]:first-child + * {
+  margin-top: 0;
+}
+
 /* What a container spaces itself takes no margin of its own. */
 :is(.tiles, .split, .columns, .row, .board, .bars, form, label, .stamp, dl > div, body > header) > * {
   margin-top: 0;
@@ -630,6 +638,13 @@ svg .line {
 }
 
 @media (max-width: 760px) {
+  body > header > .stamp {
+    margin-left: 4px;
+  }
+  .board {
+    grid-auto-flow: row;
+    grid-auto-columns: auto;
+  }
   .split {
     grid-template-columns: minmax(0, 1fr);
     gap: 32px;
@@ -645,7 +660,6 @@ svg .line {
     grid-row: auto;
     justify-self: start;
     margin-top: 8px;
-    margin-left: 4px;
   }
   table {
     font-size: 15px;

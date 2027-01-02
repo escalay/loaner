@@ -44,10 +44,12 @@ beforeAll(async () => {
 })
 
 describe('an artifact', () => {
-  it('waits for its switch', async () => {
-    expect((await api(ARTIFACTS)).status).toBe(403)
-    expect((await api('/api/features/artifacts', { on: true }, 'PATCH')).status).toBe(200)
-    expect((await api(ARTIFACTS)).status).toBe(200)
+  it('goes dark with its switch, and comes back', async () => {
+    const { url } = await publish(index('Seen'))
+    await api('/api/features/artifacts', { on: false }, 'PATCH')
+    expect([(await api(ARTIFACTS)).status, (await visit(url)).status]).toEqual([403, 404])
+    await api('/api/features/artifacts', { on: true }, 'PATCH')
+    expect([(await api(ARTIFACTS)).status, (await visit(url)).status]).toEqual([200, 200])
   })
 
   it('is online the moment it is published, with no key, and keeps its URL across versions', async () => {

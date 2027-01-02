@@ -4,17 +4,23 @@
  */
 import { z, type RouteHandler } from '@hono/zod-openapi'
 import type { Context } from 'hono'
-import { decodeCursor, linksOf, migrate, originOf, pageOf, ProblemError } from '../../kit/index.js'
+import { createHash } from 'node:crypto'
+import { decodeCursor, linksOf, migrate, originOf, pageOf, ProblemError, randomLetters } from '../../kit/index.js'
 import { snippetsOf } from '../files/edit.js'
 import type { Feature } from '../index.js'
-import { portHosts, shareUrl } from '../ports/share.js'
+import { isShareName, portHosts, shareUrl } from '../ports/share.js'
 import { warningsFor } from './check.js'
 import { INDEX } from './files.js'
 import { GUIDE_TOPICS, guideText, TOPICS } from './guide.js'
-import { GUIDE_PATH, PATH, routes, TAG } from './routes.js'
+import type { Person } from './people.js'
+import { GUIDE_PATH, PATH, routes, TAG, UPLOADS_PATH } from './routes.js'
+import { JOIN } from './serve.js'
+import { filesIn } from './upload.js'
 import { ARTIFACTS_MIGRATIONS, type ArtifactRow } from './schema.js'
 import { tools } from './tools.js'
 
+const UPLOAD_MINUTES = 60
+const hashOf = (token: string) => createHash('sha256').update(token).digest('hex')
 const PositionSchema = z.object({ createdAt: z.string(), name: z.string() })
 const isText = (type: string) => /^text\/|json|javascript|svg|manifest/.test(type)
 
@@ -36,7 +42,12 @@ export const feature: Feature = {
   migrations: ARTIFACTS_MIGRATIONS,
   register: async (app, { db, env, parts }) => {
     await migrate(db, 'artifacts', ARTIFACTS_MIGRATIONS)
-    const { artifacts, access } = parts
+    const { artifacts, access, people, data, dataRules } = parts
+    /** Upload links still good, by the hash of their token. */
+    const uploads = new Map<
+      string,
+      { owner: string | null; by: string | null; name?: string; title?: string; until: number }
+    >()
     const hosts = portHosts({ template: env.PORTS_HOST, domain: env.PORTS_DOMAIN })
 
     const visible = async (c: Context, name: string) => {
@@ -174,6 +185,9 @@ export const feature: Feature = {
     const remove: RouteHandler<typeof routes.remove> = async (c) => {
       const { name } = await visible(c, c.req.valid('param').name)
       await artifacts.remove(name)
+      await people.forget(name)
+      await dataRules.remove(name)
+      data.remove(name)
       return c.body(null, 204)
     }
 
@@ -190,7 +204,128 @@ export const feature: Feature = {
       )
     }
 
+    const personCard = ({ id, name, level, owner, createdAt, seenAt }: Person) => ({
+      id,
+      name,
+      level,
+      owner,
+      createdAt,
+      seenAt,
+    })
+    const invited = async (c: Context, artifact: string, person: Person) => ({
+      ...personCard(person),
+      link: `${shareUrl(originOf(c), artifact, hosts, env.PUBLIC_HOST)}${JOIN}${await people.link(person.id)}`,
+      _links: linksOf(originOf(c), { artifact: `${PATH}/${artifact}`, people: `${PATH}/${artifact}/people` }),
+    })
+    const personOf = async (artifact: string, id: string) => {
+      const person = id === 'me' ? await people.owner(artifact) : await people.get(artifact, id)
+      if (!person)
+        throw new ProblemError('not_found', { detail: `${artifact} has nobody with the id ${id}: list its people.` })
+      return person
+    }
+    const listPeople: RouteHandler<typeof routes.people> = async (c) => {
+      const { name } = await visible(c, c.req.valid('param').name)
+      await people.owner(name)
+      const all = (await people.list(name)).map(personCard)
+      return c.json(
+        {
+          count: all.length,
+          people: all,
+          _links: linksOf(originOf(c), { self: `${PATH}/${name}/people`, artifact: `${PATH}/${name}` }),
+        },
+        200,
+      )
+    }
+    const invite: RouteHandler<typeof routes.invite> = async (c) => {
+      const { name } = await visible(c, c.req.valid('param').name)
+      const input = c.req.valid('json')
+      c.header('cache-control', 'no-store')
+      return c.json(await invited(c, name, await people.invite(name, input.name, input.level)), 201)
+    }
+    const link: RouteHandler<typeof routes.link> = async (c) => {
+      const params = c.req.valid('param')
+      const { name } = await visible(c, params.name)
+      const person = await personOf(name, params.person)
+      if (c.req.valid('json').endOthers) await people.endLinks(person.id)
+      c.header('cache-control', 'no-store')
+      return c.json(await invited(c, name, person), 201)
+    }
+    const uninvite: RouteHandler<typeof routes.uninvite> = async (c) => {
+      const params = c.req.valid('param')
+      const { name } = await visible(c, params.name)
+      const person = await personOf(name, params.person)
+      if (person.owner)
+        throw new ProblemError('bad_request', {
+          detail: 'The owner stays. To stop their links, make a new one with endOthers.',
+        })
+      await people.remove(person.id)
+      return c.body(null, 204)
+    }
+
+    const upload: RouteHandler<typeof routes.upload> = async (c) => {
+      const input = c.req.valid('json')
+      const existing = input.name ? await artifacts.get(input.name) : undefined
+      if (existing ? !access.canSee(c, existing.owner) : input.name !== undefined && !isShareName(input.name))
+        throw existing
+          ? new ProblemError('conflict', { detail: `"${input.name}" is taken. Pick another name.` })
+          : new ProblemError('bad_request', {
+              detail: `"${input.name}" can't be a name: 3 to 40 lowercase letters, digits and dashes.`,
+            })
+      for (const [hash, one] of uploads) if (one.until < Date.now()) uploads.delete(hash)
+      const token = randomLetters(40)
+      const until = Date.now() + UPLOAD_MINUTES * 60_000
+      uploads.set(hashOf(token), {
+        ...input, // An artifact keeps its owner, whoever asked for the link
+        owner: existing ? existing.owner : access.ownerFor(c),
+        by: access.ownerFor(c),
+        until,
+      })
+      const local = !env.PUBLIC_HOST || /^(localhost|127\.0\.0\.1)(:\d+)?$/.test(env.PUBLIC_HOST)
+      const url = `${local ? originOf(c) : `https://${env.PUBLIC_HOST}`}${UPLOADS_PATH}/${token}`
+      c.header('cache-control', 'no-store')
+      return c.json(
+        {
+          url,
+          expiresAt: new Date(until).toISOString(),
+          send: `npx -y loaner-sdk publish <folder> --upload '${url}'   (or: tar -czf - -C <folder> . | curl -fsS -T - -H 'content-type: application/gzip' '${url}')`,
+          _links: linksOf(originOf(c), { artifacts: PATH }),
+        },
+        201,
+      )
+    }
+    const send: RouteHandler<typeof routes.send> = async (c) => {
+      const pending = uploads.get(hashOf(c.req.valid('param').token))
+      if (!pending || pending.until < Date.now())
+        throw new ProblemError('not_found', {
+          detail: `This upload link is unknown or has expired (each works for an hour): upload_artifact makes a new one.`,
+        })
+      const files = filesIn(new Uint8Array(await c.req.arrayBuffer()))
+      const { owner, by, name, title } = pending
+      const live = name ? await artifacts.get(name) : undefined
+      if (live && live.owner !== owner)
+        throw new ProblemError('conflict', { detail: `"${name}" is taken. Ask for another upload link.` })
+      const row = live
+        ? await artifacts.publish({
+            name: live.name,
+            baseVersion: live.version,
+            files,
+            replace: true,
+            by,
+            ...(title ? { title } : {}),
+          })
+        : await artifacts.create({ files, owner, by, ...(name ? { name } : {}), ...(title ? { title } : {}) })
+      // Sent again, the folder is the next version of the same artifact
+      pending.name = row.name
+      return c.json(await publishedOf(c, row), 201)
+    }
+
     app.openapi(routes.guide, guide)
+    app.openapi(routes.people, listPeople)
+    app.openapi(routes.invite, invite)
+    app.openapi(routes.link, link)
+    app.openapi(routes.uninvite, uninvite)
+    app.openapi(routes.upload, upload)
+    app.openapi(routes.send, send)
     app.openapi(routes.create, create)
     app.openapi(routes.list, list)
     app.openapi(routes.get, get)
@@ -210,6 +345,9 @@ export const feature: Feature = {
       return name
     }
     const [read, edited, restored, doomed] = await Promise.all([made(), made(), made(), made()])
+    const ana = (await (
+      await request(`${PATH}/${read}/people`, { method: 'POST', body: JSON.stringify({ name: 'Ana' }) })
+    ).json()) as { id: string }
     return {
       artifact_guide: { topic: 'design' },
       publish_artifact: { files: SAMPLE },
@@ -220,6 +358,11 @@ export const feature: Feature = {
       list_artifact_versions: { name: read },
       restore_artifact: { name: restored, baseVersion: 1, version: 1 },
       delete_artifact: { name: doomed },
+      upload_artifact: {},
+      invite_to_artifact: { artifact: read, name: 'Ben' },
+      artifact_link: { artifact: read },
+      list_artifact_people: { artifact: read },
+      remove_from_artifact: { artifact: read, person: ana.id },
     }
   },
 }

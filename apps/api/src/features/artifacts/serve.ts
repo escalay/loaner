@@ -5,7 +5,13 @@
  */
 import type { PortHosts } from '../ports/share.js'
 import { INDEX, RESERVED_PATH } from './files.js'
-import { THEME, themeCss } from './guide.js'
+import { z } from '@hono/zod-openapi'
+import { ProblemError } from '../../kit/index.js'
+import { bodyOf, refused, type DataEndpoint } from '../data/endpoint.js'
+import type { Rule, Viewer } from '../data/rules.js'
+import type { RulesRepo } from '../data/schema.js'
+import { RUNTIME, runtimeJs, THEME, themeCss } from './guide.js'
+import type { People, Person } from './people.js'
 import type { ArtifactFile } from './schema.js'
 import type { Artifacts } from './store.js'
 
@@ -46,7 +52,10 @@ export const fileAt = (files: ArtifactFile[], path: string) => {
 }
 
 /** What Loaner itself serves on every artifact's host, by path. */
-const OWN_FILES = new Map([[THEME, themeCss()]])
+const OWN_FILES = new Map([
+  [THEME, { body: themeCss(), type: 'text/css; charset=utf-8' }],
+  [RUNTIME, { body: runtimeJs(), type: 'text/javascript; charset=utf-8' }],
+])
 /** Whether a path opens something: one of the artifact's files, or one of Loaner's own. */
 export const opens = (files: ArtifactFile[], path: string) => OWN_FILES.has(path) || Boolean(fileAt(files, path))
 
@@ -59,35 +68,132 @@ const decoded = (path: string) => {
   }
 }
 
-/** Answers a request whose host is an artifact's, or undefined for every other. */
-export const artifactServer =
-  ({
-    artifacts,
-    hosts,
-    publicHost,
-    isOn,
-  }: {
-    artifacts: Artifacts
-    hosts: PortHosts
-    publicHost?: string
-    isOn: () => Promise<boolean>
-  }) =>
-  async (request: Request): Promise<Response | undefined> => {
+/** Where a personal link leads: it opens the artifact as the person it was made for. */
+export const JOIN = `/${RESERVED_PATH}/join/`
+const ProfilesSchema = z.object({ ids: z.array(z.string().max(80)).max(200) })
+
+const json = (body: unknown, headers: Record<string, string> = {}) =>
+  new Response(JSON.stringify(body), {
+    headers: { ...HEADERS, 'content-type': 'application/json', 'cache-control': 'no-store', ...headers },
+  })
+
+/** A write must come from the artifact's own page: a page on a sibling host has the same site, but not this origin. */
+const fromItsOwnPage = (request: Request, host: string) => {
+  const site = request.headers.get('sec-fetch-site')
+  if (site) return site === 'same-origin'
+  const origin = request.headers.get('origin')
+  return origin !== null && URL.canParse(origin) && new URL(origin).host === host
+}
+
+/**
+ * Answers a request whose host is an artifact's, or undefined for every other. Under /_loaner/ are Loaner's own: the
+ * theme, the runtime, personal links, and the calls of `loaner.use`.
+ */
+export const artifactServer = ({
+  artifacts,
+  people,
+  data,
+  rules,
+  hosts,
+  publicHost,
+  isOn,
+}: {
+  artifacts: Artifacts
+  people: People
+  data: DataEndpoint
+  rules: RulesRepo
+  hosts: PortHosts
+  publicHost?: string
+  isOn: () => Promise<boolean>
+}) => {
+  // Sent over https only, and for this host alone, wherever the server has a public one
+  const secure = Boolean(publicHost) && !/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(publicHost!)
+  const cookie = secure ? '__Host-loaner' : 'loaner'
+  const cookieLine = (token: string, seconds: number) =>
+    `${cookie}=${token}; Path=/; Max-Age=${seconds}; HttpOnly; SameSite=Lax${secure ? '; Secure' : ''}`
+  const tokenIn = (request: Request) =>
+    new RegExp(`(?:^|;\\s*)${cookie}=([a-z0-9]+)`).exec(request.headers.get('cookie') ?? '')?.[1]
+  const personIn = (artifact: string, request: Request) => {
+    const token = tokenIn(request)
+    return token ? people.byToken(artifact, token) : Promise.resolve(undefined)
+  }
+  const viewerOf = (person?: Person): Viewer =>
+    person ? { id: person.id, level: person.level } : { id: null, level: 'view' }
+
+  const join = async (artifact: string, token: string) => {
+    if (!(await people.byToken(artifact, token)))
+      return answer(404, 'This link doesn’t work any more. Ask whoever sent it for a new one.')
+    return new Response(null, {
+      status: 303,
+      headers: {
+        ...HEADERS,
+        'cache-control': 'no-store',
+        location: '/',
+        'set-cookie': cookieLine(token, 400 * 86_400),
+      },
+    })
+  }
+
+  /** The calls a page's script makes. */
+  const call = async (
+    artifact: string,
+    name: string,
+    request: Request,
+    host: string,
+  ): Promise<Response | undefined> => {
+    if (request.method === 'POST' && !fromItsOwnPage(request, host))
+      throw new ProblemError('forbidden', { detail: 'These calls are only for the artifact’s own page.' })
+    if (request.method === 'POST') {
+      const person = await personIn(artifact, request)
+      if (name === 'me') return json({ ...viewerOf(person), name: person?.name ?? '', owner: person?.owner ?? false })
+      if (name === 'leave') return json({}, { 'set-cookie': cookieLine('', 0) })
+      if (name === 'profiles') {
+        // Names are for the people of the artifact, not for everyone with its URL
+        const { ids } = await bodyOf(request, ProfilesSchema)
+        const known = person ? await people.names(artifact, ids) : []
+        return json({ names: Object.fromEntries(known.map((one) => [one.id, one.name])) })
+      }
+      if (name === 'people') {
+        if (person) await people.owner(artifact)
+        return json({
+          people: person ? (await people.list(artifact)).map(({ id, name: called }) => ({ id, name: called })) : [],
+        })
+      }
+    }
+    return data(request, name, {
+      name: artifact,
+      // Asked each time: someone taken off, or a rule changed, counts from the next call or event on
+      readerOf: async (): Promise<{ viewer: Viewer; rules: Rule[] }> => ({
+        viewer: viewerOf(await personIn(artifact, request)),
+        rules: await rules.get(artifact),
+      }),
+      also: (send) => artifacts.listen(artifact, (version) => send('version', { version })),
+    })
+  }
+
+  return async (request: Request): Promise<Response | undefined> => {
     const url = new URL(request.url)
     const host = (request.headers.get('host') ?? url.host).toLowerCase()
     const name = hosts.slugOf(host) ?? (publicHost ? hosts.slugOf(host, publicHost) : undefined)
     const row = name ? await artifacts.get(name) : undefined
     if (!row || !(await isOn())) return undefined
-    if (request.method !== 'GET' && request.method !== 'HEAD')
-      return answer(405, 'An artifact is read with GET.', { allow: 'GET, HEAD' })
     const path = decoded(url.pathname)
+    const reading = request.method === 'GET' || request.method === 'HEAD'
     const own = path === undefined ? undefined : OWN_FILES.get(path)
-    if (own !== undefined)
-      return new Response(request.method === 'HEAD' ? null : own, {
-        headers: { ...HEADERS, 'content-type': 'text/css; charset=utf-8', 'cache-control': 'public, max-age=3600' },
+    if (own && reading)
+      return new Response(request.method === 'HEAD' ? null : own.body, {
+        headers: { ...HEADERS, 'content-type': own.type, 'cache-control': 'public, max-age=3600' },
       })
-    if (path === undefined || path.startsWith(`/${RESERVED_PATH}/`)) return answer(404, 'Nothing is here.')
-    const file = fileAt(await artifacts.filesOf(row.name, row.version), path)
+    if (path?.startsWith(JOIN) && request.method === 'GET') return join(row.name, path.slice(JOIN.length))
+    if (path?.startsWith(`/${RESERVED_PATH}/`))
+      try {
+        const answered = await call(row.name, path.slice(RESERVED_PATH.length + 2), request, host)
+        return answered ?? answer(404, 'Nothing is here.')
+      } catch (error) {
+        return refused(error)
+      }
+    if (!reading) return answer(405, 'An artifact is read with GET.', { allow: 'GET, HEAD' })
+    const file = path === undefined ? undefined : fileAt(await artifacts.filesOf(row.name, row.version), path)
     if (!file) return answer(404, 'This artifact has no such file.')
     const etag = `"${file.sha256}"`
     const headers = { ...HEADERS, 'content-type': file.type, etag }
@@ -96,3 +202,4 @@ export const artifactServer =
     if (request.method === 'HEAD') return new Response(null, { headers: sized })
     return new Response(new Uint8Array(await artifacts.read(file)), { headers: sized })
   }
+}

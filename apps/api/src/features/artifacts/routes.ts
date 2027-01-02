@@ -8,6 +8,7 @@ import { INDEX, MAX_FILE_BYTES, MAX_FILES, MAX_VERSION_BYTES } from './files.js'
 export const PATH = '/api/v1/artifacts'
 /** Beside the artifacts, not under them, where it would take a name. */
 export const GUIDE_PATH = '/api/v1/artifact-guide'
+export const UPLOADS_PATH = '/api/v1/artifact-uploads'
 export const TAG = 'Artifacts'
 const MIB = 1024 * 1024
 
@@ -90,6 +91,24 @@ const body = <Schema extends z.ZodTypeAny>(schema: Schema) => ({
   content: { 'application/json': { schema } },
 })
 
+const PersonSchema = z
+  .object({
+    id: z.string().openapi({ description: 'What its data calls them.' }),
+    name: z.string(),
+    level: z.enum(['write', 'admin']),
+    owner: z.boolean(),
+    createdAt: z.string(),
+    seenAt: z.string().nullable().openapi({ description: 'When they last opened it.' }),
+  })
+  .openapi('ArtifactPerson', { description: 'Someone who may do more than look.' })
+const InvitedSchema = PersonSchema.extend({
+  link: z.string().openapi({ description: 'Opens the artifact as them. Shown once: send it to them and nobody else.' }),
+  _links: LinksSchema,
+}).openapi('ArtifactInvited', { description: 'A person, with a new personal link.' })
+const personParams = params.extend({
+  person: z.string().min(1).max(80).openapi({ description: 'Their id, or `me` for yourself.', example: 'me' }),
+})
+
 export const routes = {
   guide: createRoute({
     method: 'get',
@@ -98,7 +117,7 @@ export const routes = {
     tags: [TAG],
     summary: 'How to make a good artifact',
     description:
-      'One topic of the guide: publishing, design and the theme, charts, diagrams, or a whole page to start from. With no topic, where to start and the list of topics.',
+      'One topic of the guide: publishing, design and the theme, charts, diagrams, saved data, inviting people, or a whole page to start from. With no topic, where to start and the list of topics.',
     request: {
       query: z.object({
         topic: z.enum(TOPICS).optional().openapi({ description: 'The topic to read.', example: 'design' }),
@@ -309,5 +328,132 @@ export const routes = {
     description: 'Deletes it with every version, for good. Its URL answers 404 at once.',
     request: { params },
     responses: { 204: { description: 'Deleted.' }, ...problemResponses(401, 404) },
+  }),
+  people: createRoute({
+    method: 'get',
+    path: `${PATH}/{name}/people`,
+    operationId: 'listArtifactPeople',
+    tags: [TAG],
+    summary: 'The people of an artifact',
+    description: 'Its owner (you) and everyone invited, with when each last opened it.',
+    request: { params },
+    responses: {
+      200: ok(
+        'Its people.',
+        z
+          .object({ count: z.number().int(), people: z.array(PersonSchema), _links: LinksSchema })
+          .openapi('ArtifactPeople', { description: 'The people of an artifact.' }),
+      ),
+      ...problemResponses(401, 404),
+    },
+  }),
+  invite: createRoute({
+    method: 'post',
+    path: `${PATH}/{name}/people`,
+    operationId: 'inviteToArtifact',
+    tags: [TAG],
+    summary: 'Invite someone',
+    description:
+      'Adds a person by name and answers their personal link, once. It opens the artifact as them on any device, so what they write is theirs, until they are taken off. Whoever they pass it to acts as them.',
+    request: {
+      params,
+      body: body(
+        z
+          .object({
+            name: z
+              .string()
+              .trim()
+              .min(1)
+              .max(80)
+              .openapi({ description: 'What the artifact calls them.', example: 'Ana' }),
+            level: z.enum(['write', 'admin']).default('write').openapi({
+              description: 'write: changes shared data, as its rules allow. admin: what the rules keep for owners too.',
+            }),
+          })
+          .openapi('ArtifactInvite', { description: 'Who to invite.' }),
+      ),
+    },
+    responses: { 201: ok('Invited.', InvitedSchema), ...problemResponses(400, 401, 404, 409, 422) },
+  }),
+  link: createRoute({
+    method: 'post',
+    path: `${PATH}/{name}/people/{person}/links`,
+    operationId: 'createArtifactLink',
+    tags: [TAG],
+    summary: 'A new personal link',
+    description:
+      'Another link for someone invited, or for yourself (`me`), since a link is shown only once. The ones they have go on working unless `endOthers` is true.',
+    request: {
+      params: personParams,
+      body: body(
+        z
+          .object({ endOthers: z.boolean().default(false).openapi({ description: 'Stop every link they had.' }) })
+          .openapi('ArtifactLinkInput', { description: 'How to make the link.' }),
+      ),
+    },
+    responses: { 201: ok('The link.', InvitedSchema), ...problemResponses(400, 401, 404) },
+  }),
+  uninvite: createRoute({
+    method: 'delete',
+    path: `${PATH}/{name}/people/{person}`,
+    operationId: 'removeArtifactPerson',
+    tags: [TAG],
+    summary: 'Take someone off',
+    description: 'Their links stop at once. What they wrote stays, under their name.',
+    request: { params: personParams },
+    responses: { 204: { description: 'Taken off.' }, ...problemResponses(400, 401, 404) },
+  }),
+  upload: createRoute({
+    method: 'post',
+    path: UPLOADS_PATH,
+    operationId: 'createArtifactUpload',
+    tags: [TAG],
+    summary: 'A link to publish a folder with',
+    description:
+      'For files on a computer rather than in a request: answers a link that takes a folder with no key for an hour, and the command that sends it. Each time the folder is sent it is published whole, at the same URL.',
+    request: {
+      body: body(
+        z
+          .object({
+            name: z
+              .string()
+              .optional()
+              .openapi({ description: 'An artifact of yours to publish to, or a name for a new one.' }),
+            title: title.optional(),
+          })
+          .openapi('ArtifactUploadInput', { description: 'What the folder becomes.' }),
+      ),
+    },
+    responses: {
+      201: ok(
+        'The link.',
+        z
+          .object({
+            url: z.string(),
+            expiresAt: z.string(),
+            send: z.string().openapi({ description: 'The command to run where the folder is.' }),
+            _links: LinksSchema,
+          })
+          .openapi('ArtifactUpload', { description: 'A link that publishes the folder sent to it.' }),
+      ),
+      ...problemResponses(400, 401, 409),
+    },
+  }),
+  send: createRoute({
+    method: 'put',
+    path: `${UPLOADS_PATH}/{token}`,
+    operationId: 'sendArtifactUpload',
+    tags: [TAG],
+    summary: 'Publish a folder',
+    description: `The link's other end: a tar.gz of the folder, its files at the top. No key, since the link is one. Hidden files are left out. ${LIMITS}`,
+    security: [],
+    request: {
+      params: z.object({ token: z.string().min(1).max(80).openapi({ description: 'From the link.' }) }),
+      body: {
+        required: true,
+        content: { 'application/gzip': { schema: z.string().openapi({ format: 'binary', description: 'A tar.gz.' }) } },
+      },
+    },
+    responses: { 201: ok('Published.', PublishedSchema), ...problemResponses(400, 404, 409, 413) },
   }),
 }

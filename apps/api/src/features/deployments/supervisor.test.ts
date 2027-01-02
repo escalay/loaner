@@ -25,6 +25,7 @@ const deployment = (change: Partial<DeploymentRow> = {}): DeploymentRow => ({
   memoryMiB: null,
   uploadToken: null,
   uploadExpires: null,
+  dataToken: null,
   startCmd: 'npm run start',
   commands: { start: 'cmd_0' },
   createdAt: '',

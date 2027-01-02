@@ -15,6 +15,10 @@
 3. **Read the answer.** It has the `url`, the `version` and `warnings`. Fix each warning, then give the user the URL
    with one sentence on what the page is.
 
+**A folder on a computer** (a built site, pictures, a big dataset): upload_artifact answers one command that publishes it,
+with no key. Run it where the folder is, and again after each change. For a site with a build step, build it first and send
+the folder it made, with relative paths to its files.
+
 ## Change it
 
 | Change | Call |
@@ -36,8 +40,10 @@ Read a page you didn't just write before changing it (read_artifact; `offset` an
 | its own files by relative path, `data:` and `blob:` URLs | images and video from other sites: publish them as files |
 | scripts, styles and fonts from cdn.jsdelivr.net, cdnjs.cloudflare.com, unpkg.com; Google Fonts | any other host: use one of these, or publish the file |
 | `fetch` of its own files | calls to other sites' APIs: fetch the data yourself and publish it as a file |
-| localStorage, for one visitor's own settings | data shared between visitors: a visit can't change the artifact |
+| localStorage for one visitor's own settings; [saved data](save-data.md) for what others should see | writing with only the URL: people who write are [invited](invite-people.md) |
 | links to other sites, downloads the page makes | forms that post elsewhere: handle `submit` in script |
 
 Pin a library to an exact version (`https://cdn.jsdelivr.net/npm/d3@7.9.0`). Use one only when it does real work.
+An open page that loads `/_loaner/loaner-1.js` moves to a new version by itself, or offers to when someone is typing.
+
 Paths without an extension work: `/about` opens `about.html`, `/docs/` opens `docs/index.html`.

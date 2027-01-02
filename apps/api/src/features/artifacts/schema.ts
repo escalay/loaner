@@ -1,5 +1,6 @@
 /** The artifacts tables: a page (or a small site of files) at a URL of its own, and every version published of it. */
 import { integer, primaryKey, sqliteTable, text } from 'drizzle-orm/sqlite-core'
+import { PEOPLE_MIGRATION } from './people.js'
 
 /** One file of a version: its bytes are a blob named by their sha256, shared by every version that holds them. */
 export interface ArtifactFile {
@@ -36,6 +37,7 @@ export const artifactVersions = sqliteTable(
 
 export const ARTIFACTS_MIGRATIONS = [
   'create table if not exists artifacts (name text primary key, title text not null, owner text, version integer not null, created_at text not null, updated_at text not null); create index if not exists artifacts_by_owner on artifacts (owner, created_at); create table if not exists artifact_versions (artifact text not null, version integer not null, label text, published_by text, files text not null, created_at text not null, primary key (artifact, version))',
+  PEOPLE_MIGRATION,
 ] as const
 
 export type ArtifactRow = typeof artifacts.$inferSelect

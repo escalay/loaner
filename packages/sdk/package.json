@@ -30,7 +30,8 @@
   },
   "exports": {
     ".": "./src/index.ts",
-    "./pack": "./src/pack.ts"
+    "./pack": "./src/pack.ts",
+    "./data": "./src/data.ts"
   },
   "files": [
     "dist",
@@ -48,6 +49,10 @@
       "./pack": {
         "types": "./dist/pack.d.ts",
         "import": "./dist/pack.js"
+      },
+      "./data": {
+        "types": "./dist/data.d.ts",
+        "import": "./dist/data.js"
       }
     },
     "types": "./dist/index.d.ts"

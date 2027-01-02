@@ -48,6 +48,7 @@ describe('a new version by upload', () => {
       memoryMiB: null,
       uploadToken: null,
       uploadExpires: null,
+      dataToken: null,
       startCmd: 'npm run start',
       commands: { install: 'cmd_install', start: 'cmd_serving' },
       createdAt: at,

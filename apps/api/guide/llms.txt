@@ -45,8 +45,9 @@ A machine's card says what runs it (`runtime`) and what it can do (`capabilities
 
 `POST /api/v1/artifacts` (publish_artifact) with `files` holding an `index.html` answers a URL that works at once: for a
 report, a dashboard, a write-up or a small tool. `GET /api/v1/artifact-guide` (artifact_guide) says how to make a good one
-and has pages to start from. An app with a server or a build step is a deployment instead. Off until the server's owner
-switches `artifacts` on; until then these routes answer `403 feature_disabled`.
+and has pages to start from. Each has a small live database (`/api/v1/data/{name}`, db_query, db_write) for what people
+do on it, and people you invite by name to write there (invite_to_artifact). An app with a server or a build step is a
+deployment instead; with `data: true` its server gets such a database too, which outlives every deploy.
 
 ## Status, exactly
 

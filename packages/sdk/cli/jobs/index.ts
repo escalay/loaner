@@ -6,5 +6,6 @@ import type { Job } from '../engine/job.js'
 import { deploy } from './deploy.js'
 import { logs } from './logs.js'
 import { open } from './open.js'
+import { publish } from './publish.js'
 
-export const jobs: Job[] = [deploy, logs, open]
+export const jobs: Job[] = [deploy, publish, logs, open]
