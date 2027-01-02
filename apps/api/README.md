@@ -31,8 +31,9 @@ On Coolify:
    repository: base directory `/`, Dockerfile `apps/api/Dockerfile`.)
 2. **Custom Docker Options:** `--privileged`. It is what lets the image run its own engine; without it the box serves
    wasm machines only, and its log says so.
-3. **Persistent storage:** a volume at `/state`. It holds the machine records, logs, snapshots, templates and the
+3. **Persistent storage:** a volume at `/state`. It holds the machine records, artifacts and their data, logs, snapshots, templates and the
    engine's images and containers, so machines come back after a redeploy (their files kept, processes restarted).
+   What to back up: [docs/backups.md](../../docs/backups.md).
 4. **Environment** (keep the keys with your other secrets):
 
 | Setting | What it does |
@@ -45,10 +46,10 @@ On Coolify:
 | `PORTS_HOST` | Where shared ports live when they can't nest under one domain: a host with `{slug}` in it, such as `{slug}-ports.example.com`, for a Cloudflare zone whose free certificate covers only one level (`*.example.com`). Wins over `PORTS_DOMAIN`. |
 | `ARTIFACT_VERSIONS` | How many versions of each artifact are kept to go back to (50). |
 | `DATA_MAX_MIB` | The most one artifact's or deployed app's database may hold, in MiB (100). |
-| `DATA_ORIGIN` | Where a deployed app's server reaches this API for its data, when that isn't `https://<PUBLIC_HOST>`: for a local run, `http://host.docker.internal:4400`. |
+| `DATA_ORIGIN` | Where a machine reaches this API, for a deployed app's data and for looking at an artifact, when that isn't `https://<PUBLIC_HOST>`: for a local run, `http://host.docker.internal:4400`. |
 | `MAX_MACHINES`, `MACHINE_MEMORY_MIB`, `MACHINE_DISK_MIB` | How many machines at once (8, or 16 with the release's compose file), and each one's default memory and disk. |
 | `WARM_MACHINES` | How many default machines (default runtime, Debian, default size) to keep booted ahead: 0, or 10 with the release's compose file (about 8.5 MB each while they wait). A plain `POST /api/v1/machines` takes one instead of booting and another boots behind it; a create that asks for something else, or a burst bigger than the warm set, boots as usual. They count in `MAX_MACHINES` and give their slot up to any boot that needs it. |
-| `TEMPLATES_BUILTIN` | Loaner's own templates to build at start and keep, comma-separated: `node` (Node 26 with npm, pnpm and bun). None by default; `node` with the release's compose file. Every key can start machines from them; none can delete them. A template made here under the same name keeps it. |
+| `TEMPLATES_BUILTIN` | Loaner's own templates to build at start and keep, comma-separated: `node` (Node 26 with npm, pnpm and bun) and `browser` (Chromium, which `look_at_artifact` uses and otherwise builds at the first look). None by default; `node` with the release's compose file. Every key can start machines from them; none can delete them. A template made here under the same name keeps it. |
 | `WARM_TEMPLATES` | Machines kept booted ahead from container templates, `name:count` comma-separated (`node:3`): a create from that template, at the default size, takes one instead of booting. They count in `MAX_MACHINES` with `WARM_MACHINES` and give their slots up to a boot that needs one; a template built again or deleted drops its warm machines. None by default; `node:3` with the release's compose file. |
 | `DOCKER_RUNTIME` | `runsc` runs every container machine under gVisor: a stronger wall for strangers' code, a little slower. |
 | `LOANER_UPDATE_HOOK`, `LOANER_UPDATE_HOOK_TOKEN` | Where no updater runs (Coolify): the platform's deploy hook, called for an update (Coolify's restart URL with `?latest=true`, and an API token allowed to deploy). [docs/updates.md](../../docs/updates.md) |

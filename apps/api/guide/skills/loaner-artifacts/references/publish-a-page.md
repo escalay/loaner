@@ -12,8 +12,12 @@
    100 KB in a file of its own and `fetch('data/sales.csv')` it.
    - Leave `name` out: the URL is then random, and only people you give it to can find it. A name you choose can be
      guessed, so treat that page as public.
-3. **Read the answer.** It has the `url`, the `version` and `warnings`. Fix each warning, then give the user the URL
-   with one sentence on what the page is.
+- Private? Send `password` with it ([keep-it-private](keep-it-private.md)).
+3. **Read the answer.** It has the `url`, the `version` and `warnings`. Fix each warning.
+4. **Look at it** with look_at_artifact. It opens the page in a real browser, on a desktop and on a phone in dark, and
+   names script errors, blocked or missing files, and a page too wide for a phone. Open both pictures if you can see
+   images. The first look on a server answers 409 while its browser is built: try again in two minutes.
+5. **Give the user the URL** with one sentence on what the page is.
 
 **A folder on a computer** (a built site, pictures, a big dataset): upload_artifact answers one command that publishes it,
 with no key. Run it where the folder is, and again after each change. For a site with a build step, build it first and send
@@ -38,7 +42,7 @@ Read a page you didn't just write before changing it (read_artifact; `offset` an
 | Works | Doesn't, and what to do |
 |---|---|
 | its own files by relative path, `data:` and `blob:` URLs | images and video from other sites: publish them as files |
-| scripts, styles and fonts from cdn.jsdelivr.net, cdnjs.cloudflare.com, unpkg.com; Google Fonts | any other host: use one of these, or publish the file |
+| scripts and styles from cdn.jsdelivr.net, cdnjs.cloudflare.com, unpkg.com; any Google font, [from coollabs](design-a-page.md#fonts) | any other host, fonts.googleapis.com too: use one of these, or publish the file |
 | `fetch` of its own files | calls to other sites' APIs: fetch the data yourself and publish it as a file |
 | localStorage for one visitor's own settings; [saved data](save-data.md) for what others should see | writing with only the URL: people who write are [invited](invite-people.md) |
 | links to other sites, downloads the page makes | forms that post elsewhere: handle `submit` in script |

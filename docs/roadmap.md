@@ -36,6 +36,7 @@ What comes next, in order. Each item becomes issues and pull requests when it st
 
 - **Pages online at once**, with no machine and no build: versions, a theme, a guide for agents, a small live database,
   invited people, and the same database for deployed apps, where it outlives their machine ([artifacts.md](artifacts.md)).
+- **A password on any URL:** an artifact, a deployment or a shared port, with no change to the app.
 - **Next for them:** uploads by visitors, who is looking right now, comments, and a page that runs code on a machine.
 
 ## Later

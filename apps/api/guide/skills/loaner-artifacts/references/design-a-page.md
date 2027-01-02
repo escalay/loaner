@@ -40,6 +40,27 @@ theme's colours: `--ground`, `--tile`, `--ink`, `--quiet`, `--line`, `--accent`,
 own colours, type and layout. Take them from the subject: its materials, its signs, its print. Pick one idea and
 carry it through.
 
+## Fonts
+
+The theme brings its own (Archivo). A page with a look of its own picks one or two that fit the subject. Every Google font is
+there under the same name, from a service that keeps no record of visitors. `fonts.googleapis.com` is blocked.
+
+```html
+<link rel="preconnect" href="https://cdn.fonts.coollabs.io" crossorigin>
+<link rel="stylesheet" href="https://api.fonts.coollabs.io/css2?family=Fraunces:wght@400;600&family=Work+Sans:wght@400;600&display=swap">
+<style>
+  body { font-family: 'Work Sans', system-ui, sans-serif }
+  h1, h2 { font-family: Fraunces, Georgia, serif }
+</style>
+```
+
+- The address is Google's with another host: keep everything after `/css2?`.
+- Name each weight you use, and italics as `ital,wght@0,400;1,400`. A width axis isn't served: take the font's narrow family
+  (`Archivo Narrow`) instead.
+- Spell the name exactly. A wrong one still answers, and then its files are missing: look_at_artifact shows it.
+- Arabic, Greek or Cyrillic text needs a font that has those letters (`Noto Naskh Arabic`).
+- End every `font-family` with a font the reader has, so the page reads well before the other arrives.
+
 ## Holds for every page
 
 - Headings say the point ("Loans rose every week but one"), not the topic ("Loans"). Sentence case.
@@ -49,4 +70,4 @@ carry it through.
 - Build dialogs with `<dialog>`. Bring back what someone typed after a reload if losing it would hurt.
 - Text from data, files or people goes in with `textContent`, or escaped: never straight into `innerHTML`.
 - Leave out: filler sections, numbers said twice, icons beside every heading, gradients and shadows that carry nothing.
-- Look at it before you call it done, at phone width and in dark, if you have a browser.
+- Look at it before you call it done: look_at_artifact shows a desktop in light and a phone in dark.

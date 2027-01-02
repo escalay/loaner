@@ -22,7 +22,7 @@ will update later. Every artifact has a small database; there is nothing to swit
 
 3. **Publish, then add the first documents** with db_write. Never put starter data in the page's code, and never write
    when the page loads: two visitors would write it twice.
-4. **Check it:** db_query shows what is saved; `as: "view"` or `as: "write"` shows what someone at that level gets.
+4. **Check it:** look_at_artifact shows the page with its data in it; db_query shows what is saved; `as: "view"` or `as: "write"` shows what someone at that level gets.
 
 ## The calls
 

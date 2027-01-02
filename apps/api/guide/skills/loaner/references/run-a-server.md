@@ -8,5 +8,7 @@
    read_output on its id says why (an error, or still installing); its hint says when it listens where fetch_port
    can't reach (bind it to 0.0.0.0).
 4. fetch_port with the machine, the port and a path checks it answers, from outside the machine.
-5. Change files and fetch again; restart it by signal_command, then run_command again.
-6. signal_command stops it (and its children) when you are done.
+5. For someone outside to open it: share_port answers a public URL. Send `password` with it, or lock_url later, when only
+   some people should get in. unshare_port ends it.
+6. Change files and fetch again; restart it by signal_command, then run_command again.
+7. signal_command stops it (and its children) when you are done.

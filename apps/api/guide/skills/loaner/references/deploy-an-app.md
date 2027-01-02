@@ -45,7 +45,7 @@ deploy, check, then report.
      value it needs in `env` (build and start both get them). Use values the user gave you or ones you can see;
      ask only for secrets you can't find, all in one question. Never put a secret in a file you deploy.
    - **What it must keep:** files it writes are gone at its next deploy. An app you are writing, or may change, can keep
-     what it stores in a small document database with `data: true`: `dataClient()` from `loaner-sdk/data` (the
+     what it stores in a small document database with `data: true` (`--data`): `dataClient()` from `loaner-sdk/data` (the
      loaner-artifacts skill's save-data playbook has its calls). `db_query` and `db_write` reach it by the
      deployment's name, and deleting the deployment deletes it.
    - **What it needs that Loaner doesn't host** (PostgreSQL, a queue): it must reach one on the internet, by a URL
@@ -55,6 +55,9 @@ deploy, check, then report.
    delete_deployment; a `preview` (the default over MCP) stops after 2 idle hours. Use "app" when the user wants it
    deployed, hosted or kept up, and a preview when they want a quick look or a branch to review. (`loaner deploy`
    makes an app; `--preview` makes a preview.)
+Only some people should see it? Send `password` with the deploy (`--password` for `loaner deploy`): every visitor is
+   asked for it first, from the first moment, and the app needs no change. lock_url adds one later, and the next
+   deploys keep it. Leave it off what a webhook or another service calls, unless it can send `x-loaner-password`.
 4. **Deploy, and wait:** deploy_app answers at once; get_deployment with `wait` 25 until `status` is `ready` (its
    `url`) or `failed`. A build of a big app takes a few minutes: keep waiting, never deploy again to check on it.
 5. **Failed:** `step` and `error` say where and why, with the end of that step's output; deployment_logs with `of`
@@ -75,6 +78,6 @@ deploy, check, then report.
 6. **Check it before you say it works:** open the `url` (curl it, or fetch_port on its `machine` and `port`) and look
    for the page or answer you expect, not only a 200; a site with its own `404.html` answers missing pages with it and a 404; one without (a single-page app) answers them with its home page, so its routes work. deployment_logs with `of` "app" shows what the running app
    printed; read_output on the command it names reads on from there.
-7. **Tell the user:** its URL, its name and kind, what you passed in `env` (names only), and what you changed in
+7. **Tell the user:** its URL, its name and kind, its password if it has one, what you passed in `env` (names only), and what you changed in
    their code. A change later is deploy_app again with the same name: the version that serves keeps serving until
    the new one is ready, at the same URL. delete_deployment takes it down.

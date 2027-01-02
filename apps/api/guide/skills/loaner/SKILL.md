@@ -1,6 +1,6 @@
 ---
 name: loaner
-description: "Use when a task needs a Linux machine to run commands or scripts, install packages, build, test or edit code, run a server, try several fixes at once, or work without touching the user's own computer: Loaner makes one in about a second (create_machine, run_command, run_script, get_command, edit_file, fork_machine, fetch_port, save_snapshot). Also when the user wants a repository, folder or web app deployed, hosted or put online at a URL (deploy_app, `npx loaner-sdk deploy`)."
+description: "Use when a task needs a Linux machine to run commands or scripts, install packages, build, test or edit code, run a server, try several fixes at once, or work without touching the user's own computer: Loaner makes one in about a second (create_machine, run_command, run_script, get_command, edit_file, fork_machine, fetch_port, save_snapshot). Also when the user wants a repository, folder or web app deployed, hosted or put online at a URL (deploy_app, `npx loaner-sdk deploy`), or a URL kept behind a password (lock_url)."
 ---
 
 # Loaner
@@ -26,6 +26,9 @@ at the deployment's address. Everything it offers is listed in `/llms.txt`.
 
 A page with no server or build (a report, a dashboard, a write-up, a small tool) needs no machine: publish_artifact puts it
 online at once. Its playbooks are in the loaner-artifacts skill, and artifact_guide answers them over MCP.
+
+lock_url puts a password on anything online (a deployment, a shared port, an artifact), with no change to the app;
+list_urls shows what is online and what is locked.
 
 ## Rules
 

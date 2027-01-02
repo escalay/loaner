@@ -183,6 +183,12 @@ user. `LOANER_DATA_URL` and `LOANER_DATA_TOKEN` are set for its build and start;
 reads them. The token opens that database and nothing else, stays the same across deploys, and ends with `data: false`
 or the deployment. Its machine's network rules name Loaner's own address, which may be a private one.
 
+## A password
+
+`password` on a deploy, or `PUT /api/v1/urls/{name}/password` later, asks every visitor for it before the app hears of the
+request. It stays across deploys of the name and goes with the deployment. Loaner takes its own cookie and header off the
+request, so the app never sees them. Under `features/urls/`.
+
 ## Supervision
 
 
