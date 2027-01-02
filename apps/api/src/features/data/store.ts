@@ -19,6 +19,7 @@ export const DEFAULT_MAX_BYTES = 100 * 1024 * 1024
 const MAX_DEPTH = 32
 const KEPT_COPIES = 7
 const MAX_OPEN = 64
+const MAX_RECENT_BYTES = 128 * 1024 * 1024
 
 export type Fields = Record<string, unknown>
 export interface Doc {
@@ -45,8 +46,11 @@ const SCHEMA = `
   create table if not exists documents (path text primary key, collection text not null, data text not null, bytes integer not null, version integer not null, updated_at text not null) without rowid;
   create index if not exists documents_by_collection on documents (collection, path);
   create table if not exists leases (path text primary key, holder text not null, until integer not null) without rowid;
-  create table if not exists counter (only integer primary key check (only = 1), version integer not null);
-  insert or ignore into counter values (1, 0);`
+    create table if not exists counter (only integer primary key check (only = 1), version integer not null, documents integer not null, bytes integer not null);
+  insert or ignore into counter values (1, 0, 0, 0);
+  create trigger if not exists documents_added after insert on documents begin update counter set documents = documents + 1, bytes = bytes + new.bytes; end;
+  create trigger if not exists documents_changed after update on documents begin update counter set bytes = bytes - old.bytes + new.bytes; end;
+  create trigger if not exists documents_removed after delete on documents begin update counter set documents = documents - 1, bytes = bytes - old.bytes; end;`
 
 interface Row {
   path: string
@@ -125,7 +129,7 @@ export const createDataStore = ({ dir, maxBytes = DEFAULT_MAX_BYTES }: { dir: st
   }
 
   const sizeOf = (db: DatabaseSync) =>
-    db.prepare('select count(*) as documents, coalesce(sum(bytes), 0) as bytes from documents').get() as {
+    db.prepare('select documents, bytes from counter').get() as {
       documents: number
       bytes: number
     }
@@ -136,7 +140,38 @@ export const createDataStore = ({ dir, maxBytes = DEFAULT_MAX_BYTES }: { dir: st
   const nextVersion = (db: DatabaseSync) =>
     (db.prepare('update counter set version = version + 1 returning version').get() as { version: number }).version
 
+  /**
+   * Collections as they were last read, the one read longest ago first: many people following one page ask for the same
+   * documents, and reading a big collection from the file each time would hold up the whole server.
+   */
+  const recent = new Map<string, { docs: Doc[]; bytes: number }>()
+  let recentBytes = 0
+  const forgetCollection = (key: string) => {
+    recentBytes -= recent.get(key)?.bytes ?? 0
+    recent.delete(key)
+  }
+  const documentsOf = (name: string, collection: string): Doc[] => {
+    const key = `${name}/${collection}`
+    const known = recent.get(key)
+    if (known) {
+      recent.delete(key)
+      recent.set(key, known)
+      return known.docs
+    }
+    const rows = (reading(name)
+      ?.prepare('select path, data, bytes, version, updated_at from documents where collection = ? order by path')
+      .all(collection) ?? []) as unknown as Row[]
+    const docs = rows.map(docOf)
+    const bytes = rows.reduce((sum, row) => sum + row.bytes, 0)
+    recent.set(key, { docs, bytes })
+    recentBytes += bytes
+    while (recentBytes > MAX_RECENT_BYTES && recent.size > 1) forgetCollection(recent.keys().next().value!)
+    return docs
+  }
+
   const changed = (name: string, paths: string[]) => {
+    if (paths.length) for (const path of paths) forgetCollection(`${name}/${collectionOf(path)}`)
+    else for (const key of recent.keys()) if (key.startsWith(`${name}/`)) forgetCollection(key)
     for (const listener of listeners.get(name) ?? []) listener(paths)
   }
 
@@ -242,15 +277,10 @@ export const createDataStore = ({ dir, maxBytes = DEFAULT_MAX_BYTES }: { dir: st
       }: { collection: string; where?: Filter[]; orderBy?: Order; limit: number; after?: string },
       { viewer, rules }: Reader,
     ) => {
-      const rows = (reading(name)
-        ?.prepare(
-          'select path, data, bytes, version, updated_at from documents where collection = ? and path > ? order by path',
-        )
-        .all(collectionPath(collection), after ? `${collection}/${after}` : '') ?? []) as unknown as Row[]
-      const found = rows
-        .filter((row) => accessTo(rules, viewer, row.path).read)
-        .map(docOf)
-        .filter((doc) => matches(doc.data, where))
+      const found = documentsOf(name, collectionPath(collection)).filter(
+        (doc) =>
+          (after === undefined || doc.id > after) && accessTo(rules, viewer, doc.path).read && matches(doc.data, where),
+      )
       const docs = sorted(found, orderBy).slice(0, limit)
       return { docs, next: !orderBy && found.length > limit ? docs.at(-1)!.id : null }
     },

@@ -221,6 +221,40 @@ describe('the store', () => {
     expect(refusal(() => store.restore('page', '2026-01-01')).code).toBe('not_found')
   })
 
+  it('counts itself right through every kind of change, and reads its own writes', () => {
+    const { store } = fresh()
+    const titles = () => store.query('page', { collection: 'a', limit: 10 }, as(ana)).docs.map((doc) => doc.data.t)
+    store.write(
+      'page',
+      [
+        { op: 'set', path: 'a/1', data: { t: 'one' } },
+        { op: 'set', path: 'a/2', data: { t: 'two' } },
+      ],
+      as(ana),
+    )
+    expect(titles()).toEqual(['one', 'two'])
+    store.write(
+      'page',
+      [
+        { op: 'set', path: 'a/1', data: { t: 'longer' } },
+        { op: 'delete', path: 'a/2' },
+      ],
+      as(ana),
+    )
+    expect(titles()).toEqual(['longer'])
+    refusal(() =>
+      store.write(
+        'page',
+        [
+          { op: 'set', path: 'a/3', data: {} },
+          { op: 'update', path: 'a/none', data: {} },
+        ],
+        as(ana),
+      ),
+    )
+    expect(store.usage('page')).toMatchObject({ documents: 1, bytes: '{"t":"longer"}'.length })
+  })
+
   it('lets one holder at a time', () => {
     const { store } = fresh()
     expect(store.acquire('page', 'a/1', 'ana', 5_000, as(ana)).acquired).toBe(true)

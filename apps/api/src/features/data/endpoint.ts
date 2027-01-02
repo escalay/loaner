@@ -104,10 +104,17 @@ export const createDataEndpoint = (store: DataStore) => {
         }
         const send = (event: string, data: unknown) => write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`)
         const unlisten = store.listen(name, (paths) => {
-          void readerOf().then(({ viewer, rules }) => {
-            const seen = paths.filter((path) => accessTo(rules, viewer, path).read)
-            if (seen.length || !paths.length) send('change', { paths: seen })
-          })
+          readerOf().then(
+            ({ viewer, rules }) => {
+              const seen = paths.filter((path) => accessTo(rules, viewer, path).read)
+              if (seen.length || !paths.length) send('change', { paths: seen })
+            },
+            // Who is asking can't be told now: the page comes back and reads everything again
+            () => {
+              stop()
+              controller.close()
+            },
+          )
         })
         const unlistenAlso = also?.(send)
         const beat = setInterval(() => write(': still here\n\n'), HEARTBEAT_MS)

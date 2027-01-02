@@ -93,6 +93,24 @@ describe('the people of an artifact', () => {
     expect((await api(`${ARTIFACTS}/${first.name}/people`, { name: 'ana' })).status).toBe(409)
   })
 
+  it('have a link that is never kept, so a retried invite doesn’t answer it again', async () => {
+    const { name } = await publish()
+    const send = () =>
+      app.request(`${ARTIFACTS}/${name}/people`, {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          authorization: `Bearer ${ADMIN}`,
+          'idempotency-key': 'the-same-invite-sent-twice',
+        },
+        body: '{"name":"Ana"}',
+      })
+    expect((await send()).status).toBe(201)
+    const again = await send()
+    const text = await again.text()
+    expect([again.status, text.includes('shown_once'), text.includes('/_loaner/join/')]).toEqual([409, true, false])
+  })
+
   it('are only the owner’s to manage', async () => {
     const { name } = await publish()
     const other = as((await api('/api/keys', { name: 'another-app' })).body.key)

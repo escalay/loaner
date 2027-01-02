@@ -5,7 +5,16 @@
 import { z, type RouteHandler } from '@hono/zod-openapi'
 import type { Context } from 'hono'
 import { createHash } from 'node:crypto'
-import { decodeCursor, linksOf, migrate, originOf, pageOf, ProblemError, randomLetters } from '../../kit/index.js'
+import {
+  decodeCursor,
+  linksOf,
+  migrate,
+  originOf,
+  pageOf,
+  ProblemError,
+  randomLetters,
+  showOnce,
+} from '../../kit/index.js'
 import { snippetsOf } from '../files/edit.js'
 import type { Feature } from '../index.js'
 import { isShareName, portHosts, shareUrl } from '../ports/share.js'
@@ -240,6 +249,10 @@ export const feature: Feature = {
       const { name } = await visible(c, c.req.valid('param').name)
       const input = c.req.valid('json')
       c.header('cache-control', 'no-store')
+      showOnce(
+        c,
+        `Invited ${input.name} to ${name} with this Idempotency-Key; the link was shown once, in that answer. Lost it? POST ${PATH}/${name}/people/{person}/links makes another.`,
+      )
       return c.json(await invited(c, name, await people.invite(name, input.name, input.level)), 201)
     }
     const link: RouteHandler<typeof routes.link> = async (c) => {
@@ -248,6 +261,10 @@ export const feature: Feature = {
       const person = await personOf(name, params.person)
       if (c.req.valid('json').endOthers) await people.endLinks(person.id)
       c.header('cache-control', 'no-store')
+      showOnce(
+        c,
+        `Made a link for ${person.name} with this Idempotency-Key; it was shown once, in that answer. Lost it? Make another with a new key.`,
+      )
       return c.json(await invited(c, name, person), 201)
     }
     const uninvite: RouteHandler<typeof routes.uninvite> = async (c) => {
@@ -283,6 +300,10 @@ export const feature: Feature = {
       const local = !env.PUBLIC_HOST || /^(localhost|127\.0\.0\.1)(:\d+)?$/.test(env.PUBLIC_HOST)
       const url = `${local ? originOf(c) : `https://${env.PUBLIC_HOST}`}${UPLOADS_PATH}/${token}`
       c.header('cache-control', 'no-store')
+      showOnce(
+        c,
+        'Made an upload link with this Idempotency-Key; it was shown once, in that answer. Lost it? Ask for another with a new key.',
+      )
       return c.json(
         {
           url,
