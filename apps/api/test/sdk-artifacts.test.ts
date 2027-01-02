@@ -27,8 +27,20 @@ beforeAll(async () => {
 })
 afterAll(() => void server.close())
 
+/** What the client has called so far, as the API's own operations: `POST /api/v1/artifacts/{name}/edits`. */
+const called = new Set<string>()
+const client = () =>
+  loanerClient({
+    url,
+    key: ADMIN,
+    fetch: (request) => {
+      called.add(`${request.method} ${new URL(request.url).pathname}`)
+      return fetch(request)
+    },
+  })
+
 it('publishes, updates, invites and reads what people saved', async () => {
-  const { artifacts } = loanerClient({ url, key: ADMIN })
+  const { artifacts } = client()
   const page = await artifacts.publish({ 'index.html': '<title>Lunch</title>one', 'dot.png': new Uint8Array([1, 2]) })
   const next = await artifacts.update(
     page.name,
@@ -45,6 +57,60 @@ it('publishes, updates, invites and reads what people saved', async () => {
   expect((await data.query({ collection: 'votes' })).documents[0]!.data).toEqual({ place: 'soup' })
   await artifacts.delete(page.name)
   expect(await artifacts.list()).toEqual([])
+})
+
+it('edits, looks, locks and manages people and data: every artifact, data and URL route has a method', async () => {
+  const { artifacts, urls } = client()
+  expect((await artifacts.guide('design')).text).toContain('# Design a page')
+  const page = await artifacts.publish({ 'index.html': '<title>Lunch</title>one' }, { password: 'green kettle' })
+  expect(page.locked).toBe(true)
+  const edited = await artifacts.edit(page.name, [{ oldText: 'one', newText: 'two' }], { baseVersion: 1 })
+  expect((await artifacts.read(page.name)).content).toContain('two')
+  expect((await artifacts.read(page.name, 'index.html', { version: 1 })).content).toContain('one')
+  expect((await artifacts.versions(page.name)).map((one) => one.version)).toEqual([edited.version, 1])
+  expect((await artifacts.get(page.name)).version).toBe(2)
+  // No browser here to look with: the answer says what to set
+  await expect(artifacts.look(page.name)).rejects.toThrow('DATA_ORIGIN')
+
+  const ana = await artifacts.invite(page.name, 'Ana')
+  expect((await artifacts.changePerson(page.name, ana.id, { name: 'Anna', level: 'admin' })).name).toBe('Anna')
+  expect((await artifacts.link(page.name, ana.id, { endOthers: true })).link).not.toBe(ana.link)
+  await artifacts.uninvite(page.name, ana.id)
+  expect(await artifacts.people(page.name)).toHaveLength(1)
+
+  const data = artifacts.data(page.name)
+  await data.write([{ op: 'create', path: 'votes/v1', data: { place: 'soup' } }])
+  expect((await data.get('votes/v1')).data).toEqual({ place: 'soup' })
+  await data.setRules([{ path: 'votes', read: 'admin' }])
+  expect((await data.query({ collection: 'votes', as: 'view' }).catch((error) => error)).documents ?? []).toEqual([])
+  const { copies, collections } = await data.info()
+  expect(collections).toEqual([{ name: 'votes', documents: 1 }])
+  await data.restore(copies[0]!)
+
+  expect(await urls.list()).toEqual([expect.objectContaining({ name: page.name, kind: 'artifact', locked: true })])
+  await urls.unlock(page.name)
+  expect((await urls.lock(page.name)).password).toMatch(/\S{4,}/)
+
+  const folder = mkdtempSync(join(tmpdir(), 'sdk-site-'))
+  writeFileSync(join(folder, 'index.html'), '<title>Folder</title>')
+  expect((await artifacts.publishFolder(folder, { password: 'green kettle' })).locked).toBe(true)
+  await artifacts.delete(page.name)
+
+  const { paths } = (await (await fetch(`${url}/openapi.json`)).json()) as {
+    paths: Record<string, Record<string, { tags?: string[] }>>
+  }
+  const missing = Object.entries(paths).flatMap(([path, methods]) =>
+    Object.entries(methods)
+      .filter(([, operation]) => operation.tags?.some((tag) => ['Artifacts', 'Data', 'URLs'].includes(tag)))
+      .map(([method]) => `${method.toUpperCase()} ${path}`)
+      // A picture is an address to open, in look()'s answer
+      .filter((operation) => operation !== 'GET /api/v1/artifact-looks/{id}/{picture}')
+      .filter((operation) => {
+        const shape = new RegExp(`^${operation.replace(/\{[^}]+\}/g, '[^/]+')}$`)
+        return ![...called].some((one) => shape.test(one))
+      }),
+  )
+  expect(missing).toEqual([])
 })
 
 it('publishes a folder from the command line, signed in or with a link', async () => {
@@ -73,6 +139,11 @@ it('publishes a folder from the command line, signed in or with a link', async (
   expect(first.out.trim()).toMatch(/^http:\/\/cli-site\.localhost/)
   expect(first.err).toContain("isn't one of its files")
   expect((await loaner(['publish', folder, '--name', 'cli-site'])).err).toContain('version 2')
+
+  const locked = await loaner(['publish', folder, '--password', 'green kettle', '--json'])
+  expect(locked.code, locked.err).toBe(0)
+  const { name } = JSON.parse(locked.out) as { name: string }
+  expect((await client().artifacts.get(name)).locked).toBe(true)
 
   const made = await fetch(`${url}/api/v1/artifact-uploads`, {
     method: 'POST',

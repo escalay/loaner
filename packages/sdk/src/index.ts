@@ -151,7 +151,7 @@ export interface Machine {
   }
   ports: {
     wait(port: number, options?: { seconds?: number }): Promise<boolean>
-    share(port: number): Promise<string>
+    share(port: number, options?: { password?: string }): Promise<string>
     unshare(port: number): Promise<unknown>
     fetch(
       port: number,
@@ -255,7 +255,8 @@ const machineOf = (http: Http, card: MachineCard): Machine => {
         }
       },
       /** A public URL anyone can open for `port` (treat it like a password). */
-      share: async (port: number) => (await http<{ url: string }>('POST', `${at}/ports/${port}/share`)).url,
+      share: async (port: number, options: { password?: string } = {}) =>
+        (await http<{ url: string }>('POST', `${at}/ports/${port}/share`, { body: options })).url,
       unshare: (port: number) => http('DELETE', `${at}/ports/${port}/share`),
       /** An HTTP request to a server inside: its status, headers and body. */
       fetch: (
@@ -345,6 +346,8 @@ export interface DeploymentOptions {
   ttlMinutes?: number
   /** A database for its server that outlives every deploy: `dataClient()` from `loaner-sdk/data`. */
   data?: boolean
+  /** Asks whoever opens its URL for this first. */
+  password?: string
   /** Its machine's memory, for a build that needs more than the server's default (2048). */
   memoryMiB?: number
 }
@@ -375,6 +378,8 @@ export interface ArtifactCard {
   url: string
   /** The live version: pass it as `baseVersion` to change the artifact. */
   version: number
+  /** Whether it asks for a password (`urls.lock`). */
+  locked: boolean
   createdAt: string
   updatedAt: string
   [field: string]: unknown
@@ -386,6 +391,23 @@ export interface PublishedArtifact extends ArtifactCard {
 }
 /** A file's path, and its text or bytes. */
 export type ArtifactFiles = Record<string, string | Uint8Array>
+export interface ArtifactVersion {
+  version: number
+  live: boolean
+  label: string | null
+  publishedBy: string | null
+  files: number
+  bytes: number
+  createdAt: string
+}
+/** What a real browser met when it opened an artifact. */
+export interface ArtifactLook {
+  title: string
+  /** Script errors, blocked or missing files, a page wider than a phone; none is a good sign. */
+  problems: { kind: string; text: string }[]
+  /** PNG addresses, open for an hour: a desktop in light, a phone in dark. */
+  pictures: { desktop: string; phone: string }
+}
 export interface ArtifactPerson {
   id: string
   name: string
@@ -406,7 +428,34 @@ export interface StoredDocument<Data = Record<string, unknown>> {
   by: string | null
 }
 
+/** Who may read and write at a path and under it, at the least. */
+export interface DataRule {
+  path: string
+  read?: 'view' | 'write' | 'admin' | 'creator' | 'self'
+  write?: 'view' | 'write' | 'admin' | 'creator' | 'self'
+}
+export interface DataInfo {
+  documents: number
+  maxDocuments: number
+  bytes: number
+  maxBytes: number
+  collections: { name: string; documents: number }[]
+  rules: DataRule[]
+  /** The days `restore` can go back to. */
+  copies: string[]
+}
+/** Something of yours at a public address. */
+export interface PublicUrl {
+  name: string
+  url: string
+  kind: 'artifact' | 'deployment' | 'port'
+  title: string
+  locked: boolean
+}
+
 const ARTIFACTS = '/api/v1/artifacts'
+const ARTIFACT_UPLOADS = '/api/v1/artifact-uploads'
+const URLS = '/api/v1/urls'
 
 const filesFor = (files: ArtifactFiles) =>
   Object.entries(files).map(([path, content]) =>
@@ -415,30 +464,111 @@ const filesFor = (files: ArtifactFiles) =>
       : { path, content: Buffer.from(content).toString('base64'), encoding: 'base64' },
   )
 
+const urlsOf = (http: Http) => ({
+  /** Every artifact, deployment and shared port you have online. */
+  list: async () => (await http<{ urls: PublicUrl[] }>('GET', URLS)).urls,
+  /** Asks whoever opens it for a password first. Leave it out to have one made up: it is in this answer only. */
+  lock: (name: string, password?: string) =>
+    http<PublicUrl & { password?: string }>('PUT', `${URLS}/${quote(name)}/password`, {
+      body: password === undefined ? {} : { password },
+    }),
+  /** Opens it to anyone with the URL again. */
+  unlock: (name: string) => http('DELETE', `${URLS}/${quote(name)}/password`),
+})
+
+/** The database of an artifact or a deployment, for its owner. `as` reads or writes as someone with less would. */
+const dataOf = (http: Http, name: string) => {
+  const at = (rest = '') => `/api/v1/data/${quote(name)}${rest}`
+  return {
+    /** Its collections, its rules, how full it is, and the days it can go back to. */
+    info: () => http<DataInfo>('GET', at()),
+    get: async <Data = Record<string, unknown>>(path: string, { as }: { as?: string } = {}) =>
+      (await http<{ document: StoredDocument<Data> }>('GET', at('/document'), { query: { path, as } })).document,
+    query: <Data = Record<string, unknown>>(query: {
+      collection: string
+      where?: { field: string; op: string; value: unknown }[]
+      orderBy?: { field: string; direction?: 'asc' | 'desc' }
+      limit?: number
+      after?: string
+      as?: string
+    }) => http<{ documents: StoredDocument<Data>[]; next: string | null }>('POST', at('/query'), { body: query }),
+    /** All or none; a document that exists needs `ifVersion`. */
+    write: async (
+      ops: {
+        op: 'set' | 'create' | 'merge' | 'update' | 'delete'
+        path: string
+        data?: Record<string, unknown>
+        ifVersion?: number
+      }[],
+      { as }: { as?: string } = {},
+    ) =>
+      (
+        await http<{ written: { path: string; version: number | null }[] }>('POST', at('/write'), {
+          body: { ops, ...(as ? { as } : {}) },
+        })
+      ).written,
+    /** Replaces every rule. */
+    setRules: (rules: DataRule[]) => http<DataInfo>('PUT', at('/rules'), { body: { rules } }),
+    /** Takes it back to the start of a day in `info().copies`; what came after is lost. */
+    restore: (day: string) => http<DataInfo>('POST', at('/restore'), { body: { day } }),
+  }
+}
+
 const artifactsOf = (http: Http) => {
   const at = (name: string, rest = '') => `${ARTIFACTS}/${quote(name)}${rest}`
-  const dataAt = (name: string, rest = '') => `/api/v1/data/${quote(name)}${rest}`
+  const uploadLink = (options: { name?: string; title?: string } = {}) =>
+    http<{ url: string; expiresAt: string; send: string }>('POST', ARTIFACT_UPLOADS, { body: options })
   return {
     /** Puts a page online: `files` holds an index.html. With no name its URL is random. */
-    publish: (files: ArtifactFiles, options: { name?: string; title?: string; label?: string } = {}) =>
-      http<PublishedArtifact>('POST', ARTIFACTS, { body: { ...options, files: filesFor(files) } }),
+    publish: (
+      files: ArtifactFiles,
+      options: { name?: string; title?: string; label?: string; password?: string } = {},
+    ) => http<PublishedArtifact>('POST', ARTIFACTS, { body: { ...options, files: filesFor(files) } }),
     /** Publishes changed files as the next version; the others stay unless `replace`. */
     update: (
       name: string,
       files: ArtifactFiles,
       options: { baseVersion: number; remove?: string[]; replace?: boolean; title?: string; label?: string },
     ) => http<PublishedArtifact>('POST', at(name, '/versions'), { body: { ...options, files: filesFor(files) } }),
+    /** Replaces exact text in a file (index.html unless `path`) as the next version: all edits or none. */
+    edit: (
+      name: string,
+      edits: { oldText: string; newText: string; replaceAll?: boolean }[],
+      options: { baseVersion: number; path?: string; label?: string },
+    ) => http<PublishedArtifact>('POST', at(name, '/edits'), { body: { ...options, edits } }),
     /** Publishes a folder on this computer (Node only), whole, as a new artifact or as `name`'s next version. */
-    publishFolder: async (folder: string, options: { name?: string; title?: string } = {}) => {
+    publishFolder: async (
+      folder: string,
+      { password, ...options }: { name?: string; title?: string; password?: string } = {},
+    ) => {
       const { packFolder } = await import('./pack.js')
       const data = await packFolder(folder)
-      const { url } = await http<{ url: string }>('POST', '/api/v1/artifact-uploads', { body: options })
-      return http<PublishedArtifact>('PUT', new URL(url).pathname, { bytes: { data, type: 'application/gzip' } })
+      const { url } = await uploadLink(options)
+      const made = await http<PublishedArtifact>('PUT', new URL(url).pathname, {
+        bytes: { data, type: 'application/gzip' },
+      })
+      if (password === undefined) return made
+      await urlsOf(http).lock(made.name, password)
+      return { ...made, locked: true }
     },
+    /** A link that takes a folder with no key, for an hour; `send` is the command that sends one. */
+    uploadLink,
     get: (name: string) => http<PublishedArtifact>('GET', at(name)),
     list: async () =>
       (await http<{ _embedded: { artifacts: ArtifactCard[] } }>('GET', ARTIFACTS, { query: { limit: 100 } }))._embedded
         .artifacts,
+    /** A file's source, live or from an earlier `version`; `encoding` is base64 for a binary one. */
+    read: (name: string, path = 'index.html', options: { version?: number; offset?: number; limit?: number } = {}) =>
+      http<{ version: number; content: string; encoding: 'utf8' | 'base64'; nextOffset: number | null }>(
+        'GET',
+        at(name, '/file'),
+        { query: { path, ...options } },
+      ),
+    versions: async (name: string) =>
+      (await http<{ versions: ArtifactVersion[] }>('GET', at(name, '/versions'))).versions,
+    /** Opens it in a real browser, on a desktop and a phone, and says what went wrong. */
+    look: (name: string, { path }: { path?: string } = {}) =>
+      http<ArtifactLook>('POST', at(name, '/look'), { query: { path } }),
     /** Publishes an earlier version's files again, as a new version. */
     restore: (name: string, versions: { baseVersion: number; version: number }) =>
       http<PublishedArtifact>('POST', at(name, '/restore'), { body: versions }),
@@ -447,35 +577,20 @@ const artifactsOf = (http: Http) => {
     /** Lets someone write, and answers their personal `link`, once. */
     invite: (name: string, person: string, level: 'write' | 'admin' = 'write') =>
       http<ArtifactPerson & { link: string }>('POST', at(name, '/people'), { body: { name: person, level } }),
-    /** Another personal link: your own, or someone's by their id. */
-    link: (name: string, person = 'me') =>
-      http<ArtifactPerson & { link: string }>('POST', at(name, `/people/${quote(person)}/links`), { body: {} }),
+    /** Another personal link: your own, or someone's by their id. `endOthers` stops the ones they had. */
+    link: (name: string, person = 'me', options: { endOthers?: boolean } = {}) =>
+      http<ArtifactPerson & { link: string }>('POST', at(name, `/people/${quote(person)}/links`), { body: options }),
     people: async (name: string) => (await http<{ people: ArtifactPerson[] }>('GET', at(name, '/people'))).people,
+    changePerson: (name: string, person: string, change: { name?: string; level?: 'write' | 'admin' }) =>
+      http<ArtifactPerson>('PATCH', at(name, `/people/${quote(person)}`), { body: change }),
     uninvite: (name: string, person: string) => http('DELETE', at(name, `/people/${quote(person)}`)),
     /** What people saved on it, for its owner. */
-    data: (name: string) => ({
-      query: async <Data = Record<string, unknown>>(query: {
-        collection: string
-        where?: { field: string; op: string; value: unknown }[]
-        orderBy?: { field: string; direction?: 'asc' | 'desc' }
-        limit?: number
-        after?: string
-      }) =>
-        http<{ documents: StoredDocument<Data>[]; next: string | null }>('POST', dataAt(name, '/query'), { body: query }),
-      /** All or none; a document that exists needs `ifVersion`. */
-      write: async (
-        ops: {
-          op: 'set' | 'create' | 'merge' | 'update' | 'delete'
-          path: string
-          data?: Record<string, unknown>
-          ifVersion?: number
-        }[],
-      ) =>
-        (await http<{ written: { path: string; version: number | null }[] }>('POST', dataAt(name, '/write'), { body: { ops } }))
-          .written,
-      setRules: (rules: { path: string; read?: string; write?: string }[]) =>
-        http('PUT', dataAt(name, '/rules'), { body: { rules } }),
-    }),
+    data: (name: string) => dataOf(http, name),
+    /** How to make a good page, by topic, and whole pages to start from. */
+    guide: (topic?: string) =>
+      http<{ text: string; topics: { topic: string; about: string }[] }>('GET', '/api/v1/artifact-guide', {
+        query: { topic },
+      }),
   }
 }
 
@@ -522,6 +637,8 @@ const deploymentsOf = (http: Http) => {
       ),
     /** Takes it down: its URL stops answering and its machine stops. */
     delete: (name: string) => http('DELETE', `${DEPLOYMENTS}/${quote(name)}`),
+    /** What its server saved, when it was deployed with `data: true`. */
+    data: (name: string) => dataOf(http, name),
     /**
      * Deploys a folder on this computer (Node only): packs it (what git keeps, never `.env` files), uploads it, and
      * waits until it is ready (its card, with `url`) or failed (throws `DeploymentFailed`).
@@ -568,6 +685,8 @@ export const loanerClient = (options: ClientOptions) => {
     deployments: deploymentsOf(http),
     /** Pages online at once, with no machine: versions, people and a small database each. */
     artifacts: artifactsOf(http),
+    /** Everything of yours at a public address, and a password on any of it. */
+    urls: urlsOf(http),
     templates: {
       /** Builds a template from an image or a Dockerfile, and waits until it is ready (or throws why it failed). */
       create: async (template: {

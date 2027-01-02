@@ -62,6 +62,23 @@
           "multiple": false
         },
         {
+          "name": "password",
+          "key": "password",
+          "type": "string",
+          "description": "Ask whoever opens its URL for this first (4 characters or more).",
+          "required": false,
+          "multiple": false
+        },
+        {
+          "name": "data",
+          "key": "data",
+          "type": "boolean",
+          "description": "A database for its server that outlives every deploy (dataClient() from loaner-sdk/data).",
+          "required": false,
+          "multiple": false,
+          "default": false
+        },
+        {
           "name": "memory",
           "key": "memory",
           "type": "number",
@@ -82,6 +99,10 @@
         {
           "run": "deploy --preview",
           "about": "A preview that stops when idle"
+        },
+        {
+          "run": "deploy --password 'green kettle'",
+          "about": "Only for people who know the password"
         },
         {
           "run": "deploy ./site --upload 'https://loaner.example.com/api/v1/uploads/…'",
@@ -126,6 +147,14 @@
           "multiple": false
         },
         {
+          "name": "password",
+          "key": "password",
+          "type": "string",
+          "description": "Ask whoever opens it for this first (4 characters or more).",
+          "required": false,
+          "multiple": false
+        },
+        {
           "name": "upload",
           "key": "upload",
           "type": "string",
@@ -142,6 +171,10 @@
         {
           "run": "publish ./site --name team-lunch",
           "about": "A new version at the same URL"
+        },
+        {
+          "run": "publish ./site --password 'green kettle'",
+          "about": "Only for people who know the password"
         },
         {
           "run": "publish ./site --upload 'https://loaner.example.com/api/v1/artifact-uploads/…'",
@@ -410,6 +443,7 @@
             "diagrams",
             "data",
             "people",
+            "privacy",
             "starter-dashboard",
             "starter-document",
             "starter-tracker",
@@ -556,6 +590,42 @@
       "destructive": false
     },
     {
+      "name": "artifact look",
+      "tool": "look_at_artifact",
+      "route": "POST /api/v1/artifacts/{name}/look",
+      "summary": "See an artifact in a browser",
+      "description": "Opens an artifact in a real browser as a visitor sees it, on a desktop and on a phone in dark, and answers what went wrong (script errors, blocked or missing files, a page too wide for a phone) with a picture of each. Use it after publishing and before you give the user the URL; open both pictures if you can see images. Part of the feature Artifacts (`artifacts`), which an owner can switch off: then it answers 403 feature_disabled.",
+      "positional": [
+        "name"
+      ],
+      "flags": [
+        {
+          "name": "name",
+          "key": "name",
+          "type": "string",
+          "multiple": false,
+          "description": "The artifact’s name (list_artifacts shows them).",
+          "required": true
+        },
+        {
+          "name": "path",
+          "key": "path",
+          "type": "string",
+          "multiple": false,
+          "description": "Another page of it, e.g. /about.",
+          "required": false
+        }
+      ],
+      "examples": [
+        {
+          "run": "artifact look <name>",
+          "about": "What a visitor sees, and what broke"
+        }
+      ],
+      "readOnly": true,
+      "destructive": false
+    },
+    {
       "name": "artifact people",
       "tool": "list_artifact_people",
       "route": "GET /api/v1/artifacts/{artifact}/people",
@@ -631,6 +701,14 @@
           "type": "string",
           "multiple": false,
           "description": "What changed, in a few words.",
+          "required": false
+        },
+        {
+          "name": "password",
+          "key": "password",
+          "type": "string",
+          "multiple": false,
+          "description": "New artifact only: ask whoever opens it for this password (4 characters or more). lock_url does it later.",
           "required": false
         },
         {
@@ -1704,6 +1782,14 @@
           "type": "object",
           "multiple": false,
           "description": "Environment for its build and start.",
+          "required": false
+        },
+        {
+          "name": "password",
+          "key": "password",
+          "type": "string",
+          "multiple": false,
+          "description": "Ask whoever opens it for this password (4 characters or more); the app needs no change. lock_url does it later.",
           "required": false
         },
         {
@@ -3326,6 +3412,14 @@
           "multiple": false,
           "description": "The port it listens on.",
           "required": true
+        },
+        {
+          "name": "password",
+          "key": "password",
+          "type": "string",
+          "multiple": false,
+          "description": "Ask whoever opens it for this password.",
+          "required": false
         }
       ],
       "examples": [
@@ -3699,6 +3793,87 @@
       ],
       "readOnly": true,
       "destructive": false
+    },
+    {
+      "name": "url list",
+      "tool": "list_urls",
+      "route": "GET /api/v1/urls",
+      "summary": "Everything online",
+      "description": "Every public URL of yours: artifacts, deployments and shared ports, and which ask for a password.",
+      "positional": [],
+      "flags": [],
+      "examples": [
+        {
+          "run": "url list",
+          "about": "What is online, and what is locked"
+        }
+      ],
+      "readOnly": true,
+      "destructive": false
+    },
+    {
+      "name": "url lock",
+      "tool": "lock_url",
+      "route": "PUT /api/v1/urls/{name}/password",
+      "summary": "Put a password on a URL",
+      "description": "Asks whoever opens an artifact, a deployed app or a shared port for a password first; the app needs no change. Leave password out and Loaner makes up one that is easy to read out, shown once. A new one asks everyone again. publish_artifact, deploy_app and share_port take a password too, so something private is never open, not even for a moment.",
+      "positional": [
+        "name"
+      ],
+      "flags": [
+        {
+          "name": "name",
+          "key": "name",
+          "type": "string",
+          "multiple": false,
+          "description": "The name of an artifact or deployment, or the name list_urls shows for a shared port.",
+          "required": true
+        },
+        {
+          "name": "password",
+          "key": "password",
+          "type": "string",
+          "multiple": false,
+          "description": "At least 4 characters; leave out to have one made up.",
+          "required": false
+        }
+      ],
+      "examples": [
+        {
+          "run": "url lock team-lunch",
+          "about": "Make a password up and lock it"
+        }
+      ],
+      "readOnly": false,
+      "destructive": false
+    },
+    {
+      "name": "url unlock",
+      "tool": "unlock_url",
+      "route": "DELETE /api/v1/urls/{name}/password",
+      "summary": "Take a password off",
+      "description": "Opens a URL to anyone who has it again. Only when the user asks.",
+      "positional": [
+        "name"
+      ],
+      "flags": [
+        {
+          "name": "name",
+          "key": "name",
+          "type": "string",
+          "multiple": false,
+          "description": "The name of an artifact or deployment, or the name list_urls shows for a shared port.",
+          "required": true
+        }
+      ],
+      "examples": [
+        {
+          "run": "url unlock team-lunch --yes",
+          "about": "No password any more"
+        }
+      ],
+      "readOnly": false,
+      "destructive": true
     },
     {
       "name": "webhook create",

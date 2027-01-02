@@ -41,7 +41,8 @@ folder on a machine instead.
 ## Pages and their data
 
 ```ts
-const { artifacts } = loanerClient({ url, key })
+const loaner = loanerClient({ url, key })
+const { artifacts } = loaner
 const page = await artifacts.publish({ 'index.html': '<title>Lunch</title><h1>Team lunch</h1>' })
 console.log(page.url, page.warnings) // online already
 await artifacts.update(page.name, { 'index.html': '…' }, { baseVersion: page.version })
@@ -49,7 +50,30 @@ const { link } = await artifacts.invite(page.name, 'Ana') // her own link: she c
 const { documents } = await artifacts.data(page.name).query({ collection: 'votes' })
 ```
 
+| To | Call |
+|---|---|
+| change some words, or read the source first | `artifacts.edit(name, edits, { baseVersion })`, `artifacts.read(name)` |
+| see it as a visitor does, on a desktop and a phone | `artifacts.look(name)`: its `problems` and `pictures` |
+| go back | `artifacts.versions(name)`, `artifacts.restore(name, { baseVersion, version })` |
+| publish a folder from here, or let another computer send one | `artifacts.publishFolder(path)`, `artifacts.uploadLink()` |
+| say who may write | `artifacts.invite`, `link`, `people`, `changePerson`, `uninvite` |
+| work with what people saved | `artifacts.data(name)`: `info`, `get`, `query`, `write`, `setRules`, `restore` |
+| read how to make a good page | `artifacts.guide('design')` |
+
 A folder: `npx loaner-sdk publish ./site`, and again with `--name` for its next version.
+
+## A password on any URL
+
+```ts
+await loaner.artifacts.publish(files, { password: 'green kettle' })   // never open, not even for a moment
+const { password } = await loaner.urls.lock('docs-site')              // or later: Loaner makes one up, shown once
+await loaner.urls.unlock('docs-site')
+```
+
+It works the same on artifacts, deployments and shared ports (`ports.share(8000, { password })`). A browser asks once and
+remembers for 30 days; a script sends the `x-loaner-password` header. `urls.list()` says what is online and what is locked.
+
+## Data that outlives a deploy
 
 In an app deployed with `data: true`, its server keeps documents that outlive every deploy:
 
